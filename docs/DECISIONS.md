@@ -2,7 +2,7 @@
 
 Viktige arkitektur- og produktbeslutninger som fremtidige sesjoner må kjenne til. Trivielle kodevalg logges ikke.
 
-Sist oppdatert: 2026-10-16 (D-010 til D-013 lagt til)
+Sist oppdatert: 2026-10-16 (D-010 til D-014 lagt til)
 
 ## Format
 
@@ -17,7 +17,6 @@ Anbefalingene er forslag, ikke avgjort.
 
 | Avgjøres før | Spørsmål | Anbefaling |
 |---|---|---|
-| F2 | Hvor retry ved HTTP 429 og timeout skjer | I TVmaze-modulen (respekterer `Retry-After`, begrenset antall forsøk), og TanStack Query retry av for disse feilene, så vi ikke får dobbel retry. Avgjøres når F2-designet er klart. |
 | F2 | Bilder | React Natives `Image` først, `expo-image` hvis vi trenger bedre caching. |
 | F3 | Innlogging | E-post med engangskode: ingen passord, ingen reset-flyt og ingen deep link. Egen SMTP trengs før andre brukere slipper til. |
 | F3 | Region, dev-miljø, øktlagring, typer, `.env` | EU-region (kan ikke endres senere). Hostet dev-prosjekt med CLI-migrasjoner; lokal Docker er valgfritt. Øktlagring etter gjeldende offisielle Supabase/Expo-guide. Genererte databasetyper. |
@@ -155,3 +154,14 @@ Anbefalingene er forslag, ikke avgjort.
 - **Beslutning:** Imports bruker aliaset `@/*`, som peker på `src/*`, definert med `paths` i `tsconfig.json`. Ingen ny pakke.
 - **Begrunnelse:** Korte, stabile imports som ikke brekker når filer flyttes.
 - **Konsekvenser:** Expos dokumentasjon bekrefter at Expo CLI støtter `tsconfig`-paths uten ekstra pakke. Eksisterende relative imports er omskrevet i samme oppgave som innførte aliaset (2026-10-16). Aliaset er satt opp med bare `paths` (`"@/*": ["./src/*"]`), uten `baseUrl`, siden `baseUrl` ikke trengs og TypeScript 6 har utfaset det. Aliaset må speiles i Jest-konfigurasjonen (se D-012). Endres `tsconfig.json`, må Expo-serveren startes på nytt.
+
+## D-014: Retry ved HTTP 429 og timeout skjer i TVmaze-modulen
+
+- **Status:** Besluttet 2026-10-16
+- **Kontekst:** D-004 krever at klienten håndterer 429 med ventetid og retry. Med TanStack Query (D-010) kunne retry skje to steder: i TVmaze-modulen eller i Query. Gjør begge det, får vi dobbel retry, som gir flere kall mot TVmaze akkurat når vi er rate-limitet.
+- **Beslutning:** TVmaze-modulen eier retry. Den respekterer `Retry-After` ved 429 og har et begrenset antall forsøk. TanStack Query gjør ikke retry for feil fra modulen; en feil som når skjermen, er endelig, og brukeren kan prøve på nytt fra error-tilstanden.
+- **Begrunnelse:** Retry er en egenskap ved TVmaze (rate limits, timeout), ikke ved UI-laget, og hører derfor hjemme i den isolerte modulen (D-004). Da kan den testes uten React, og antall kall mot TVmaze er forutsigbart.
+- **Konsekvenser:**
+  - Antall forsøk, ventetid og hva som regnes som retry-verdig (429, timeout, nettverksfeil, evt. 5xx) fastsettes i TVmaze-modulen og dekkes av tester.
+  - `QueryClient` settes opp slik at Query ikke prøver på nytt for disse feilene. Det konkrete oppsettet gjøres når TanStack Query installeres.
+  - Alternativ vurdert: retry bare i Query (enkelt oppsett, men modulen kan ikke respektere `Retry-After`, og testing krever React).
