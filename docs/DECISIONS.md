@@ -17,8 +17,6 @@ Anbefalingene er forslag, ikke avgjort.
 
 | Avgjøres før | Spørsmål | Anbefaling |
 |---|---|---|
-| F0b | Prosjektmal | `blank-typescript` med manuelt oppsett av Expo Router, så hver dependency er synlig. Standardmalen har eksempelkode og pakker vi ikke trenger ennå. Sjekk gjeldende mal i F0b. |
-| F0b | `src/app`-struktur, `noUncheckedIndexedAccess`, Prettier | Ja til alle tre. `noUncheckedIndexedAccess` fanger mulig `undefined` ved oppslag, nyttig for API-data. Prettier gir renere diffs. |
 | F2 | Datahenting | TanStack Query (cache, loading og error, retry, deduplisering) fremfor håndskrevet `useEffect`. |
 | F2 | Runtime-validering av TVmaze-data | Zod. Alternativ: håndskrevne type guards (ingen ekstra pakke, men mer kode). |
 | F2 | Tester og bilder | `jest-expo` for ren logikk. React Natives `Image` først, `expo-image` hvis vi trenger bedre caching. |
@@ -45,7 +43,7 @@ Anbefalingene er forslag, ikke avgjort.
 - **Kontekst:** Appen trenger skjermer, faner og en rute til seriedetaljer.
 - **Beslutning:** Expo Router (filbasert ruting).
 - **Begrunnelse:** Standard i Expo. Deep links er innebygd, noe vi trenger senere til innlogging og varsler.
-- **Konsekvenser:** Filstrukturen i app-mappen definerer rutene. Plasseringen (`app/` eller `src/app/`) avgjøres i F0b.
+- **Konsekvenser:** Filstrukturen i app-mappen definerer rutene. Plasseringen (`src/app/`) er besluttet i D-008.
 
 ## D-003: TVmaze som hovedkilde for seriedata
 
@@ -91,3 +89,15 @@ Anbefalingene er forslag, ikke avgjort.
 - **Beslutning:** Vi utvikler i Expo Go. Frem til noe annet er besluttet brukes bare biblioteker som fungerer der.
 - **Begrunnelse:** Raskest mulig oppstart uten native toolchain.
 - **Konsekvenser:** Expo Go støtter ikke remote push-varsler på Android (fra SDK 53), så varsler krever development build via EAS. På iOS krever en development build på fysisk enhet i tillegg en betalt Apple Developer-konto. Bibliotek med egen native kode utenfor Expo Go er utelukket til da.
+
+## D-008: Prosjektoppsett (mal, mappestruktur, strengere TypeScript, Prettier)
+
+- **Status:** Besluttet 2026-10-16
+- **Kontekst:** F0b skulle sette opp Expo-prosjektet, og fire valg sto åpne: prosjektmal, plassering av rutene, `noUncheckedIndexedAccess` og Prettier.
+- **Beslutning:** Malen `blank-typescript` (Expo SDK 58) med manuelt oppsett av Expo Router etter gjeldende dokumentasjon. Rutene ligger i `src/app/`, og kode som ikke er ruter, ligger utenfor `src/app/`. TypeScript har `strict` og `noUncheckedIndexedAccess`. Prettier kjøres gjennom ESLint (`eslint-plugin-prettier`), så `npm run lint` fanger både feil og formatering, og `npm run lint -- --fix` retter formatering.
+- **Begrunnelse:** Manuelt oppsett gjør hver dependency synlig, mens standardmalen har eksempelkode og pakker vi ikke trenger ennå. `noUncheckedIndexedAccess` fanger mulig `undefined` ved oppslag, nyttig for API-data. Prettier gir renere diffs.
+- **Konsekvenser:**
+  - `react-dom` er en direkte dependency, låst til SDK-versjonen (19.3.0), selv om appen ikke har web. `@radix-ui` (via `expo-router`) krever den som peer-avhengighet, og uten låsing velger npm en nyere versjon som ikke passer med `react` 19.3.0.
+  - `typedRoutes` er slått på i `app.json` etter Expos installasjonsguide, så ruter i `Link` og `router` typesjekkes.
+  - Fra malen er `AGENTS.md`, `LICENSE`, `.claude/settings.json`, `App.tsx`, `index.ts`, web-oppsett og ubrukte ikoner ikke tatt med.
+  - Alternativ vurdert: standardmalen (`default`) med eksempelkode, som gir raskere start men mer å rydde bort.
