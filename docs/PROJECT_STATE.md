@@ -14,12 +14,12 @@ F0a, F0b og F1 er ferdige. Appen har fanenavigasjon og en rute til seriedetaljer
 - Felles farger og avstander i `src/theme.ts`.
 - Importer bruker aliaset `@/*` for `src/*` (D-013). Jest kjører med `jest-expo` (D-012), med én smoke-test i `src/theme.test.ts`.
 - Verifisert 2026-10-16 etter steg 1: `npm run typecheck`, `npm run lint`, `npm test`, `npx expo export --platform android` og `npx expo-doctor` (20 av 20) er grønne.
-- Manuell test i Expo Go: bestått for F1 (2026-10-16). Etter aliasendringen er appen bare bundlet med `expo export`, ikke åpnet i Expo Go.
+- Manuell test i Expo Go: bestått for F1 og etter steg 1 (alias og testoppsett), bekreftet av brukeren 2026-10-16.
 - Ingen TVmaze-, Supabase- eller datalagskode. Ingen `.env`-filer. TanStack Query og Zod er besluttet, men ikke installert.
 
 ## Pågående / uferdig arbeid
 
-**Mål:** F2, i små steg (rekkefølgen er avtalt med brukeren 2026-10-16). Ingen halvferdig kode; arbeidstreet er rent bortsett fra denne handoffen.
+**Mål:** F2, i små steg (rekkefølgen er avtalt med brukeren 2026-10-16). Ingen halvferdig kode.
 
 - **Ferdig og committet:** steg 1. Alias `@/*` (`tsconfig.json`, `moduleNameMapper` i `package.json`), `jest-expo` med Jest 30, `test`-script, omskrevne imports, `src/theme.test.ts` (D-012, D-013).
 - **Besluttet:** retry ved 429 og timeout ligger i TVmaze-modulen, og TanStack Query gjør ikke retry for feil derfra (D-014).
