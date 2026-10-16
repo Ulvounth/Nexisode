@@ -1,0 +1,146 @@
+import { type ReactNode, useMemo, useState } from 'react';
+import { ActivityIndicator, SectionList, StyleSheet, View } from 'react-native';
+
+import type { Episode } from '@/domain/episode';
+import { groupBySeason } from '@/domain/seasons';
+import type { Show } from '@/domain/show';
+import { useShowEpisodes } from '@/query/useShowEpisodes';
+import { colors } from '@/theme';
+
+import { canRetry } from './canRetry';
+import { CenteredMessage } from './CenteredMessage';
+import { EpisodeRow } from './EpisodeRow';
+import { ErrorState } from './ErrorState';
+import { SeasonHeader } from './SeasonHeader';
+import { ShowInfo } from './ShowInfo';
+
+type EpisodeSection = {
+  key: string;
+  season: number;
+  episodeCount: number;
+  expanded: boolean;
+  /** Empty while the season is collapsed. */
+  data: Episode[];
+};
+
+type Props = {
+  show: Show;
+};
+
+/**
+ * The show's info followed by its seasons and episodes in one list. The info
+ * is the list header, not a ScrollView around the list: a list inside a
+ * ScrollView loses virtualization, which long-running shows need (thousands
+ * of episodes).
+ */
+export function ShowEpisodeList({ show }: Props) {
+  const { data, error, isError, isPending, refetch } = useShowEpisodes(show.id);
+  // Seasons the user has opened or closed. A season without an entry here is
+  // open only if it is the newest.
+  const [toggled, setToggled] = useState<Record<number, boolean>>({});
+
+  // Depends on the episodes alone, so a long show is not regrouped (thousands
+  // of episodes) every time a season is opened or closed. Newest season first,
+  // so the open season is at the top however many seasons the show has.
+  const seasons = useMemo(
+    () => (data ? groupBySeason(data).reverse() : []),
+    [data],
+  );
+
+  const sections = useMemo<EpisodeSection[]>(() => {
+    const newest = seasons[0]?.number;
+
+    return seasons.map((season) => {
+      const expanded = toggled[season.number] ?? season.number === newest;
+      return {
+        key: String(season.number),
+        season: season.number,
+        episodeCount: season.episodes.length,
+        expanded,
+        data: expanded ? season.episodes : [],
+      };
+    });
+  }, [seasons, toggled]);
+
+  return (
+    <SectionList
+      sections={sections}
+      keyExtractor={(episode) => String(episode.id)}
+      renderItem={({ item }) => <EpisodeRow episode={item} />}
+      renderSectionHeader={({ section }) => (
+        <SeasonHeader
+          season={section.season}
+          episodeCount={section.episodeCount}
+          expanded={section.expanded}
+          onToggle={() =>
+            setToggled((current) => ({
+              ...current,
+              [section.season]: !section.expanded,
+            }))
+          }
+        />
+      )}
+      // Sticky headers are on by default on iOS only; off keeps both the same.
+      stickySectionHeadersEnabled={false}
+      ListHeaderComponent={<ShowInfo show={show} />}
+      ListEmptyComponent={
+        <EpisodesStatus
+          isPending={isPending}
+          // A failed background refetch keeps the old episodes (see ShowDetails),
+          // so only an error without data counts as failed.
+          isError={isError && data === undefined}
+          error={error}
+          onRetry={() => void refetch()}
+        />
+      }
+      style={styles.list}
+    />
+  );
+}
+
+type EpisodesStatusProps = {
+  isPending: boolean;
+  isError: boolean;
+  error: unknown;
+  onRetry: () => void;
+};
+
+/** Shown where the seasons would be: loading, error, or no episodes. */
+function EpisodesStatus({
+  isPending,
+  isError,
+  error,
+  onRetry,
+}: EpisodesStatusProps) {
+  let content: ReactNode;
+  if (isError) {
+    content = (
+      <ErrorState
+        error={error}
+        onRetry={canRetry(error) ? onRetry : undefined}
+      />
+    );
+  } else if (isPending) {
+    content = (
+      <CenteredMessage text="Henter episoder …">
+        <ActivityIndicator color={colors.primary} />
+      </CenteredMessage>
+    );
+  } else {
+    content = <CenteredMessage text="Ingen episoder registrert ennå." />;
+  }
+
+  // CenteredMessage fills the space it is given; in a list there is none, so
+  // it gets a minimum height here. It is a minimum, not a fixed height, so a
+  // long message with large system fonts grows the box instead of being cut off.
+  return <View style={styles.status}>{content}</View>;
+}
+
+const styles = StyleSheet.create({
+  list: {
+    backgroundColor: colors.background,
+  },
+  status: {
+    minHeight: 160,
+  },
+});

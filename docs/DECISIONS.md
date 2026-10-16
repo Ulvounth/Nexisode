@@ -2,7 +2,7 @@
 
 Viktige arkitektur- og produktbeslutninger som fremtidige sesjoner må kjenne til. Trivielle kodevalg logges ikke.
 
-Sist oppdatert: 2026-10-16 (D-016 lagt til)
+Sist oppdatert: 2026-10-16 (D-017 og D-018 lagt til; «Bilder» er avgjort)
 
 ## Format
 
@@ -17,7 +17,6 @@ Anbefalingene er forslag, ikke avgjort.
 
 | Avgjøres før | Spørsmål | Anbefaling |
 |---|---|---|
-| F2 | Bilder | React Natives `Image` først, `expo-image` hvis vi trenger bedre caching. |
 | F3 | Innlogging | E-post med engangskode: ingen passord, ingen reset-flyt og ingen deep link. Egen SMTP trengs før andre brukere slipper til. |
 | F3 | Region, dev-miljø, øktlagring, typer, `.env` | EU-region (kan ikke endres senere). Hostet dev-prosjekt med CLI-migrasjoner; lokal Docker er valgfritt. Øktlagring etter gjeldende offisielle Supabase/Expo-guide. Genererte databasetyper. |
 | F5 | Hente episoder for mange fulgte serier | Avveining mellom fulle episodelister per serie (store for lange serier), små kall med `nextepisode` / `previousepisode`, og schedule-endepunktene. Start med episodelister per serie, cache og begrenset samtidighet, og mål faktisk datamengde. |
@@ -199,3 +198,32 @@ Anbefalingene er forslag, ikke avgjort.
   - `onlineManager` krever `expo-network` eller NetInfo, en ny pakke. Uten den pauser ikke Query spørringer uten nett; kallet feiler i stedet med en `network`-feil, og brukeren får feiltekst med «Prøv igjen». Uten `focusManager` hentes ikke data på nytt når appen kommer tilbake i forgrunnen. Med 60 minutters `staleTime` ville det sjelden skjedd uansett.
   - Går vi til søk mens man skriver senere, er det en avgrenset endring i søkeskjermen pluss en liten debounce-hook; modulen berøres ikke.
   - Alternativer vurdert: søk mens man skriver med debounce (responsivt, men flere kall og mer tilstand), `staleTime` på 5 minutter (friskere data, men flere kall som gir samme svar), og Query-kode direkte i rutefilene (færre filer, men skjermene får Query-nøkler og feillogikk).
+
+## D-017: Seriedetaljer, sammenleggbare sesonger og id fra URL-en
+
+- **Status:** Besluttet 2026-10-16
+- **Kontekst:** F2 steg 4 viser sesonger og episoder. Størrelsen på episodelisten varierer mye (målt mot TVmaze 2026-10-16, utpakket størrelse; svaret er gzip-komprimert over nettet): Breaking Bad 62 episoder og 49 KB, The Simpsons 806 episoder og 0,7 MB, Days of Our Lives 9 520 episoder i 59 sesonger og 4,6 MB, med opptil 262 episoder i én sesong. `id` i `show/[id]` kommer fra URL-en og kan være hva som helst når lenken er skrevet for hånd (deep link).
+- **Beslutning:**
+  - Sesonger og episoder vises i én `SectionList`. Sesongene er sammenleggbare og står nyeste først, og bare den nyeste er åpen til brukeren trykker på en overskrift. Episodene står stigende innen en sesong. Serieinfoen er `ListHeaderComponent`, ikke en `ScrollView` rundt lista. Hvilke sesonger brukeren har åpnet eller lukket, er lokal tilstand i komponenten.
+  - Serien (`useShow`) og episodene (`useShowEpisodes`) er to uavhengige spørringer, så serieinfoen vises selv om episodelista er treg eller feiler. Hver del har egen loading-, empty- og error-tilstand.
+  - Episoderader viser bare nummer, navn og sendedato. Datoer vises som `DD.MM.ÅÅÅÅ` ved å stokke om delene av `YYYY-MM-DD`, uten `Date` eller `Intl`; valget av datobibliotek (F5) er ikke tatt.
+  - `id` leses av `parseShowId`: bare et positivt heltall skrevet med sifre godtas. En ugyldig id vises som «ikke funnet» uten nettverkskall. «Prøv igjen» utelates når et nytt forsøk ikke kan hjelpe (`canRetry`: serien finnes ikke hos TVmaze).
+  - *Neste sending* vises ikke i seriedetaljer i F2. Den krever datologikk (`airstamp`, manglende klokkeslett, strømmeslipp) som hører til F5.
+- **Begrunnelse:** Alle sesonger åpne ville gitt opptil 9 520 rader å scrolle. `SectionList` er virtualisert og innebygd, og en sammenlagt sesong er en seksjon uten rader, så vi slipper å flate ut lista selv. En liste inni en `ScrollView` mister virtualiseringen, derfor ligger serieinfoen i listehodet. Nyeste sesong først gjør at den åpne sesongen alltid er øverst, uansett hvor mange sesonger serien har. To spørringer holder den lille serien adskilt fra den potensielt store episodelista. `Number()` og `parseInt` godtar `"12abc"`, `""` og `"1e3"`, så id-en parses strengt.
+- **Konsekvenser:**
+  - Hele episodelista ligger i Query-cachen (`gcTime` 5 minutter) mens den er i bruk. For de største seriene er det flere MB.
+  - Timeouten på 8 sekunder (D-014) gjelder også lesing av svaret, og er ikke endret. Å hente de største listene på tregt mobilnett er ikke målt på enhet. Viser det seg at timeout eller parsing på Hermes er et problem, blir det en ny beslutning.
+  - Verifisert under Node 2026-10-16: alle 9 520 episoder av Days of Our Lives passerer valideringen uten advarsler, og henting, parsing og validering tok ca. 0,4 sekunder. Tallet gjelder ikke Hermes eller mobilnett.
+  - Spesialepisoder er fortsatt utelatt (D-015). Neste sending og dato-/tidsformatering avgjøres i F5.
+  - Alternativer vurdert: alle sesonger åpne (enklest, men uegnet for lange serier), sesongvelger med én sesong om gangen (kompakt, men 59 valg i en rad er klønete og skjuler resten), `?embed=episodes` på serie-kallet (ett kall, men alt-eller-ingenting og endring i TVmaze-modulen), og å sende `Number(id)` rett til `getShow` (kompilerer, men gir et meningsløst kall for en ugyldig id).
+
+## D-018: React Natives `Image` til bilder
+
+- **Status:** Besluttet 2026-10-16
+- **Kontekst:** Bildevalget sto åpent siden F0a. Søket (F2 steg 3) bruker React Natives `Image`, og seriedetaljene (steg 4) legger til én plakat. Ingen skjerm har ennå en lang liste med mange bilder.
+- **Beslutning:** Appen bruker React Natives innebygde `Image`. `expo-image` brukes ikke nå.
+- **Begrunnelse:** `Image` fungerer i Expo Go uten ny pakke og ga ingen innvendinger i manuell test. Det som ville gjort `expo-image` verdt det (mange plakater i lange lister, flimring, kontroll over cache), hører til Mine serier og Oversikt (F4/F5).
+- **Konsekvenser:**
+  - Ingen overgangsanimasjon eller plassholder mens bildet lastes, utover den grå boksen vi tegner selv. Cachen følger plattformens standard.
+  - Revurderes hvis listene i F4/F5 med mange plakater flimrer eller laster bilder om igjen. `expo-image` virker i Expo Go (D-007), men er en ny pakke og krever en ny beslutning.
+  - Alternativ vurdert: `expo-image` (bedre caching, overganger og plassholdere, men en ekstra avhengighet uten påvist behov).

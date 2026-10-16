@@ -1,0 +1,73 @@
+import { SymbolView } from 'expo-symbols';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { colors, spacing } from '@/theme';
+
+type Props = {
+  season: number;
+  episodeCount: number;
+  expanded: boolean;
+  onToggle: () => void;
+};
+
+export function SeasonHeader({
+  season,
+  episodeCount,
+  expanded,
+  onToggle,
+}: Props) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded }}
+      onPress={onToggle}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
+      <SymbolView
+        name={
+          expanded
+            ? { ios: 'chevron.down', android: 'keyboard_arrow_down' }
+            : { ios: 'chevron.right', android: 'keyboard_arrow_right' }
+        }
+        tintColor={colors.textMuted}
+        size={20}
+      />
+      <View style={styles.texts}>
+        <Text style={styles.title}>Sesong {season}</Text>
+        <Text style={styles.count}>
+          {episodeCount} {episodeCount === 1 ? 'episode' : 'episoder'}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+    backgroundColor: colors.background,
+  },
+  pressed: {
+    opacity: 0.6,
+  },
+  texts: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: spacing.sm,
+  },
+  title: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  count: {
+    color: colors.textMuted,
+  },
+});

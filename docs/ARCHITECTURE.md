@@ -2,13 +2,13 @@
 
 Beskriver arkitekturen som faktisk eksisterer. Spekulativ arkitektur hører ikke hjemme her; besluttet retning står i `DECISIONS.md`, planlagt arbeid i `ROADMAP.md`.
 
-Sist oppdatert: 2026-10-16 (TanStack Query og søkeskjermen lagt til)
+Sist oppdatert: 2026-10-16 (seriedetaljer lagt til)
 
 ## Status
 
-Appen er et Expo-prosjekt (SDK 58, Expo Router) med fanenavigasjon. Søk fungerer mot TVmaze via TVmaze-modulen og TanStack Query (se «Dataflyt»). Seriedetaljer, Oversikt og Mine serier er fortsatt plassholder-skjermer. Det finnes ingen Supabase- eller datalagskode.
+Appen er et Expo-prosjekt (SDK 58, Expo Router) med fanenavigasjon. Søk og seriedetaljer fungerer mot TVmaze via TVmaze-modulen og TanStack Query (se «Dataflyt»). Oversikt og Mine serier er fortsatt plassholder-skjermer. Det finnes ingen Supabase- eller datalagskode.
 
-Besluttet retning: en Expo-klient (React Native, TypeScript) som snakker direkte med TVmaze (seriedata, bygget) og Supabase (innlogging og brukerdata, ikke bygget). Ingen egen server i MVP-en. Se D-001 til D-016 i `DECISIONS.md`.
+Besluttet retning: en Expo-klient (React Native, TypeScript) som snakker direkte med TVmaze (seriedata, bygget) og Supabase (innlogging og brukerdata, ikke bygget). Ingen egen server i MVP-en. Se D-001 til D-018 i `DECISIONS.md`.
 
 ## Prosjektoppsett og struktur
 
@@ -20,11 +20,16 @@ src/app/(tabs)/_layout.tsx    Faner: Oversikt, Søk, Mine serier
 src/app/(tabs)/index.tsx      Oversikt (plassholder)
 src/app/(tabs)/search.tsx     Søk: søkefelt og ShowSearchResults
 src/app/(tabs)/my-shows.tsx   Mine serier (plassholder)
-src/app/show/[id].tsx         Seriedetaljer (plassholder, leser id fra URL-en)
-src/components/               Delte komponenter: PlaceholderScreen, CenteredMessage,
-                              ErrorState, ShowListItem, ShowSearchResults, errorMessage
-src/query/                    TanStack Query: createQueryClient og hooks (useShowSearch)
-src/domain/                   Appens egne typer: Show (show.ts) og Episode (episode.ts)
+src/app/show/[id].tsx         Seriedetaljer: parser id fra URL-en og viser ShowDetails
+src/components/               Komponenter og små UI-hjelpere. Tilstander: CenteredMessage,
+                              ErrorState, errorMessage, canRetry. Søk: ShowListItem,
+                              ShowSearchResults. Seriedetaljer: ShowDetails, ShowEpisodeList,
+                              ShowInfo, SeasonHeader, EpisodeRow, TvmazeCredit, formatDate,
+                              showStatusLabel. PlaceholderScreen for skjermer som ikke er bygget.
+src/query/                    TanStack Query: createQueryClient og hooks
+                              (useShowSearch, useShow, useShowEpisodes)
+src/domain/                   Appens egne typer og rene hjelpere: Show, Episode, groupBySeason
+                              (seasons.ts) og parseShowId (showId.ts)
 src/tvmaze/                   TVmaze-modulen (se under); index.ts er eneste inngang
 src/theme.ts                  Farger og avstander
 src/theme.test.ts             Smoke-test av testoppsettet (Jest og aliaset @/)
@@ -46,7 +51,7 @@ eslint.config.js              Flat config: eslint-config-expo og Prettier
 - Rot-Stacken har to skjermer: `(tabs)` uten header, og `show/[id]` med header «Serie». Seriedetaljer ligger utenfor fanene og åpnes derfor oppå fanelinjen med tilbakeknapp.
 - Fanene er JS tabs (`Tabs` fra `expo-router`) med ikoner fra `expo-symbols`. Tittelen på hver fane er også tittelen i headeren.
 - Dynamiske lenker skrives i objektformen, f.eks. `{ pathname: '/show/[id]', params: { id: '1' } }`. Se «Kjent svakhet» under D-008 om typede ruter.
-- Et trykk på et søkeresultat åpner `/show/[id]` med serie-ID-en som `id` (som tekst). Seriedetaljer er foreløpig en plassholder.
+- Et trykk på et søkeresultat åpner `/show/[id]` med serie-ID-en som `id` (som tekst). Seriedetaljer setter headertittelen til seriens navn når serien er lastet (`Stack.Screen` i `ShowDetails`); før det står «Serie».
 
 ## Tema
 
@@ -54,11 +59,16 @@ eslint.config.js              Flat config: eslint-config-expo og Prettier
 
 ## Dataflyt (TanStack Query)
 
-Beslutningene står i D-010, D-014 og D-016.
+Beslutningene står i D-010, D-014, D-016 og D-017.
 
 ```text
 søkefelt (search.tsx)  ->  ShowSearchResults  ->  useShowSearch  ->  searchShows (@/tvmaze)  ->  TVmaze
    innsendt tekst          loading/empty/error     src/query/          signal sendes videre
+
+show/[id].tsx -> parseShowId -> ShowDetails -> useShow         -> getShow
+   id fra URL      (ugyldig:      loading/error  ShowEpisodeList -> useShowEpisodes -> getShowEpisodes
+                    «Fant ikke                   loading/empty/error på episodedelen
+                     serien.»)
 ```
 
 - **`createQueryClient()`** (`src/query/queryClient.ts`) gir `staleTime` på 60 minutter (samsvarer med TVmazes cache) og `retry: false`, siden TVmaze-modulen eier retry (D-014). Klienten opprettes én gang i `src/app/_layout.tsx` og gis til `QueryClientProvider`. Testene sjekker at en feilende spørring bare kjøres én gang.
@@ -66,7 +76,15 @@ søkefelt (search.tsx)  ->  ShowSearchResults  ->  useShowSearch  ->  searchShow
 - **Søk skjer ved innsending.** `search.tsx` har to tilstander: teksten i feltet og den innsendte teksten. Bare den innsendte teksten går til hooken, så det å skrive gir ingen kall.
 - **Tilstander i `ShowSearchResults`:** `isError` gir `ErrorState` (tekst fra `errorMessage(error)` ut fra `TvmazeError.kind`, og «Prøv igjen» som kaller `refetch`), `pending` uten henting gir hjelpetekst, `pending` med henting gir spinner, tom liste gir «Ingen serier funnet», ellers en `FlatList` med `ShowListItem`.
 - **Feiltekst.** `errorMessage` (`src/components/errorMessage.ts`) bruker en `switch` uten `default`, så en ny `TvmazeErrorKind` ikke kompilerer før den har en tekst. Den tekniske meldingen i `TvmazeError` vises aldri for brukeren.
-- **Bilder.** `ShowListItem` bruker React Natives `Image` med fast størrelse. Uten bilde vises en grå boks. Valget av bildebibliotek er fortsatt åpent (se `DECISIONS.md`).
+- **Seriedetaljer** (D-017). `src/app/show/[id].tsx` leser `id` med `parseShowId` (`src/domain/showId.ts`): bare et positivt heltall skrevet med sifre godtas, ellers vises `CenteredMessage` med «Fant ikke serien.» uten nettverkskall. Gyldig id gir `ShowDetails`, som har `useShow(id)` med loading og `ErrorState`, og setter headertittelen til seriens navn. `ShowEpisodeList` tar over med serien, med `key` på serie-ID så åpne og lukkede sesonger ikke følger med til en annen serie.
+  - **`data` sjekkes før `isError`** (i `ShowDetails` og for episodene). Feiler en bakgrunnshenting av en cachet serie, står spørringen i feiltilstand men beholder de gamle dataene, og dem viser vi i stedet for en helskjerms feil. `ShowSearchResults` (steg 3) har ikke dette mønsteret ennå, se `PROJECT_STATE.md`.
+  - **To spørringer.** `useShow` (`['shows', id]`) er liten og vises først. `useShowEpisodes` (`['shows', id, 'episodes']`) kan bli stor (opptil ca. 9 500 episoder og 4,6 MB utpakket for de lengste såpeseriene, målt 2026-10-16), så en treg eller feilende episodeliste tar ikke ned serieinfoen.
+  - **Én virtualisert liste.** `ShowEpisodeList` er en `SectionList`: serieinfoen (`ShowInfo`, med kreditering «Data fra TVmaze» som lenke til `Show.tvmazeUrl`) er `ListHeaderComponent`, og hver sesong er en seksjon. Grupperingen skjer i `groupBySeason` (`src/domain/seasons.ts`), og sesongene reverseres så nyeste kommer først. Grupperingen er memoisert på episodene alene, så den ikke gjøres på nytt når en sesong åpnes eller lukkes. En lukket sesong er en seksjon med tom `data`. Hvilke sesonger brukeren har åpnet eller lukket, ligger i `useState` som overstyringer; uten overstyring er bare nyeste sesong åpen.
+  - **Tilstander for episodene** vises via `ListEmptyComponent` (lista har ingen seksjoner før episodene er lastet): spinner, `ErrorState` med «Prøv igjen», eller «Ingen episoder registrert ennå». `CenteredMessage` fyller ledig plass og får derfor en minimumshøyde (160) her; den kan vokse hvis en lang melding og stor systemskrift trenger mer plass.
+  - **Ingen «Prøv igjen» ved not-found.** `ErrorState` tar `onRetry` som valgfri, og `canRetry(error)` er `false` bare for `not-found`.
+  - **Krediteringen** åpner `Show.tvmazeUrl` med `Linking.openURL`. URL-en kommer fra TVmaze og valideres bare som ikke-tom (ellers bygges den fra serie-ID-en), så åpning kan feile; da vises en `Alert`.
+  - **Datoer** vises som `DD.MM.ÅÅÅÅ` med `formatDate`, som stokker om delene av `YYYY-MM-DD` uten `Date` og dermed uten tidssone. Mangler datoen, står det «Dato ikke satt». Dette binder ikke F5-valget om `Intl`.
+- **Bilder** (D-018). `ShowListItem` og `ShowInfo` bruker React Natives `Image` med fast størrelse. Uten bilde vises en grå boks.
 - **Ikke satt opp:** `focusManager` og `onlineManager` (se D-016). `gcTime` er Querys standard (5 minutter).
 
 ## TVmaze-modulen
@@ -131,9 +149,9 @@ Hver rad fylles ut når tilsvarende kode faktisk finnes, i fasen som er oppgitt.
 | Område | Status | Fylles ut i |
 |---|---|---|
 | Apparkitektur, mappestruktur og moduler | Grunnoppsett, delte komponenter, tema, domenetyper, TVmaze-modul og Query-oppsett finnes (se over) | Utvides etter hvert |
-| Navigasjon (Expo Router) | Faner og rute til seriedetaljer finnes; Søk er bygget, seriedetaljer er plassholder | F2 steg 4 fyller ut seriedetaljer |
-| Eksterne integrasjoner: TVmaze (modul, feilhåndtering, normalisering) | Modulen finnes og er koblet til søk (se over) | Koblingen til seriedetaljer kommer i F2 steg 4 |
-| Dataflyt (TVmaze og Supabase til skjerm) | TVmaze til søkeskjermen via TanStack Query finnes (se «Dataflyt»); Supabase ikke etablert | Utvides i F2 steg 4 (seriedetaljer) og F4 |
+| Navigasjon (Expo Router) | Faner og rute til seriedetaljer finnes; Søk og seriedetaljer er bygget, Oversikt og Mine serier er plassholdere | Utvides i F4 og F5 |
+| Eksterne integrasjoner: TVmaze (modul, feilhåndtering, normalisering) | Modulen finnes og er koblet til søk og seriedetaljer (se over) | Utvides i F5 (oversikt over mange serier) |
+| Dataflyt (TVmaze og Supabase til skjerm) | TVmaze til søk og seriedetaljer via TanStack Query finnes (se «Dataflyt»); Supabase ikke etablert | Utvides i F4 |
 | Miljøvariabler og konfigurasjon | Ingen miljøvariabler ennå | F3 |
 | Autentisering | Ikke etablert | F3 |
 | Database: tabeller, RLS-policyer, migrasjoner | Ikke etablert | F4 |
