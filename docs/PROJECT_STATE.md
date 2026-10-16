@@ -1,12 +1,12 @@
 # Prosjektstatus
 
-Sist oppdatert: 2026-10-16
+Sist oppdatert: 2026-10-16 (etter at verktøyvalgene for F2 ble tatt)
 
 Handoff for nye Claude-sesjoner. Skrives om ved hver statusendring: utdatert status erstattes, ikke bygges på. Ikke en changelog. Hold under ca. 80 linjer.
 
 ## Kort status
 
-F0a, F0b og F1 er ferdige. Appen har fanenavigasjon og en rute til seriedetaljer med tomme plassholder-skjermer, testet i Expo Go, og alle checks er grønne. Neste fase er F2, men noen valg må avgjøres først (se «Neste planlagte oppgave»).
+F0a, F0b og F1 er ferdige. Appen har fanenavigasjon og en rute til seriedetaljer med tomme plassholder-skjermer, testet i Expo Go, og alle checks er grønne. Neste fase er F2. Verktøyvalgene er tatt (D-010 til D-013), men ikke implementert, og F2 er ikke startet (se «Neste planlagte oppgave»).
 
 ## Hva fungerer nå
 
@@ -18,7 +18,7 @@ F0a, F0b og F1 er ferdige. Appen har fanenavigasjon og en rute til seriedetaljer
 
 ## Pågående / uferdig arbeid
 
-Ingen. Alt arbeid er ferdig og committet.
+Ingen kode. Beslutningene D-010 til D-013 er skrevet i `docs/DECISIONS.md`, og den endringen (sammen med denne filen) er ikke committet.
 
 ## Sist ferdigstilt
 
@@ -28,11 +28,13 @@ Ingen. Alt arbeid er ferdig og committet.
 
 ## Neste planlagte oppgave
 
-**F2: TVmaze-modul, søk og seriedetaljer.** Timeout, feil og 429, normalisering, tester, kreditering. Alle tilstander (loading, empty, error) skal fungere. Se `docs/ROADMAP.md`. Starter først når brukeren ber om det. Den midlertidige lenken «Åpne eksempelserie» i `src/app/(tabs)/search.tsx` skal fjernes når søket finnes.
+**F2: TVmaze-modul, søk og seriedetaljer.** Timeout, feil og 429, normalisering, tester, kreditering. Alle tilstander (loading, empty, error) skal fungere. Se `docs/ROADMAP.md`. Den midlertidige lenken «Åpne eksempelserie» i `src/app/(tabs)/search.tsx` skal fjernes når søket finnes.
 
-Må avgjøres sammen med brukeren før F2 starter (anbefalinger står under «Åpne beslutninger» i `docs/DECISIONS.md`): datahenting (TanStack Query), runtime-validering (Zod) og testoppsett (`jest-expo`). Alle tre er nye pakker.
+Valgene er tatt 2026-10-16, men ingenting er installert eller implementert ennå: TanStack Query (D-010), Zod (D-011), `jest-expo` (D-012) og aliaset `@/*` for `src/*` (D-013). Pakkene installeres med `npx expo install` etter at kompatibilitet er sjekket mot gjeldende dokumentasjon.
 
-Lite valg å ta opp: om imports skal bruke aliaset `@/*` for `src/*`. Rutefilene importerer nå med `../../components/...`, og det blir lengre når mappene vokser.
+Åpent før F2-koden skrives (se «Åpne beslutninger» i `docs/DECISIONS.md`): hvor retry ved 429 og timeout skjer (TVmaze-modulen eller TanStack Query). Bilder: React Natives `Image` til noe annet trengs.
+
+F2 deles trolig i små steg (oppsett av alias og tester, TVmaze-modul med tester, søk, seriedetaljer). Rekkefølgen avtales med brukeren før koding starter.
 
 ## Kjente bugs og blockers
 

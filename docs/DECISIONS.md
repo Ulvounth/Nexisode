@@ -2,7 +2,7 @@
 
 Viktige arkitektur- og produktbeslutninger som fremtidige sesjoner må kjenne til. Trivielle kodevalg logges ikke.
 
-Sist oppdatert: 2026-10-16
+Sist oppdatert: 2026-10-16 (D-010 til D-013 lagt til)
 
 ## Format
 
@@ -17,9 +17,8 @@ Anbefalingene er forslag, ikke avgjort.
 
 | Avgjøres før | Spørsmål | Anbefaling |
 |---|---|---|
-| F2 | Datahenting | TanStack Query (cache, loading og error, retry, deduplisering) fremfor håndskrevet `useEffect`. |
-| F2 | Runtime-validering av TVmaze-data | Zod. Alternativ: håndskrevne type guards (ingen ekstra pakke, men mer kode). |
-| F2 | Tester og bilder | `jest-expo` for ren logikk. React Natives `Image` først, `expo-image` hvis vi trenger bedre caching. |
+| F2 | Hvor retry ved HTTP 429 og timeout skjer | I TVmaze-modulen (respekterer `Retry-After`, begrenset antall forsøk), og TanStack Query retry av for disse feilene, så vi ikke får dobbel retry. Avgjøres når F2-designet er klart. |
+| F2 | Bilder | React Natives `Image` først, `expo-image` hvis vi trenger bedre caching. |
 | F3 | Innlogging | E-post med engangskode: ingen passord, ingen reset-flyt og ingen deep link. Egen SMTP trengs før andre brukere slipper til. |
 | F3 | Region, dev-miljø, øktlagring, typer, `.env` | EU-region (kan ikke endres senere). Hostet dev-prosjekt med CLI-migrasjoner; lokal Docker er valgfritt. Øktlagring etter gjeldende offisielle Supabase/Expo-guide. Genererte databasetyper. |
 | F5 | Hente episoder for mange fulgte serier | Avveining mellom fulle episodelister per serie (store for lange serier), små kall med `nextepisode` / `previousepisode`, og schedule-endepunktene. Start med episodelister per serie, cache og begrenset samtidighet, og mål faktisk datamengde. |
@@ -114,3 +113,43 @@ Anbefalingene er forslag, ikke avgjort.
   - Hvert ikon trenger både et iOS-navn og et Android-navn.
   - Går vi til native tabs senere, må fane-layouten og header-oppsettet skrives om.
   - Alternativer vurdert: native tabs, og ingen ikoner i F1 (ikoner ville da komme i F7).
+
+## D-010: TanStack Query til datahenting
+
+- **Status:** Besluttet 2026-10-16
+- **Kontekst:** F2 er første fase som henter data fra et eksternt API, og hver skjerm trenger loading-, empty- og error-tilstand. F5 skal senere hente episoder for mange serier.
+- **Beslutning:** TanStack Query (`@tanstack/react-query`) brukes til å hente og cache TVmaze-data i skjermene.
+- **Begrunnelse:** Cache, loading- og error-tilstand, avbrytelse og deduplisering av like kall følger med, og vi slipper å skrive og feilsøke det selv (race conditions ved navigasjon). Cachen hjelper også i F5. Ren JavaScript, så det virker i Expo Go (D-007).
+- **Konsekvenser:**
+  - Ny avhengighet som må vedlikeholdes. Kompatibilitet med React 19.3 og Expo SDK 58 og React Natives oppsett for fokus og nettstatus sjekkes mot gjeldende offisiell dokumentasjon før installasjon.
+  - Hvor retry ved 429 og timeout bor (TVmaze-modulen eller Query), er et åpent punkt i «Åpne beslutninger». D-004 krever at klienten håndterer 429.
+  - Alternativ vurdert: egen hook med `useEffect` (ingen ny pakke, men vi skriver cache og feilhåndtering selv, og må sannsynligvis skrive den om i F5).
+
+## D-011: Zod til validering av TVmaze-data
+
+- **Status:** Besluttet 2026-10-16
+- **Kontekst:** TVmaze-svar kan ha manglende eller `null`-felter. `CLAUDE.md` forbyr `as` og `!` for å få typefeil til å forsvinne, og krever validering ved eksterne grenser.
+- **Beslutning:** Zod (`zod`) brukes til å validere TVmaze-svar og normalisere dem til appens egne domenetyper, inne i TVmaze-modulen (D-004).
+- **Begrunnelse:** Ett skjema gir både runtime-sjekk og TypeScript-type, så de ikke kommer ut av synk. Manglende og `null`-felter håndteres eksplisitt der svaret kommer inn.
+- **Konsekvenser:**
+  - Ny avhengighet, og brukeren må lære skjema-API-et. Kompatibilitet med TypeScript 6 sjekkes mot gjeldende dokumentasjon før installasjon.
+  - Zod-skjemaene og rå TVmaze-typer forblir i TVmaze-modulen; UI-koden ser bare domenetypene.
+  - Alternativ vurdert: håndskrevne type guards (ingen ny pakke, men mer kode å skrive og teste per type).
+
+## D-012: jest-expo til tester
+
+- **Status:** Besluttet 2026-10-16
+- **Kontekst:** F2 krever tester for TVmaze-modulen (feil, 429, normalisering), og senere faser (F5) har logikk som må testes, f.eks. datoer og tidssoner.
+- **Beslutning:** `jest-expo` med Jest, installert med `npx expo install` så versjonene passer SDK 58. Et `test`-script legges i `package.json` når oppsettet finnes.
+- **Begrunnelse:** Expos dokumenterte vei, og den dekker komponenttester senere hvis vi trenger det.
+- **Konsekvenser:**
+  - Flere dev-avhengigheter og noe oppsett (inkludert at aliaset i D-013 må speiles i Jest-konfigurasjonen).
+  - Alternativ vurdert: Vitest (raskere for ren logikk, men utenfor Expos dokumenterte vei).
+
+## D-013: Import-alias `@/*` for `src/*`
+
+- **Status:** Besluttet 2026-10-16
+- **Kontekst:** Rutefilene importerer med relative stier som `../../components/...`, og de blir lengre og skjøre når mappene vokser.
+- **Beslutning:** Imports bruker aliaset `@/*`, som peker på `src/*`, definert med `paths` i `tsconfig.json`. Ingen ny pakke.
+- **Begrunnelse:** Korte, stabile imports som ikke brekker når filer flyttes.
+- **Konsekvenser:** Expo/Metro-støtte for `tsconfig`-paths verifiseres mot gjeldende dokumentasjon når aliaset settes opp. Eksisterende relative imports omskrives i samme oppgave som innfører aliaset, ikke som en egen refaktorering.
