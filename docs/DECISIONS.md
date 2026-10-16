@@ -2,7 +2,7 @@
 
 Viktige arkitektur- og produktbeslutninger som fremtidige sesjoner må kjenne til. Trivielle kodevalg logges ikke.
 
-Sist oppdatert: 2026-10-16 (D-015 lagt til)
+Sist oppdatert: 2026-10-16 (D-016 lagt til)
 
 ## Format
 
@@ -183,3 +183,19 @@ Anbefalingene er forslag, ikke avgjort.
   - Vil vi ha spesialepisoder, må `Episode` få et felt for episodetype, skjemaet må tillate `number: null`, og kallet må sende `specials=1`.
   - Retry-tall og øvrige detaljer står i `ARCHITECTURE.md` (D-014 peker dit).
   - Alternativer vurdert: domenetyper inne i `src/tvmaze/` (én mappe mindre, men koblingen til kilden følger med typene), beholde HTML og vise den med `react-native-render-html` (ny pakke), og la hele svaret feile ved ett ugyldig element (forutsigbart, men sårbart for enkeltposter).
+
+## D-016: Query-oppsett, plassering og søk ved innsending
+
+- **Status:** Besluttet 2026-10-16
+- **Kontekst:** F2 steg 3 koblet TVmaze-modulen til første skjerm. D-014 lot det konkrete `QueryClient`-oppsettet stå åpent, og tre valg måtte tas: når søket kjøres, hvor lenge data regnes som ferske, og hvor Query-koden bor.
+- **Beslutning:**
+  - `createQueryClient()` i `src/query/queryClient.ts` setter `staleTime` til 60 minutter og `retry: false`. Hooks (`useShowSearch`, senere `useShow` og `useShowEpisodes`) ligger i `src/query/`. `QueryClientProvider` ligger i `src/app/_layout.tsx`.
+  - Søk kjøres ved innsending (søkeknappen på tastaturet), ikke mens man skriver.
+  - Vi setter ikke opp `focusManager` eller `onlineManager`.
+- **Begrunnelse:** 60 minutter samsvarer med TVmazes egen cache (D-003), så å hente oftere gir samme data. `retry: false` oppfyller D-014: modulen eier retry, og en ekstra runde i Query ville gitt flere kall akkurat når vi er rate-limitet. Søk ved innsending gir færrest kall mot rate limit (20 per 10 s) og trenger ingen debounce-hook. En egen `src/query/`-mappe holder Query-nøkler og klientoppsett ute av skjermene og kan testes uten React.
+- **Konsekvenser:**
+  - `retry: false` gjelder alle spørringer. Når Supabase-spørringer kommer (F3/F4), kan de trenge retry; da overstyres det per spørring, eller standarden endres med en ny beslutning.
+  - `staleTime` hjelper bare så lenge dataene er i cachen. Querys standard `gcTime` (5 minutter) fjerner inaktive spørringer, uavhengig av `staleTime`.
+  - `onlineManager` krever `expo-network` eller NetInfo, en ny pakke. Uten den pauser ikke Query spørringer uten nett; kallet feiler i stedet med en `network`-feil, og brukeren får feiltekst med «Prøv igjen». Uten `focusManager` hentes ikke data på nytt når appen kommer tilbake i forgrunnen. Med 60 minutters `staleTime` ville det sjelden skjedd uansett.
+  - Går vi til søk mens man skriver senere, er det en avgrenset endring i søkeskjermen pluss en liten debounce-hook; modulen berøres ikke.
+  - Alternativer vurdert: søk mens man skriver med debounce (responsivt, men flere kall og mer tilstand), `staleTime` på 5 minutter (friskere data, men flere kall som gir samme svar), og Query-kode direkte i rutefilene (færre filer, men skjermene får Query-nøkler og feillogikk).

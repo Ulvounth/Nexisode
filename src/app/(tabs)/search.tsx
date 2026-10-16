@@ -1,26 +1,55 @@
-import { Link } from 'expo-router';
-import { StyleSheet } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, TextInput, View } from 'react-native';
 
-import { PlaceholderScreen } from '@/components/PlaceholderScreen';
+import { ShowSearchResults } from '@/components/ShowSearchResults';
 import { colors, spacing } from '@/theme';
 
 export default function SearchScreen() {
+  const router = useRouter();
+  const [text, setText] = useState('');
+  // Only the submitted term is searched; typing alone makes no calls.
+  const [submitted, setSubmitted] = useState('');
+
   return (
-    <PlaceholderScreen text="Her kommer søk etter serier.">
-      {/* Temporary link to verify navigation to the details route; removed in F2. */}
-      <Link
-        href={{ pathname: '/show/[id]', params: { id: '1' } }}
-        style={styles.link}
-      >
-        Åpne eksempelserie (midlertidig)
-      </Link>
-    </PlaceholderScreen>
+    <View style={styles.container}>
+      <TextInput
+        value={text}
+        onChangeText={setText}
+        onSubmitEditing={() => setSubmitted(text.trim())}
+        placeholder="Søk etter serie"
+        placeholderTextColor={colors.textMuted}
+        accessibilityLabel="Søk etter serie"
+        returnKeyType="search"
+        autoCorrect={false}
+        clearButtonMode="while-editing"
+        style={styles.input}
+      />
+      <ShowSearchResults
+        query={submitted}
+        onSelect={(show) =>
+          router.push({
+            pathname: '/show/[id]',
+            params: { id: String(show.id) },
+          })
+        }
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  link: {
-    marginTop: spacing.md,
-    color: colors.primary,
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  input: {
+    margin: spacing.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    color: colors.text,
   },
 });

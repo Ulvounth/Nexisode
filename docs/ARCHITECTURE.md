@@ -2,26 +2,28 @@
 
 Beskriver arkitekturen som faktisk eksisterer. Spekulativ arkitektur hører ikke hjemme her; besluttet retning står i `DECISIONS.md`, planlagt arbeid i `ROADMAP.md`.
 
-Sist oppdatert: 2026-10-16 (TVmaze-modulen lagt til)
+Sist oppdatert: 2026-10-16 (TanStack Query og søkeskjermen lagt til)
 
 ## Status
 
-Appen er et Expo-prosjekt (SDK 58, Expo Router) med fanenavigasjon og tomme plassholder-skjermer. TVmaze-modulen og domenetypene finnes (se «TVmaze-modulen»), men er ikke koblet til noen skjerm ennå. Det finnes ingen Supabase- eller datalagskode.
+Appen er et Expo-prosjekt (SDK 58, Expo Router) med fanenavigasjon. Søk fungerer mot TVmaze via TVmaze-modulen og TanStack Query (se «Dataflyt»). Seriedetaljer, Oversikt og Mine serier er fortsatt plassholder-skjermer. Det finnes ingen Supabase- eller datalagskode.
 
-Besluttet retning: en Expo-klient (React Native, TypeScript) som snakker direkte med TVmaze (seriedata, bygget) og Supabase (innlogging og brukerdata, ikke bygget). Ingen egen server i MVP-en. Se D-001 til D-015 i `DECISIONS.md`.
+Besluttet retning: en Expo-klient (React Native, TypeScript) som snakker direkte med TVmaze (seriedata, bygget) og Supabase (innlogging og brukerdata, ikke bygget). Ingen egen server i MVP-en. Se D-001 til D-016 i `DECISIONS.md`.
 
 ## Prosjektoppsett og struktur
 
 Valgene er begrunnet i D-008 (oppsett), D-009 (faner), D-012 (tester) og D-013 (import-alias).
 
 ```text
-src/app/_layout.tsx           Rotlayout: Stack med (tabs) og show/[id]
+src/app/_layout.tsx           Rotlayout: QueryClientProvider og Stack med (tabs) og show/[id]
 src/app/(tabs)/_layout.tsx    Faner: Oversikt, Søk, Mine serier
 src/app/(tabs)/index.tsx      Oversikt (plassholder)
-src/app/(tabs)/search.tsx     Søk (plassholder, med midlertidig lenke til en eksempelserie)
+src/app/(tabs)/search.tsx     Søk: søkefelt og ShowSearchResults
 src/app/(tabs)/my-shows.tsx   Mine serier (plassholder)
 src/app/show/[id].tsx         Seriedetaljer (plassholder, leser id fra URL-en)
-src/components/               Delte komponenter (foreløpig PlaceholderScreen)
+src/components/               Delte komponenter: PlaceholderScreen, CenteredMessage,
+                              ErrorState, ShowListItem, ShowSearchResults, errorMessage
+src/query/                    TanStack Query: createQueryClient og hooks (useShowSearch)
 src/domain/                   Appens egne typer: Show (show.ts) og Episode (episode.ts)
 src/tvmaze/                   TVmaze-modulen (se under); index.ts er eneste inngang
 src/theme.ts                  Farger og avstander
@@ -44,11 +46,28 @@ eslint.config.js              Flat config: eslint-config-expo og Prettier
 - Rot-Stacken har to skjermer: `(tabs)` uten header, og `show/[id]` med header «Serie». Seriedetaljer ligger utenfor fanene og åpnes derfor oppå fanelinjen med tilbakeknapp.
 - Fanene er JS tabs (`Tabs` fra `expo-router`) med ikoner fra `expo-symbols`. Tittelen på hver fane er også tittelen i headeren.
 - Dynamiske lenker skrives i objektformen, f.eks. `{ pathname: '/show/[id]', params: { id: '1' } }`. Se «Kjent svakhet» under D-008 om typede ruter.
-- Lenken fra Søk til `/show/1` er midlertidig og fjernes i F2.
+- Et trykk på et søkeresultat åpner `/show/[id]` med serie-ID-en som `id` (som tekst). Seriedetaljer er foreløpig en plassholder.
 
 ## Tema
 
 `src/theme.ts` eksporterer `colors` og `spacing` som konstanter. Det finnes ingen provider eller kontekst, og bare light-tema (mørk modus er utenfor MVP).
+
+## Dataflyt (TanStack Query)
+
+Beslutningene står i D-010, D-014 og D-016.
+
+```text
+søkefelt (search.tsx)  ->  ShowSearchResults  ->  useShowSearch  ->  searchShows (@/tvmaze)  ->  TVmaze
+   innsendt tekst          loading/empty/error     src/query/          signal sendes videre
+```
+
+- **`createQueryClient()`** (`src/query/queryClient.ts`) gir `staleTime` på 60 minutter (samsvarer med TVmazes cache) og `retry: false`, siden TVmaze-modulen eier retry (D-014). Klienten opprettes én gang i `src/app/_layout.tsx` og gis til `QueryClientProvider`. Testene sjekker at en feilende spørring bare kjøres én gang.
+- **Hooks** ligger i `src/query/`. `useShowSearch(query)` har nøkkelen `['shows', 'search', <trimmet tekst>]`, sender Querys `signal` inn i `searchShows`, og henter ikke noe når teksten er tom (`enabled: false`; resultatet blir `pending` med `fetchStatus: 'idle'`).
+- **Søk skjer ved innsending.** `search.tsx` har to tilstander: teksten i feltet og den innsendte teksten. Bare den innsendte teksten går til hooken, så det å skrive gir ingen kall.
+- **Tilstander i `ShowSearchResults`:** `isError` gir `ErrorState` (tekst fra `errorMessage(error)` ut fra `TvmazeError.kind`, og «Prøv igjen» som kaller `refetch`), `pending` uten henting gir hjelpetekst, `pending` med henting gir spinner, tom liste gir «Ingen serier funnet», ellers en `FlatList` med `ShowListItem`.
+- **Feiltekst.** `errorMessage` (`src/components/errorMessage.ts`) bruker en `switch` uten `default`, så en ny `TvmazeErrorKind` ikke kompilerer før den har en tekst. Den tekniske meldingen i `TvmazeError` vises aldri for brukeren.
+- **Bilder.** `ShowListItem` bruker React Natives `Image` med fast størrelse. Uten bilde vises en grå boks. Valget av bildebibliotek er fortsatt åpent (se `DECISIONS.md`).
+- **Ikke satt opp:** `focusManager` og `onlineManager` (se D-016). `gcTime` er Querys standard (5 minutter).
 
 ## TVmaze-modulen
 
@@ -103,7 +122,7 @@ Sesonger har ikke eget kall; UI grupperer episodene på `season`. *Neste sending
 
 **Testing.** `jest-expo` erstatter `fetch` med React Natives polyfill, som ikke gir ekte nettverk i Jest. Testene mocker derfor `fetch` (`jest.spyOn(globalThis, 'fetch')`) med `Response`-objekter og bruker fake timers for retry og timeout. Mot det ekte API-et ble modulen verifisert 2026-10-16 (12 serier med episodelister, 2 søk og en 404) ved å kompilere den med `tsc` og kjøre den under Node; det er ikke en del av repoet.
 
-**Avhengigheter.** `zod` 4.6.7 (D-011). Android-bundelen (Hermes) vokste fra 2,6 til 3,3 MB da modulen ble importert fra en rute, i hovedsak på grunn av Zod (målt 2026-10-16).
+**Avhengigheter.** `zod` 4.6.7 (D-011). Android-bundelen (Hermes) vokste fra 2,6 til 3,3 MB da modulen ble importert fra en rute, i hovedsak på grunn av Zod (målt 2026-10-16). `@tanstack/react-query` 5.104.3 (D-010) tok den til 3,4 MB sammen med søkeskjermen (målt 2026-10-16).
 
 ## Hva som skal beskrives her
 
@@ -111,10 +130,10 @@ Hver rad fylles ut når tilsvarende kode faktisk finnes, i fasen som er oppgitt.
 
 | Område | Status | Fylles ut i |
 |---|---|---|
-| Apparkitektur, mappestruktur og moduler | Grunnoppsett, delte komponenter, tema, domenetyper og TVmaze-modul finnes (se over) | Utvides etter hvert |
-| Navigasjon (Expo Router) | Faner og rute til seriedetaljer finnes som plassholdere | F2 fyller dem med innhold |
-| Eksterne integrasjoner: TVmaze (modul, feilhåndtering, normalisering) | Modulen finnes (se over) | Ferdig; kobles til skjermer i F2 steg 3 og 4 |
-| Dataflyt (TVmaze og Supabase til skjerm) | Ikke etablert; TVmaze-modulen er ikke koblet til noen skjerm | F2 steg 3 (TanStack Query) |
+| Apparkitektur, mappestruktur og moduler | Grunnoppsett, delte komponenter, tema, domenetyper, TVmaze-modul og Query-oppsett finnes (se over) | Utvides etter hvert |
+| Navigasjon (Expo Router) | Faner og rute til seriedetaljer finnes; Søk er bygget, seriedetaljer er plassholder | F2 steg 4 fyller ut seriedetaljer |
+| Eksterne integrasjoner: TVmaze (modul, feilhåndtering, normalisering) | Modulen finnes og er koblet til søk (se over) | Koblingen til seriedetaljer kommer i F2 steg 4 |
+| Dataflyt (TVmaze og Supabase til skjerm) | TVmaze til søkeskjermen via TanStack Query finnes (se «Dataflyt»); Supabase ikke etablert | Utvides i F2 steg 4 (seriedetaljer) og F4 |
 | Miljøvariabler og konfigurasjon | Ingen miljøvariabler ennå | F3 |
 | Autentisering | Ikke etablert | F3 |
 | Database: tabeller, RLS-policyer, migrasjoner | Ikke etablert | F4 |
