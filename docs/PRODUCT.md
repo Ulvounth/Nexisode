@@ -1,0 +1,92 @@
+# Produkt
+
+Source of truth for hva EpisodeHub er og skal være. Hvordan det bygges: `ARCHITECTURE.md`. Når: `ROADMAP.md`. Hvorfor: `DECISIONS.md`.
+
+Sist oppdatert: 2026-10-16
+
+## Problem
+
+Serier ligger spredt på mange tjenester (Netflix, TV 2 Play, NRK, Viaplay m.fl.). For å vite om det har kommet nye episoder må man åpne flere apper hver for seg og lete.
+
+## Mål
+
+Ett mobiltilpasset sted som viser hva som er nytt og hva som kommer for serier man følger, uten å åpne flere strømmeapper.
+
+Kjerneløkken: **finn serie → følg → se hva som er nytt eller kommer → marker som sett.**
+
+## Målgruppe
+
+- **Nå:** utvikleren selv (personlig bruk).
+- **På sikt:** offentlig app i App Store og Google Play, primært for norske brukere som ser serier på flere tjenester.
+- MVP-en bygges som personlig app. Valg som ville blokkert en offentlig lansering unngås, men lanseringskrav (se «Før offentlig publisering» i `ROADMAP.md`) løses først når de blir aktuelle.
+- Plattformer: Android og iOS. Daglig testing skjer mest på Android. Windows har ingen iOS-simulator, så iOS testes på fysisk enhet hvis tilgjengelig.
+
+## Begreper
+
+| Begrep | Betydning |
+|---|---|
+| **Ny episode** | Episode som er publisert ifølge TVmaze (`airstamp` har passert). Dette er originalpublisering, ikke nødvendigvis når episoden dukker opp hos en norsk tjeneste. |
+| **Neste å se** | Første episode i en serie som brukeren ikke har markert som sett. |
+| **Neste sending** | Neste episode som skal publiseres. Finnes ikke alltid (serien er avsluttet, eller TVmaze har ingen dato). |
+| **Originalt på** | Nettverket eller strømmetjenesten TVmaze oppgir for serien (`network` / `webChannel`). Dette er originalplattformen, ikke nødvendigvis hvor serien ligger i Norge. |
+
+## MVP
+
+Målet er den kompakte kjerneløkken over, for én innlogget bruker:
+
+- Søk etter serier.
+- Seriedetaljer: info, status, sesonger og episoder, *Neste sending*, og «Originalt på» når informasjonen finnes.
+- Innlogging og utlogging.
+- Følge og slutte å følge serier, og en liste «Mine serier».
+- Episodeoversikt for fulgte serier: *I dag*, *Denne uken* og *Nylig publisert*.
+- Markere en episode som sett eller usett, og «marker alt til og med denne som sett» (uten den blir *Neste å se* alltid første episode når man begynner å følge midt i en serie).
+- *Neste å se* per fulgt serie.
+- Loading-, empty- og error-tilstander på alle skjermer som henter data.
+- «Data fra TVmaze» med lenke (krav i TVmazes lisens, se D-003).
+
+## Ikke i MVP
+
+- Varsler og «Nytt siden sist»-dashboard.
+- Norsk strømmetilgjengelighet (hvilken tjeneste serien ligger på i Norge).
+- Cache eller synk av TVmaze-data i Supabase.
+- Sosial eller anonym innlogging.
+- Kontosletting og personvernerklæring. Dette er krav *før offentlig publisering*, men tabellene lages slik at sletting blir enkel (f.eks. `on delete cascade`).
+- Offline-modus, mørk modus og temavalg, flere språk.
+- Statistikk, anbefalinger, sosiale funksjoner, import fra Trakt eller TV Time.
+- Webversjon.
+
+## Brukerflyter (MVP)
+
+1. **Finne og følge en serie:** søk → resultatliste → seriedetaljer → «Følg».
+2. **Se hva som er nytt og kommer:** oversikten viser episoder for fulgte serier gruppert i *I dag*, *Denne uken* og *Nylig publisert*.
+3. **Markere som sett:** fra episodelisten (eller oversikten) markeres en episode som sett eller usett. «Marker alt til og med denne» brukes for å hoppe inn midt i en serie.
+4. **Se neste å se:** per fulgt serie vises *Neste å se* og, når den finnes, *Neste sending*.
+5. **Slutte å følge** en serie.
+6. **Logge inn og ut.**
+
+## Kjente begrensninger i dataene
+
+- TVmaze oppgir originalplattformen. En lisensiert serie (f.eks. en ABC-serie som ligger på Disney+ i Norge) vises med originalplattformen, ikke den norske. Norsk tilgjengelighet krever en annen datakilde (se «Senere ideer»).
+- Hele sesonger kan slippes samme dag (strømmeslipp), og klokkeslett (`airtime`) kan mangle. Datologikk og UI må tåle begge deler.
+- TVmaze cacher svar i opptil 60 minutter, så nye data kan komme en time etter at de er registrert.
+
+## Åpne produktspørsmål og antakelser
+
+Ikke avgjort. Avgjøres før fasen som trenger svaret (F5 og F6), og flyttes da til denne filen som fast beslutning eller til `DECISIONS.md`.
+
+- Er «Denne uken» kalenderuken (mandag–søndag) eller de neste 7 dagene?
+- Hvor langt tilbake går «Nylig publisert»?
+- Skal spesialepisoder (episoder utenfor ordinære sesonger) være med?
+- Skal *Neste å se* bare peke på publiserte episoder? Forslag: ja. Er man à jour, vises *Neste sending* i stedet.
+- Antakelse: tekstene i appen er på norsk.
+- Antakelse: søk og seriedetaljer krever ikke innlogging; «Følg» og alt som lagres gjør det.
+
+## Senere ideer (ikke MVP-krav)
+
+Hvert punkt krever en eksplisitt beslutning før det planlegges i detalj.
+
+- Varsler når nye episoder publiseres.
+- «Nytt siden sist»-dashboard.
+- Norsk strømmetilgjengelighet via en ekstra datakilde (f.eks. TMDB watch providers).
+- Synk av TVmaze-data til Supabase (for varsler og raskere spørringer).
+- Mørk modus og temavalg.

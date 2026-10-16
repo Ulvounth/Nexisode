@@ -1,0 +1,93 @@
+# Beslutninger
+
+Viktige arkitektur- og produktbeslutninger som fremtidige sesjoner må kjenne til. Trivielle kodevalg logges ikke.
+
+Sist oppdatert: 2026-10-16
+
+## Format
+
+- Hver beslutning har ID (D-001 osv.), status og dato, og feltene Kontekst, Beslutning, Begrunnelse og Konsekvenser.
+- Status: **Besluttet** eller **Erstattet av D-0xx**. Beslutninger slettes aldri; en ny beslutning som endrer en gammel, får egen ID, og den gamle markeres som erstattet.
+- Nye beslutninger legges nederst. Valg som ikke er tatt ennå, står i «Åpne beslutninger» og flyttes hit når de avgjøres.
+- Ikke ta et åpent valg i stillhet i en kodeoppgave. Diskuter det med brukeren først.
+
+## Åpne beslutninger
+
+Anbefalingene er forslag, ikke avgjort.
+
+| Avgjøres før | Spørsmål | Anbefaling |
+|---|---|---|
+| F0b | Prosjektmal | `blank-typescript` med manuelt oppsett av Expo Router, så hver dependency er synlig. Standardmalen har eksempelkode og pakker vi ikke trenger ennå. Sjekk gjeldende mal i F0b. |
+| F0b | `src/app`-struktur, `noUncheckedIndexedAccess`, Prettier | Ja til alle tre. `noUncheckedIndexedAccess` fanger mulig `undefined` ved oppslag, nyttig for API-data. Prettier gir renere diffs. |
+| F2 | Datahenting | TanStack Query (cache, loading og error, retry, deduplisering) fremfor håndskrevet `useEffect`. |
+| F2 | Runtime-validering av TVmaze-data | Zod. Alternativ: håndskrevne type guards (ingen ekstra pakke, men mer kode). |
+| F2 | Tester og bilder | `jest-expo` for ren logikk. React Natives `Image` først, `expo-image` hvis vi trenger bedre caching. |
+| F3 | Innlogging | E-post med engangskode: ingen passord, ingen reset-flyt og ingen deep link. Egen SMTP trengs før andre brukere slipper til. |
+| F3 | Region, dev-miljø, øktlagring, typer, `.env` | EU-region (kan ikke endres senere). Hostet dev-prosjekt med CLI-migrasjoner; lokal Docker er valgfritt. Øktlagring etter gjeldende offisielle Supabase/Expo-guide. Genererte databasetyper. |
+| F5 | Hente episoder for mange fulgte serier | Avveining mellom fulle episodelister per serie (store for lange serier), små kall med `nextepisode` / `previousepisode`, og schedule-endepunktene. Start med episodelister per serie, cache og begrenset samtidighet, og mål faktisk datamengde. |
+| F5 | Dato og tid | Innebygd `Intl` med små, testede hjelpefunksjoner. Datobibliotek bare hvis vi trenger det. |
+| Varsler | Lokale planlagte varsler eller server-push | Avgjøres når vi kommer dit. Lokale varsler krever ingen backend. Push krever TVmaze-synk, cron, push-tokens og development build. |
+| Publisering | Appnavn og bundle-ID, personvern, kontosletting, SMTP, sosial innlogging, TVmaze-lisensens (CC BY-SA) konsekvenser | Avgjøres når vi kommer dit. Se «Før offentlig publisering» i `ROADMAP.md`. |
+
+Åpne produktspørsmål (kalenderuke eller 7 dager osv.) står i `PRODUCT.md`.
+
+## D-001: Expo, React Native og TypeScript (strict)
+
+- **Status:** Besluttet 2026-10-16
+- **Kontekst:** Appen skal være en ekte mobilapp for Android og iOS. Utvikling skjer på Windows, som verken har iOS-simulator eller Xcode.
+- **Beslutning:** Expo (managed workflow, Continuous Native Generation), React Native og TypeScript med `strict`.
+- **Begrunnelse:** Expo er den offisielt anbefalte veien for nye React Native-apper. Expo Go gir rask utvikling uten Android Studio eller Xcode, og EAS kan bygge iOS i skyen. Strict TypeScript fanger feil ved eksterne grenser.
+- **Konsekvenser:** Native moduler utenfor Expo-økosystemet krever development build eller config plugins (se D-007). Expo Go følger alltid nyeste SDK, så SDK-oppgraderinger må planlegges.
+
+## D-002: Expo Router til navigasjon
+
+- **Status:** Besluttet 2026-10-16
+- **Kontekst:** Appen trenger skjermer, faner og en rute til seriedetaljer.
+- **Beslutning:** Expo Router (filbasert ruting).
+- **Begrunnelse:** Standard i Expo. Deep links er innebygd, noe vi trenger senere til innlogging og varsler.
+- **Konsekvenser:** Filstrukturen i app-mappen definerer rutene. Plasseringen (`app/` eller `src/app/`) avgjøres i F0b.
+
+## D-003: TVmaze som hovedkilde for seriedata
+
+- **Status:** Besluttet 2026-10-16
+- **Kontekst:** Appen trenger søk, serieinfo, episoder og sendetider. Kilden skal være gratis og enkel å komme i gang med.
+- **Beslutning:** TVmaze (offentlig API) er hovedkilde.
+- **Begrunnelse:** Gratis, krever ingen API-nøkkel, har presise sendetider (`airstamp`) og endepunkter for søk, episoder, schedule og oppdateringer.
+- **Konsekvenser:**
+  - Rate limit: minst 20 kall per 10 sekunder per IP. Overskridelse gir HTTP 429, og klienten må vente noen sekunder.
+  - Svar cacher i opptil 60 minutter hos TVmaze, så nye data kan være en time forsinket. Bilder kan caches på ubestemt tid.
+  - Lisensen er CC BY-SA: appen må kreditere TVmaze med lenke. ShareAlike-konsekvenser avklares før offentlig publisering.
+  - `network` / `webChannel` er originalplattformen, ikke norsk tilgjengelighet.
+  - Alternativer vurdert: TMDB (krever nøkkel, svakere sendetider, men har watch providers for Norge; mulig supplement senere), TheTVDB (krever lisens, vilkår må sjekkes), Trakt (brukersentrert, OAuth).
+
+## D-004: Appen kaller TVmaze direkte, gjennom én isolert modul
+
+- **Status:** Besluttet 2026-10-16
+- **Kontekst:** Spørsmålet er om TVmaze skal kalles fra appen eller via en egen server (f.eks. Supabase Edge Function).
+- **Beslutning:** Appen kaller TVmaze direkte. All TVmaze-kode ligger i én modul som normaliserer svarene til appens egne domenetyper. UI-koden ser aldri rå TVmaze-data.
+- **Begrunnelse:** Det finnes ingen hemmelighet å beskytte, siden API-et er åpent og uten nøkkel. En mellomtjeneste ville gi ekstra drift uten gevinst i MVP-en. Rate limit gjelder per IP og skalerer dermed med antall enheter.
+- **Konsekvenser:** Ingen delt cache mellom brukere. Brukere på samme mobilnett kan dele IP-adresse og få 429, så klienten må håndtere 429 med ventetid og retry. Trengs TVmaze-data på serversiden senere (f.eks. til push-varsler), er det en ny beslutning.
+
+## D-005: Supabase (Auth, Postgres, RLS) lagrer brukerdata
+
+- **Status:** Besluttet 2026-10-16
+- **Kontekst:** Fulgte serier og sette episoder må lagres per bruker, og appen skal kunne bli offentlig.
+- **Beslutning:** Brukerdata ligger i Supabase Postgres med Supabase Auth og Row Level Security. Brukertabellene refererer til TVmaze-ID-er (f.eks. `tvmaze_show_id`). Det finnes ingen delte cache-tabeller i MVP-en, og delte data skrives aldri fra klienten.
+- **Begrunnelse:** Dataene er relasjonelle og passer i SQL. Auth og RLS gir tryggere autorisasjon enn klientkode. Backup og synk mellom enheter følger med.
+- **Konsekvenser:** Å følge en serie krever innlogging. Gratisnivået pauser prosjekter som har vært inaktive i en uke. Region velges i F3 og kan ikke endres senere. Når varsler kommer, trengs sannsynligvis TVmaze-synk, og det blir en egen beslutning. Alternativer vurdert: bare lokal lagring (ingen backup eller synk, og dataene må flyttes senere), TVmaze-synk i Supabase fra start (mange bevegelige deler allerede i MVP-en).
+
+## D-006: Skjema og RLS endres bare via migrasjoner
+
+- **Status:** Besluttet 2026-10-16
+- **Kontekst:** Databaseskjema og RLS-policyer er sikkerhetskritiske og må kunne reproduseres.
+- **Beslutning:** Alle skjemaendringer og policyer er migrasjonsfiler i repoet (Supabase CLI), aldri manuelle endringer i dashboardet. RLS slås på i samme migrasjon som tabellen opprettes.
+- **Begrunnelse:** Reproduserbart miljø, endringer kan gjennomgås i git, og ingen tabell eksisterer et øyeblikk uten RLS.
+- **Konsekvenser:** Supabase CLI trengs fra F3 (kjøres via `npx`; er ikke installert i dag). Migrasjonene er sannheten om databasen (se prioriteringen i `CLAUDE.md`).
+
+## D-007: Expo Go som utviklingsmiljø inntil native behov oppstår
+
+- **Status:** Besluttet 2026-10-16
+- **Kontekst:** Windows-maskinen har ikke Android SDK eller Xcode, og MVP-en trenger ikke native moduler.
+- **Beslutning:** Vi utvikler i Expo Go. Frem til noe annet er besluttet brukes bare biblioteker som fungerer der.
+- **Begrunnelse:** Raskest mulig oppstart uten native toolchain.
+- **Konsekvenser:** Expo Go støtter ikke remote push-varsler på Android (fra SDK 53), så varsler krever development build via EAS. På iOS krever en development build på fysisk enhet i tillegg en betalt Apple Developer-konto. Bibliotek med egen native kode utenfor Expo Go er utelukket til da.
