@@ -12,7 +12,7 @@ Besluttet retning, ikke bygget: en Expo-klient (React Native, TypeScript) som sn
 
 ## Prosjektoppsett og struktur
 
-Valgene er begrunnet i D-008 (oppsett) og D-009 (faner).
+Valgene er begrunnet i D-008 (oppsett), D-009 (faner), D-012 (tester) og D-013 (import-alias).
 
 ```text
 src/app/_layout.tsx           Rotlayout: Stack med (tabs) og show/[id]
@@ -23,16 +23,19 @@ src/app/(tabs)/my-shows.tsx   Mine serier (plassholder)
 src/app/show/[id].tsx         Seriedetaljer (plassholder, leser id fra URL-en)
 src/components/               Delte komponenter (foreløpig PlaceholderScreen)
 src/theme.ts                  Farger og avstander
+src/theme.test.ts             Smoke-test av testoppsettet (Jest og aliaset @/)
 assets/                       Appikoner, referert fra app.json
 app.json                      Expo-konfigurasjon (scheme, plugins, typedRoutes)
-tsconfig.json                 strict og noUncheckedIndexedAccess
+tsconfig.json                 strict, noUncheckedIndexedAccess, aliaset @/* og jest-typer
+package.json                  Scripts og Jest-konfigurasjon (preset jest-expo)
 eslint.config.js              Flat config: eslint-config-expo og Prettier
 .prettierrc                   Prettier-valg
 ```
 
 - **Inngangspunkt:** `"main": "expo-router/entry"` i `package.json`. Expo Router leser rutene fra `src/app/`, og hver fil der er en rute.
 - **Kode som ikke er ruter** (komponenter, hooks, datalag) ligger utenfor `src/app/`. Nye mapper opprettes først når det finnes kode å legge i dem.
-- **Kodekontroller:** `npm run typecheck` (`tsc --noEmit`) og `npm run lint` (ESLint med Prettier).
+- **Import-alias:** `@/*` peker på `src/*` (D-013). Aliaset er definert to steder som må holdes like: `paths` i `tsconfig.json` (TypeScript og Metro) og `moduleNameMapper` i Jest-konfigurasjonen i `package.json`. Ingen `baseUrl`.
+- **Kodekontroller:** `npm run typecheck` (`tsc --noEmit`), `npm run lint` (ESLint med Prettier) og `npm test` (Jest med `jest-expo`, én kjøring uten watch, D-012). Testfiler ligger ved siden av koden de tester, i `src/` men utenfor `src/app/`.
 
 ## Navigasjon
 

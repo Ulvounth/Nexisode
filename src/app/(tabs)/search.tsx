@@ -1,8 +1,8 @@
 import { Link } from 'expo-router';
 import { StyleSheet } from 'react-native';
 
-import { PlaceholderScreen } from '../../components/PlaceholderScreen';
-import { colors, spacing } from '../../theme';
+import { PlaceholderScreen } from '@/components/PlaceholderScreen';
+import { colors, spacing } from '@/theme';
 
 export default function SearchScreen() {
   return (

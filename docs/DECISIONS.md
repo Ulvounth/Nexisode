@@ -143,7 +143,9 @@ Anbefalingene er forslag, ikke avgjort.
 - **Beslutning:** `jest-expo` med Jest, installert med `npx expo install` så versjonene passer SDK 58. Et `test`-script legges i `package.json` når oppsettet finnes.
 - **Begrunnelse:** Expos dokumenterte vei, og den dekker komponenttester senere hvis vi trenger det.
 - **Konsekvenser:**
-  - Flere dev-avhengigheter og noe oppsett (inkludert at aliaset i D-013 må speiles i Jest-konfigurasjonen).
+  - Flere dev-avhengigheter og noe oppsett (inkludert at aliaset i D-013 må speiles i Jest-konfigurasjonen med `moduleNameMapper`).
+  - **Jest 30, ikke 29 (2026-10-16):** Expos dokumentasjon sier at `jest-expo` i SDK 58 krever Jest 30, og `jest-expo` har selv Jest 30-avhengigheter. Likevel velger `npx expo install` Jest `~29.7.0`, og `expo-doctor` forventer den versjonen. Vi bruker Jest 30 og `@types/jest` 30, og har lagt `jest` og `@types/jest` i `expo.install.exclude` i `package.json` så `expo-doctor` ikke feiler på det. Rettes opp når Expo oppdaterer sin versjonstabell: fjern da `exclude`.
+  - `test`-scriptet er `jest` uten watch-modus, så det kan kjøres som en ren sjekk. Watch: `npm test -- --watch`.
   - Alternativ vurdert: Vitest (raskere for ren logikk, men utenfor Expos dokumenterte vei).
 
 ## D-013: Import-alias `@/*` for `src/*`
@@ -152,4 +154,4 @@ Anbefalingene er forslag, ikke avgjort.
 - **Kontekst:** Rutefilene importerer med relative stier som `../../components/...`, og de blir lengre og skjøre når mappene vokser.
 - **Beslutning:** Imports bruker aliaset `@/*`, som peker på `src/*`, definert med `paths` i `tsconfig.json`. Ingen ny pakke.
 - **Begrunnelse:** Korte, stabile imports som ikke brekker når filer flyttes.
-- **Konsekvenser:** Expo/Metro-støtte for `tsconfig`-paths verifiseres mot gjeldende dokumentasjon når aliaset settes opp. Eksisterende relative imports omskrives i samme oppgave som innfører aliaset, ikke som en egen refaktorering.
+- **Konsekvenser:** Expos dokumentasjon bekrefter at Expo CLI støtter `tsconfig`-paths uten ekstra pakke. Eksisterende relative imports er omskrevet i samme oppgave som innførte aliaset (2026-10-16). Aliaset er satt opp med bare `paths` (`"@/*": ["./src/*"]`), uten `baseUrl`, siden `baseUrl` ikke trengs og TypeScript 6 har utfaset det. Aliaset må speiles i Jest-konfigurasjonen (se D-012). Endres `tsconfig.json`, må Expo-serveren startes på nytt.
