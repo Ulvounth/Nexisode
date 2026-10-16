@@ -6,7 +6,8 @@ export default function RootLayout() {
     <>
       <StatusBar style="auto" />
       <Stack>
-        <Stack.Screen name="index" options={{ title: 'EpisodeHub' }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="show/[id]" options={{ title: 'Serie' }} />
       </Stack>
     </>
   );

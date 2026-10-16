@@ -6,38 +6,43 @@ Handoff for nye Claude-sesjoner. Skrives om ved hver statusendring: utdatert sta
 
 ## Kort status
 
-F0a (dokumentasjon) og F0b (Expo-prosjekt) er ferdige. Appen er et Expo-prosjekt med én plassholder-skjerm, testet i Expo Go, og alle checks er grønne. Neste fase er F1.
+F0a, F0b og F1 er ferdige. Appen har fanenavigasjon og en rute til seriedetaljer med tomme plassholder-skjermer, testet i Expo Go, og alle checks er grønne. Neste fase er F2, men noen valg må avgjøres først (se «Neste planlagte oppgave»).
 
 ## Hva fungerer nå
 
-- Expo SDK 58 med Expo Router og én plassholder-skjerm i `src/app/`. TypeScript med `strict` og `noUncheckedIndexedAccess`, ESLint med Prettier.
-- Verifisert 2026-10-16: `npm run typecheck` og `npm run lint` passerer, begge fanger bevisst innlagte feil, `npx expo export --platform android` bundler, og `npx expo-doctor` gir 20 av 20 sjekker.
-- Manuell test i Expo Go: bestått, bekreftet av brukeren 2026-10-16.
+- Tre faner (Oversikt, Søk, Mine serier) med ikoner, og ruten `show/[id]` for seriedetaljer. Alle skjermene er plassholdere. Lenken fra Søk til `/show/1` er midlertidig.
+- Felles farger og avstander i `src/theme.ts`.
+- Verifisert 2026-10-16: `npm run typecheck`, `npm run lint`, `npx expo export --platform android` og `npx expo-doctor` (20 av 20) er grønne.
+- Manuell test i Expo Go: bestått, bekreftet av brukeren 2026-10-16 (faner, ikoner og navigasjon til seriedetaljer).
 - Ingen TVmaze-, Supabase- eller datalagskode. Ingen `.env`-filer.
 
 ## Pågående / uferdig arbeid
 
-Ingen.
+Ingen. Alt arbeid er ferdig og committet.
 
 ## Sist ferdigstilt
 
-- F0a: dokumentasjonsfundament, handoff-test bestått 2026-10-16.
-- F0b: Expo-prosjekt med plassholder-skjerm, ferdig 2026-10-16. Valgene er samlet i D-008.
+- F0a: dokumentasjonsfundament, ferdig 2026-10-16.
+- F0b: Expo-prosjekt med plassholder-skjerm, ferdig 2026-10-16 (D-008).
+- F1: navigasjonsskjelett med faner, rute til seriedetaljer, tema og plassholder-skjermer, ferdig 2026-10-16 (D-009).
 
 ## Neste planlagte oppgave
 
-**F1: Navigasjonsskjelett.** Faner (forslag: Oversikt, Søk, Mine serier), rute til seriedetaljer, felles farger og avstander. Ferdig når man kan navigere mellom tomme skjermer på Android og iOS. Se `docs/ROADMAP.md`. Starter først når brukeren ber om det.
+**F2: TVmaze-modul, søk og seriedetaljer.** Timeout, feil og 429, normalisering, tester, kreditering. Alle tilstander (loading, empty, error) skal fungere. Se `docs/ROADMAP.md`. Starter først når brukeren ber om det. Den midlertidige lenken «Åpne eksempelserie» i `src/app/(tabs)/search.tsx` skal fjernes når søket finnes.
 
-Lite valg å ta opp med brukeren i F1: om imports skal bruke aliaset `@/*` for `src/*`. Det er ikke satt opp, siden ingenting importerer på tvers av mapper ennå.
+Må avgjøres sammen med brukeren før F2 starter (anbefalinger står under «Åpne beslutninger» i `docs/DECISIONS.md`): datahenting (TanStack Query), runtime-validering (Zod) og testoppsett (`jest-expo`). Alle tre er nye pakker.
+
+Lite valg å ta opp: om imports skal bruke aliaset `@/*` for `src/*`. Rutefilene importerer nå med `../../components/...`, og det blir lengre når mappene vokser.
 
 ## Kjente bugs og blockers
 
+- **Falske rutetyper i watch-modus:** `npm start` skriver `.expo/types/router.d.ts` feil når filer under `src/` endres, og det kan gi falske typefeil på lenker. Omstart av serveren retter det. Se D-008.
 - `npm audit` melder 26 sårbarheter (7 moderate, 19 high). Alle ligger i transitive avhengigheter i Expo/React Native-verktøykjeden (Metro, `@expo/cli` m.fl.), ikke i pakker vi har valgt selv. `npm audit fix` er ikke kjørt, siden `--force` kan bryte SDK-versjonene. Vurderes på nytt ved SDK-oppgradering.
 - npm 12 blokkerer `postinstall`-scriptet til `unrs-resolver` (en avhengighet av `eslint-config-expo`) fordi det ikke er godkjent i `allowScripts`. Lint og typecheck virker likevel, og scriptet er ikke godkjent uten at brukeren har sagt ja.
 
 ## Midlertidige antakelser
 
-- Tekstene i appen er på norsk (ikke bekreftet).
+- Tekstene i appen er på norsk (ikke bekreftet). Fanenavnene kommer fra forslaget i `docs/ROADMAP.md`.
 - Appnavnet «EpisodeHub» og deep link-scheme `episodehub` er plassholdere. Bundle-ID og Android-pakkenavn er ikke satt; de avgjøres før publisering (se `docs/ROADMAP.md`).
 - Åpne produktspørsmål (kalenderuke eller 7 dager, hvor langt «Nylig» går, spesialepisoder) er ikke avgjort. Se `docs/PRODUCT.md`.
 - Android er primær testplattform. iOS testes i Expo Go på fysisk enhet hvis tilgjengelig.

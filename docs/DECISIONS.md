@@ -99,5 +99,18 @@ Anbefalingene er forslag, ikke avgjort.
 - **Konsekvenser:**
   - `react-dom` er en direkte dependency, låst til SDK-versjonen (19.3.0), selv om appen ikke har web. `@radix-ui` (via `expo-router`) krever den som peer-avhengighet, og uten låsing velger npm en nyere versjon som ikke passer med `react` 19.3.0.
   - `typedRoutes` er slått på i `app.json` etter Expos installasjonsguide, så ruter i `Link` og `router` typesjekkes.
+  - Kjent svakhet (observert 2026-10-16): utviklingsserveren i watch-modus (`npm start`) skriver `.expo/types/router.d.ts` feil hver gang en fil under `src/` endres. Dynamiske ruter som `show/[id]` types som statiske, og filer utenfor `src/app` (f.eks. `src/theme.ts`) dukker opp som falske ruter (`/../theme`). En ny oppstart av serveren gir riktige typer. Dynamiske lenker skrives derfor i objektformen (`{ pathname: '/show/[id]', params: { id } }`), som typesjekker i begge tilstandene. Forstyrrer dette fortsatt, kan `typedRoutes` slås av.
   - Fra malen er `AGENTS.md`, `LICENSE`, `.claude/settings.json`, `App.tsx`, `index.ts`, web-oppsett og ubrukte ikoner ikke tatt med.
   - Alternativ vurdert: standardmalen (`default`) med eksempelkode, som gir raskere start men mer å rydde bort.
+
+## D-009: Faner med JS tabs og ikoner fra expo-symbols
+
+- **Status:** Besluttet 2026-10-16
+- **Kontekst:** F1 trenger fanenavigasjon. Expo Router har både JS tabs (`Tabs`) og native tabs (`NativeTabs`), og fanene trenger ikoner.
+- **Beslutning:** JS tabs (`Tabs` fra `expo-router`) i gruppen `src/app/(tabs)/` med fanene Oversikt, Søk og Mine serier. Seriedetaljer (`src/app/show/[id].tsx`) ligger i rot-Stacken utenfor fanene, så skjermen åpnes oppå fanelinjen med tilbakeknapp. Ikoner kommer fra `expo-symbols` (SF Symbols på iOS, Material Symbols på Android). Farger og avstander er konstanter i `src/theme.ts`, uten tema-bibliotek og bare for light-tema.
+- **Begrunnelse:** JS tabs er bundlet med Expo Router, gir full kontroll over farger og header per skjerm, og virker i Expo Go (D-007). Native tabs har ingen header (hver fane må ha sin egen Stack), begrenset styling og kjente begrensninger for `FlatList`, og dokumentasjonen sier ikke noe om Expo Go-støtte. `@expo/vector-icons` er ikke installert og omtales som utfaset i Expos dokumentasjon.
+- **Konsekvenser:**
+  - To nye pakker: `expo-symbols` og `expo-font`. Den siste er en påkrevd peer-avhengighet av `expo-symbols`, og begge følger med Expo Go.
+  - Hvert ikon trenger både et iOS-navn og et Android-navn.
+  - Går vi til native tabs senere, må fane-layouten og header-oppsettet skrives om.
+  - Alternativer vurdert: native tabs, og ingen ikoner i F1 (ikoner ville da komme i F7).
