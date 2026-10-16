@@ -15,8 +15,8 @@ Repoet inneholder bare dokumentasjon (fase F0a). Ingen appkode, ingen `package.j
 
 ## Pågående / uferdig arbeid
 
-- F0a er opprettet, men ikke gjennomgått av brukeren. «Ferdig når»-kriteriet er handoff-testen: kjør `/clear` og spør «Hva er status og neste oppgave?». Svaret skal kunne gis fra repoet alene.
-- Ingen av filene er committet. Brukeren ber om commit når de er gjennomgått.
+- F0a er opprettet, committet og pushet til `origin/main`. «Ferdig når»-kriteriet er handoff-testen: kjør `/clear` og spør «Hva er status og neste oppgave?». Svaret skal kunne gis fra repoet alene.
+- Når testen er bestått: sett F0a til «Ferdig» i `docs/ROADMAP.md` og oppdater denne filen.
 
 ## Sist ferdigstilt
 
