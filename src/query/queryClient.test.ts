@@ -31,6 +31,36 @@ describe('createQueryClient', () => {
     client.clear();
   });
 
+  it('keeps the old data when a refetch fails (screens check data before isError)', async () => {
+    const client = createQueryClient();
+    const queryFn = jest
+      .fn<Promise<string>, []>()
+      .mockResolvedValueOnce('old data')
+      .mockRejectedValue(new TvmazeError('network', 'No connection'));
+    const observer = new QueryObserver(client, {
+      queryKey: ['test'],
+      queryFn,
+    });
+    const unsubscribe = observer.subscribe(() => undefined);
+
+    await observer.refetch();
+    expect(observer.getCurrentResult()).toMatchObject({
+      status: 'success',
+      data: 'old data',
+    });
+
+    await observer.refetch();
+    // The query is in the error state, but the last good data is still there.
+    expect(observer.getCurrentResult()).toMatchObject({
+      status: 'error',
+      isError: true,
+      data: 'old data',
+    });
+
+    unsubscribe();
+    client.clear();
+  });
+
   it('treats data as fresh for as long as TVmaze caches it', () => {
     const client = createQueryClient();
 

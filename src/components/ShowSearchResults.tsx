@@ -15,19 +15,22 @@ type Props = {
 };
 
 export function ShowSearchResults({ query, onSelect }: Props) {
-  const { data, error, isError, isPending, fetchStatus, refetch } =
-    useShowSearch(query);
+  const { data, error, isError, fetchStatus, refetch } = useShowSearch(query);
 
-  if (isError) {
-    return <ErrorState error={error} onRetry={() => void refetch()} />;
-  }
+  // Without data, the query is either failed, idle or loading. `data` is
+  // checked before `isError`: when a cached search is refetched in the
+  // background and that fails, the query is in the error state but still holds
+  // the old results, which are better to show than a full-screen error.
+  if (data === undefined) {
+    if (isError) {
+      return <ErrorState error={error} onRetry={() => void refetch()} />;
+    }
 
-  // A blank query is disabled, so it stays pending without fetching.
-  if (isPending && fetchStatus === 'idle') {
-    return <CenteredMessage text="Søk etter en serie på navn." />;
-  }
+    // A blank query is disabled, so it stays pending without fetching.
+    if (fetchStatus === 'idle') {
+      return <CenteredMessage text="Søk etter en serie på navn." />;
+    }
 
-  if (isPending) {
     return (
       <CenteredMessage text="Søker …">
         <ActivityIndicator color={colors.primary} />
