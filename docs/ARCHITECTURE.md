@@ -2,13 +2,13 @@
 
 Beskriver arkitekturen som faktisk eksisterer. Spekulativ arkitektur hører ikke hjemme her; besluttet retning står i `DECISIONS.md`, planlagt arbeid i `ROADMAP.md`.
 
-Sist oppdatert: 2026-10-16
+Sist oppdatert: 2026-10-16 (TVmaze-modulen lagt til)
 
 ## Status
 
-Appen er et Expo-prosjekt (SDK 58, Expo Router) med fanenavigasjon og tomme plassholder-skjermer. Det finnes ingen TVmaze-, Supabase- eller datalagskode ennå.
+Appen er et Expo-prosjekt (SDK 58, Expo Router) med fanenavigasjon og tomme plassholder-skjermer. TVmaze-modulen og domenetypene finnes (se «TVmaze-modulen»), men er ikke koblet til noen skjerm ennå. Det finnes ingen Supabase- eller datalagskode.
 
-Besluttet retning, ikke bygget: en Expo-klient (React Native, TypeScript) som snakker direkte med TVmaze (seriedata) og Supabase (innlogging og brukerdata). Ingen egen server i MVP-en. Se D-001 til D-009 i `DECISIONS.md`.
+Besluttet retning: en Expo-klient (React Native, TypeScript) som snakker direkte med TVmaze (seriedata, bygget) og Supabase (innlogging og brukerdata, ikke bygget). Ingen egen server i MVP-en. Se D-001 til D-015 i `DECISIONS.md`.
 
 ## Prosjektoppsett og struktur
 
@@ -22,6 +22,8 @@ src/app/(tabs)/search.tsx     Søk (plassholder, med midlertidig lenke til en ek
 src/app/(tabs)/my-shows.tsx   Mine serier (plassholder)
 src/app/show/[id].tsx         Seriedetaljer (plassholder, leser id fra URL-en)
 src/components/               Delte komponenter (foreløpig PlaceholderScreen)
+src/domain/                   Appens egne typer: Show (show.ts) og Episode (episode.ts)
+src/tvmaze/                   TVmaze-modulen (se under); index.ts er eneste inngang
 src/theme.ts                  Farger og avstander
 src/theme.test.ts             Smoke-test av testoppsettet (Jest og aliaset @/)
 assets/                       Appikoner, referert fra app.json
@@ -48,16 +50,71 @@ eslint.config.js              Flat config: eslint-config-expo og Prettier
 
 `src/theme.ts` eksporterer `colors` og `spacing` som konstanter. Det finnes ingen provider eller kontekst, og bare light-tema (mørk modus er utenfor MVP).
 
+## TVmaze-modulen
+
+All TVmaze-kode ligger i `src/tvmaze/` (D-004, D-015). Resten av appen importerer bare fra `@/tvmaze` (`index.ts`) og får appens egne typer fra `@/domain`, aldri rå TVmaze-svar.
+
+```text
+src/tvmaze/index.ts        Offentlig API: searchShows, getShow, getShowEpisodes, TvmazeError
+src/tvmaze/client.ts       fetch med timeout, retry, 429 og avbrytelse
+src/tvmaze/schemas.ts      Zod-skjema for rå svar, og parseList for lister
+src/tvmaze/mappers.ts      Rå data til domenetyper
+src/tvmaze/errors.ts       TvmazeError og TvmazeErrorKind
+src/tvmaze/fixtures.ts     Oppdiktede svar i TVmazes form, brukt bare av tester
+src/tvmaze/*.test.ts       Tester ved siden av koden de tester
+```
+
+**Offentlig API.** Alle funksjonene tar valgfri `{ signal }` (en `AbortSignal`), så kall kan avbrytes, f.eks. av TanStack Query.
+
+| Funksjon | Kaller | Returnerer |
+|---|---|---|
+| `searchShows(query)` | `/search/shows?q=` | `Show[]`, mest relevant først. Tom eller blank `query` gir `[]` uten kall. Ingen treff gir `[]`. |
+| `getShow(id)` | `/shows/:id` | `Show` |
+| `getShowEpisodes(showId)` | `/shows/:id/episodes` | `Episode[]` i sendingsrekkefølge. Spesialepisoder hentes ikke (TVmaze utelater dem som standard). |
+
+Sesonger har ikke eget kall; UI grupperer episodene på `season`. *Neste sending* utledes fra episodelisten, ikke fra `nextepisode`-embed (hvordan F5 henter data, er fortsatt åpent, se `DECISIONS.md`).
+
+**Feil.** Alle feil kastes som `TvmazeError` med `kind` (og `status` når det finnes en HTTP-respons). UI velger tekst ut fra `kind`.
+
+| `kind` | Betyr | Prøves på nytt |
+|---|---|---|
+| `not-found` | HTTP 404 | Nei |
+| `rate-limited` | HTTP 429 | Ja (se under) |
+| `timeout` | Ingen svar innen tidsfristen | Ja |
+| `network` | `fetch` feilet (ingen forbindelse e.l.) | Ja |
+| `server` | HTTP 5xx, eller en annen uventet statuskode (f.eks. 400) | Bare 5xx |
+| `invalid-response` | Svaret er ikke JSON, ikke en liste der det skulle vært en, eller mangler påkrevde felter | Nei |
+| `aborted` | Kalleren avbrøt via `signal` | Aldri |
+
+**Retry (D-014).** Konstantene står øverst i `client.ts` og dekkes av tester som sjekker ventetidene på millisekundet:
+
+- 3 forsøk totalt, 8 s timeout per forsøk. Timeouten gjelder også lesing av svaret. Verste tilfelle er ca. 27 s.
+- Ventetid før forsøk 2 og 3: 1 s og 2 s. Ved 429: `Retry-After` (sekunder) hvis headeren finnes, ellers 2 s og 4 s. Er `Retry-After` over 10 s, gis det opp med en gang. En `Retry-After` som ikke er et heltall (f.eks. en HTTP-dato) behandles som om den manglet. TVmazes dokumentasjon nevner ikke headeren; fallbacken er den viktige banen.
+- Avbrytelse stopper både pågående kall og ventetid. Modulen bruker bare `AbortController` og `addEventListener`, siden `AbortSignal.timeout`, `AbortSignal.any` og `signal.reason` ikke er garantert i React Native.
+
+**Validering og normalisering.**
+
+- Zod-skjemaene beskriver bare feltene vi bruker. Påkrevd er det en post ikke kan fungere uten (`id` og `name` på serier, pluss `season` og `number` på episoder); resten kan mangle eller være `null`. Ukjente felter fjernes.
+- Lister: er svaret ikke en liste, kastes `invalid-response`. Ugyldige elementer hoppes over, og `console.warn` melder hvor mange. En enkelt `getShow` med ugyldige data gir `invalid-response`.
+- Tomme strenger blir `null` (observert: `airtime`, `airdate`, `summary`). `airstamp` beholdes selv når `airtime` er `null`; TVmaze fyller da inn 12:00 UTC som plassholder, og F5 må ikke tolke det som et ekte klokkeslett. Dato- og tidsfelt er strenger; modulen tolker dem ikke.
+- `summary` konverteres fra HTML til ren tekst: avsnitt og `<br>` blir linjeskift, andre tagger fjernes, og `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;`, `&nbsp;` og numeriske entiteter dekodes.
+- `status` mappes til `ShowStatus`; en ukjent verdi gir `'unknown'`, ikke feil. `originalPlatform` er `network` hvis den finnes, ellers `webChannel`.
+- Bilde-URL-er oppgraderes fra `http://` til `https://` (Android blokkerer klartekst-HTTP som standard). Ingen av de ca. 630 observerte bildene var `http`.
+
+**Testing.** `jest-expo` erstatter `fetch` med React Natives polyfill, som ikke gir ekte nettverk i Jest. Testene mocker derfor `fetch` (`jest.spyOn(globalThis, 'fetch')`) med `Response`-objekter og bruker fake timers for retry og timeout. Mot det ekte API-et ble modulen verifisert 2026-10-16 (12 serier med episodelister, 2 søk og en 404) ved å kompilere den med `tsc` og kjøre den under Node; det er ikke en del av repoet.
+
+**Avhengigheter.** `zod` 4.6.7 (D-011). Android-bundelen (Hermes) vokste fra 2,6 til 3,3 MB da modulen ble importert fra en rute, i hovedsak på grunn av Zod (målt 2026-10-16).
+
 ## Hva som skal beskrives her
 
 Hver rad fylles ut når tilsvarende kode faktisk finnes, i fasen som er oppgitt.
 
 | Område | Status | Fylles ut i |
 |---|---|---|
-| Apparkitektur, mappestruktur og moduler | Grunnoppsett, delte komponenter og tema finnes (se over) | Utvides i F2 |
+| Apparkitektur, mappestruktur og moduler | Grunnoppsett, delte komponenter, tema, domenetyper og TVmaze-modul finnes (se over) | Utvides etter hvert |
 | Navigasjon (Expo Router) | Faner og rute til seriedetaljer finnes som plassholdere | F2 fyller dem med innhold |
-| Eksterne integrasjoner: TVmaze (modul, feilhåndtering, normalisering) | Ikke etablert | F2 |
-| Dataflyt (TVmaze og Supabase til skjerm) | Ikke etablert | F2 |
+| Eksterne integrasjoner: TVmaze (modul, feilhåndtering, normalisering) | Modulen finnes (se over) | Ferdig; kobles til skjermer i F2 steg 3 og 4 |
+| Dataflyt (TVmaze og Supabase til skjerm) | Ikke etablert; TVmaze-modulen er ikke koblet til noen skjerm | F2 steg 3 (TanStack Query) |
 | Miljøvariabler og konfigurasjon | Ingen miljøvariabler ennå | F3 |
 | Autentisering | Ikke etablert | F3 |
 | Database: tabeller, RLS-policyer, migrasjoner | Ikke etablert | F4 |

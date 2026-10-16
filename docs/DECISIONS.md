@@ -2,7 +2,7 @@
 
 Viktige arkitektur- og produktbeslutninger som fremtidige sesjoner må kjenne til. Trivielle kodevalg logges ikke.
 
-Sist oppdatert: 2026-10-16 (D-010 til D-014 lagt til)
+Sist oppdatert: 2026-10-16 (D-015 lagt til)
 
 ## Format
 
@@ -165,3 +165,21 @@ Anbefalingene er forslag, ikke avgjort.
   - Antall forsøk, ventetid og hva som regnes som retry-verdig (429, timeout, nettverksfeil, evt. 5xx) fastsettes i TVmaze-modulen og dekkes av tester.
   - `QueryClient` settes opp slik at Query ikke prøver på nytt for disse feilene. Det konkrete oppsettet gjøres når TanStack Query installeres.
   - Alternativ vurdert: retry bare i Query (enkelt oppsett, men modulen kan ikke respektere `Retry-After`, og testing krever React).
+
+## D-015: TVmaze-modulen, domenetyper og feilmodell
+
+- **Status:** Besluttet 2026-10-16
+- **Kontekst:** D-004 krever én isolert TVmaze-modul. Da den ble bygget (F2 steg 2), måtte noen valg tas som UI-koden og senere faser (F4, F5, F6) bygger på: hvor domenetypene bor, hvordan feil og ugyldige data behandles, og hvordan HTML i beskrivelser vises.
+- **Beslutning:**
+  - Modulen ligger i `src/tvmaze/`, og `index.ts` er eneste inngang for resten av appen. Domenetypene `Show` og `Episode` ligger i `src/domain/`, ikke i modulen.
+  - Feil kastes som `TvmazeError` med `kind` (`not-found`, `rate-limited`, `timeout`, `network`, `server`, `invalid-response`, `aborted`). UI velger tekst ut fra `kind`.
+  - Svar valideres med Zod (D-011). Bare felt en post ikke kan fungere uten, er påkrevd. I lister hoppes ugyldige elementer over (med `console.warn`); er selve svaret ikke en liste, er det `invalid-response`.
+  - `summary` konverteres fra HTML til ren tekst i modulen.
+  - Spesialepisoder hentes ikke (TVmaze utelater dem som standard), og *Neste sending* utledes fra episodelisten. Dato- og tidsfelt beholdes som strenger der tomme verdier er `null`; modulen tolker dem ikke.
+- **Begrunnelse:** Domenetyper i egen mappe gjør at datalaget (F4, F6) og UI kan bruke dem uten å importere fra TVmaze-mappen, og avhengighetsretningen er enkel: `tvmaze` kjenner `domain`, ikke omvendt. Å hoppe over ugyldige elementer gjør at én rar episode ikke ødelegger en hel liste. Ren tekst unngår en ny pakke for å vise HTML i React Native. Åpne produktspørsmål (spesialepisoder) og datahenting i F5 er ikke avgjort her, og modulen binder dem ikke.
+- **Konsekvenser:**
+  - Elementer som feiler validering, forsvinner uten at brukeren ser det. `console.warn` gir bare et spor i utvikling.
+  - Fet og kursiv i beskrivelser går tapt. Ønsker vi formatering senere, trengs en HTML-visning og dermed en ny avhengighet (og en ny beslutning).
+  - Vil vi ha spesialepisoder, må `Episode` få et felt for episodetype, skjemaet må tillate `number: null`, og kallet må sende `specials=1`.
+  - Retry-tall og øvrige detaljer står i `ARCHITECTURE.md` (D-014 peker dit).
+  - Alternativer vurdert: domenetyper inne i `src/tvmaze/` (én mappe mindre, men koblingen til kilden følger med typene), beholde HTML og vise den med `react-native-render-html` (ny pakke), og la hele svaret feile ved ett ugyldig element (forutsigbart, men sårbart for enkeltposter).
