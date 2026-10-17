@@ -1,3 +1,4 @@
+import { SupabaseAuthError, type SupabaseAuthErrorKind } from '@/supabase';
 import { TvmazeError, type TvmazeErrorKind } from '@/tvmaze';
 
 import { errorMessage } from './errorMessage';
@@ -35,5 +36,40 @@ describe('errorMessage', () => {
 
     expect(generic).toBe('Noe gikk galt. Prøv igjen.');
     expect(errorMessage('not even an error')).toBe(generic);
+  });
+});
+
+describe('errorMessage for sign-in errors', () => {
+  const kinds: SupabaseAuthErrorKind[] = [
+    'config',
+    'invalid-credentials',
+    'email-not-confirmed',
+    'rate-limited',
+    'unavailable',
+    'unknown',
+  ];
+
+  it('gives every SupabaseAuthError kind its own text', () => {
+    const messages = kinds.map((kind) =>
+      errorMessage(new SupabaseAuthError(kind, 'details')),
+    );
+
+    expect(messages.every((message) => message.length > 0)).toBe(true);
+    expect(new Set(messages).size).toBe(messages.length);
+  });
+
+  it('does not expose the technical message to the user', () => {
+    const message = errorMessage(
+      new SupabaseAuthError('config', 'EXPO_PUBLIC_SUPABASE_URL is missing'),
+    );
+
+    expect(message).not.toContain('EXPO_PUBLIC_SUPABASE_URL');
+  });
+
+  it('gives the user nothing that only a developer can act on', () => {
+    const message = errorMessage(new SupabaseAuthError('config', 'details'));
+
+    expect(message).not.toContain('.env');
+    expect(message).not.toContain('utviklingsserver');
   });
 });

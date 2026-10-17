@@ -2,13 +2,13 @@
 
 Beskriver arkitekturen som faktisk eksisterer. Spekulativ arkitektur hører ikke hjemme her; besluttet retning står i `DECISIONS.md`, planlagt arbeid i `ROADMAP.md`.
 
-Sist oppdatert: 2026-10-17 (Supabase-modulen lagt til: klient, miljøvariabler og øktlagring)
+Sist oppdatert: 2026-10-17 (innlogging og utlogging i Mine serier prøvd på Android, F3 ferdig)
 
 ## Status
 
-Appen er et Expo-prosjekt (SDK 58, Expo Router) med fanenavigasjon. Søk og seriedetaljer fungerer mot TVmaze via TVmaze-modulen og TanStack Query (se «Dataflyt»). Oversikt og Mine serier er fortsatt plassholder-skjermer. Supabase-klienten og øktlagringen finnes (se «Supabase-modulen»), men ingen skjerm bruker dem ennå. Det finnes ingen tabeller eller datalagskode.
+Appen er et Expo-prosjekt (SDK 58, Expo Router) med fanenavigasjon. Søk og seriedetaljer fungerer mot TVmaze via TVmaze-modulen og TanStack Query (se «Dataflyt»). Oversikt er fortsatt en plassholder-skjerm. Mine serier har innlogging og utlogging mot Supabase (se «Innlogging og utlogging») og viser ellers bare en plassholdertekst. Det finnes ingen tabeller eller datalagskode.
 
-Besluttet retning: en Expo-klient (React Native, TypeScript) som snakker direkte med TVmaze (seriedata, bygget) og Supabase (innlogging og brukerdata; klient og øktlagring bygget, innlogging i appen og brukerdata ikke). Ingen egen server i MVP-en. Se D-001 til D-019 i `DECISIONS.md`.
+Besluttet retning: en Expo-klient (React Native, TypeScript) som snakker direkte med TVmaze (seriedata, bygget) og Supabase (innlogging og brukerdata; klient, øktlagring og innlogging bygget, brukerdata ikke). Ingen egen server i MVP-en. Se D-001 til D-019 i `DECISIONS.md`.
 
 ## Prosjektoppsett og struktur
 
@@ -19,16 +19,18 @@ src/app/_layout.tsx           Rotlayout: QueryClientProvider og Stack med (tabs)
 src/app/(tabs)/_layout.tsx    Faner: Oversikt, Søk, Mine serier
 src/app/(tabs)/index.tsx      Oversikt (plassholder)
 src/app/(tabs)/search.tsx     Søk: søkefelt og ShowSearchResults
-src/app/(tabs)/my-shows.tsx   Mine serier (plassholder)
+src/app/(tabs)/my-shows.tsx   Mine serier: velger visning ut fra useSession (se «Innlogging og utlogging»)
 src/app/show/[id].tsx         Seriedetaljer: parser id fra URL-en og viser ShowDetails
+src/auth/                     useSession: hvem som er innlogget (hook)
 src/components/               Komponenter og små UI-hjelpere. Tilstander: CenteredMessage,
                               ErrorState, errorMessage, canRetry. Søk: ShowListItem,
                               ShowSearchResults. Seriedetaljer: ShowDetails, ShowEpisodeList,
                               ShowInfo, SeasonHeader, EpisodeRow, TvmazeCredit, formatDate,
-                              showStatusLabel. PlaceholderScreen for skjermer som ikke er bygget.
+                              showStatusLabel. Innlogging: SignInForm, AccountBar. Button er
+                              den felles knappen. PlaceholderScreen for skjermer som ikke er bygget.
 src/query/                    TanStack Query: createQueryClient og hooks
                               (useShowSearch, useShow, useShowEpisodes)
-src/domain/                   Appens egne typer og rene hjelpere: Show, Episode, groupBySeason
+src/domain/                   Appens egne typer og rene hjelpere: Show, Episode, User, groupBySeason
                               (seasons.ts) og parseShowId (showId.ts)
 src/tvmaze/                   TVmaze-modulen (se under); index.ts er eneste inngang
 src/supabase/                 Supabase-modulen (se under); index.ts er eneste inngang
@@ -58,7 +60,7 @@ eslint.config.js              Flat config: eslint-config-expo og Prettier
 
 ## Tema
 
-`src/theme.ts` eksporterer `colors` og `spacing` som konstanter. Det finnes ingen provider eller kontekst, og bare light-tema (mørk modus er utenfor MVP).
+`src/theme.ts` eksporterer `colors` (med `error` for feiltekst under skjemaer) og `spacing` som konstanter. Det finnes ingen provider eller kontekst, og bare light-tema (mørk modus er utenfor MVP).
 
 ## Dataflyt (TanStack Query)
 
@@ -147,10 +149,12 @@ Sesonger har ikke eget kall; UI grupperer episodene på `season`. *Neste sending
 
 ## Supabase-modulen
 
-All Supabase-kode ligger i `src/supabase/` (D-019). Resten av appen importerer bare fra `@/supabase` (`index.ts`). Ingen skjerm gjør det ennå; innloggingsskjermen kommer i F3 steg 2.
+All Supabase-kode ligger i `src/supabase/` (D-019). Resten av appen importerer bare fra `@/supabase` (`index.ts`). Foreløpig er det bare innloggingen som bruker den (se «Innlogging og utlogging»).
 
 ```text
-src/supabase/index.ts            Offentlig API: getSupabase (lager klienten ved første kall)
+src/supabase/index.ts            Offentlig API: getSupabase, onUserChange, signIn, signOut, SupabaseAuthError
+src/supabase/auth.ts             onUserChange, signIn og signOut, med oversetting av Supabase-feil
+src/supabase/errors.ts           SupabaseAuthError og SupabaseAuthErrorKind
 src/supabase/client.ts           getSupabase: createClient med øktlagring og AppState-kobling
 src/supabase/config.ts           readSupabaseConfig: validerer URL og nøkkel
 src/supabase/secureStorage.ts    secureSessionStorage: økten i SecureStore, delt i biter
@@ -164,8 +168,41 @@ src/supabase/*.test.ts           Tester ved siden av koden de tester
   - **Skriving:** telleren settes til `w<grense>` (grensen er det største av forrige grense og nytt antall biter), så skrives bitene, så slettes rester etter en tidligere og lengre verdi, og til slutt skrives telleren som et tall. En avbrutt skriving leses derfor som «ingen økt», aldri som en blanding av gamle og nye biter. Feiler selve markøren, er den gamle verdien uendret.
   - **Lesing:** bitene leses parallelt. Er telleren `w…`, mangler en bit eller er telleren ulesbar (ikke et tall, eller over 100), gir `getItem` `null`. En ulesbar teller regnes som 100 biter («verste fall»).
   - **Sletting:** bitene først og telleren sist, opp til tellerens grense. Ingen biter blir liggende igjen uten at telleren peker på dem, heller ikke etter en avbrutt skriving. En avbrutt sletting gir `null` ved lesing, og et nytt forsøk fullfører den.
-  - **Testing:** `jest.mock('expo-secure-store')` med et minnelager. Testene dekker logikken (biter, grenser, avbrudd, overlapp og skadede data), ikke selve Keychain eller Keystore, som bare kan prøves på enhet. `client.test.ts` erstatter `react-native`, `supabase-js`, `config` og `secureStorage`, og sjekker bare når og hvordan klienten lages.
-- **Avhengigheter.** `@supabase/supabase-js` 2.118 og `expo-secure-store` ~58.0.2 i `dependencies`, `supabase` (CLI) 2.121.0 i `devDependencies`. Bundlestørrelsen er ikke målt, siden ingen rute kaller `getSupabase()` ennå, og at `supabase-js` bundles og starter i Expo Go er ikke bekreftet.
+  - **Testing:** `jest.mock('expo-secure-store')` med et minnelager. Testene dekker logikken (biter, grenser, avbrudd, overlapp og skadede data), ikke selve Keychain eller Keystore, som bare kan prøves på enhet (prøvd på Android 2026-10-17, se «Innlogging og utlogging»; iOS ikke). `client.test.ts` erstatter `react-native`, `supabase-js`, `config` og `secureStorage`, og sjekker bare når og hvordan klienten lages.
+- **Avhengigheter.** `@supabase/supabase-js` 2.118 og `expo-secure-store` ~58.0.2 i `dependencies`, `supabase` (CLI) 2.121.0 i `devDependencies`. Android-bundelen (Hermes) er 4,1 MB med Mine serier som kaller `getSupabase()` (`npx expo export`, målt 2026-10-17; 3,4 MB 2026-10-16 med søkeskjermen, før seriedetaljer og Supabase). At `supabase-js` bundles med Metro er bekreftet av eksporten, og at den starter i Expo Go på Android er bekreftet av testen 2026-10-17.
+
+## Innlogging og utlogging
+
+Valgene står i D-019. Kontoen opprettes i Supabase-dashboardet; appen har ingen registrering.
+
+```text
+my-shows.tsx -> useSession -> onUserChange -> supabase.auth.onAuthStateChange
+   loading                    (src/auth/)      (@/supabase)
+   error:      ErrorState (uten «Prøv igjen»)
+   signed-out: SignInForm -> signIn  -> auth.signInWithPassword
+   signed-in:  AccountBar -> signOut -> auth.signOut({ scope: 'local' })
+```
+
+- **Økttilstand.** `useSession()` (`src/auth/useSession.ts`) gir `loading` til Supabase har lest økten fra lageret, og så `signed-out`, `signed-in` (med en `User`: id og e-post) eller `error`. Hooken abonnerer med `onUserChange` i en effekt. `supabase-js` sender `INITIAL_SESSION` til hver ny lytter, også når lesingen av lageret feiler (da som `null`), så `getSession()` trengs ikke. Hver skjerm som kaller hooken har sin egen lytter; det finnes ingen provider eller kontekst. Hver ny lytter får `supabase-js` til å lese økten fra SecureStore på nytt (telleren og bitene, noen få lesinger gjennom køen) og starter i `loading`, så økten er ikke «gratis i minnet». Det er greit for én skjerm. Trenger flere skjermer økten i F4, flytt den til en kontekst i rotlayouten.
+- **Stabil tilstand.** `keepIfUnchanged` (`useSession.ts`) beholder forrige tilstandsobjekt når bruker-id og e-post er like, eller når det er utlogget igjen. `supabase-js` gjentar hendelser for samme bruker (`TOKEN_REFRESHED` ca. hver time, og `SIGNED_IN` kan komme igjen), hver med et nytt objekt. Uten dette ville alle skjermer rendret på nytt, og alt som avhenger av `user`, ville kjørt på nytt.
+- **Uten nett ved oppstart.** Er tokenet utløpt og appen starter uten nett, prøver `supabase-js` å fornye det med økende ventetid (200 ms, 400 ms, … i opptil ca. 25 s) før `INITIAL_SESSION` sendes. Mine serier står i `loading` hele den tiden og viser så innloggingsskjemaet, siden den utløpte økten leses som `null`. Økten slettes ikke (en nettverksfeil er ikke endelig), og `supabase-js` fornyer den av seg selv når nettet er tilbake (hvert 30. sekund), så skjermen går da over til innlogget. Ingen tidsgrense eller egen tilstand for dette er bygget. Kjent svakhet; se «Kjente bugs» i `PROJECT_STATE.md`.
+- **Tokens forlater ikke modulen.** `onUserChange` oversetter `Session` til `User` (`src/domain/user.ts`), så skjermene aldri ser tokens. Testen bruker eksakt likhet og feiler hvis et felt til kommer med.
+- **Konfigurasjonsfeil er en tilstand, ikke et kast.** Kan ikke klienten lages (vanligvis feil `.env`), kaller `onUserChange` lytteren med `{ status: 'error', error }` (kind `config`) og gjør ingenting mer. `signIn` og `signOut` avviser i stedet med samme feil. Alt som feiler under opprettingen regnes som `config`, ikke bare feil fra `readSupabaseConfig`. Brukeren får en generell tekst («Innloggingen kunne ikke startes. Prøv å starte appen på nytt.») uten utviklerinstruksjoner, og den ekte årsaken (f.eks. hvilken variabel som mangler) skrives med `console.error` i `authClient()`. Meldingene inneholder aldri en nøkkel. Feilen er ikke forbigående, så skjermen viser teksten uten «Prøv igjen».
+- **Feil.** `signIn` og `signOut` avviser med `SupabaseAuthError` (ikke Supabases egen `AuthError`) med en `kind`; `errorMessage` velger norsk tekst ut fra den, og den tekniske meldingen vises aldri.
+
+  | `kind` | Når |
+  |---|---|
+  | `config` | Klienten kunne ikke lages |
+  | `invalid-credentials` | `invalid_credentials` (feil e-post eller passord) |
+  | `email-not-confirmed` | `email_not_confirmed` (kontoen ble opprettet uten Auto Confirm) |
+  | `rate-limited` | HTTP 429 eller `over_request_rate_limit` |
+  | `unavailable` | Ingen forbindelse, tidsavbrudd eller 5xx (`AuthRetryableFetchError`) |
+  | `unknown` | Alt annet, også feil Supabase kaster i stedet for å returnere, f.eks. at lagring i SecureStore feiler |
+
+- **Utlogging gjelder bare denne enheten** (`scope: 'local'`). Supabases standard, `global`, logger ut alle enheter. Selv om forespørselen om å tilbakekalle økten feiler (f.eks. uten nett), fjerner `supabase-js` økten fra enheten før feilen meldes. Skjermen har da allerede gått over til utlogget, så ingen feil vises, men refresh-tokenet er ikke tilbakekalt på serveren.
+- **Skjemaet** (`SignInForm`) ber om e-post og passord, trimmer e-posten, og deaktiverer knappen når et felt er tomt eller et kall pågår. Tastaturets «go»-tast går utenom knappen og får egen tilbakemelding («Fyll inn e-post og passord.»). Et kall som allerede pågår, stoppes av en `useRef`, siden `submitting` er state og først endres etter en rendring. En feiltekst fjernes når brukeren endrer et felt. Passordet ligger bare i komponentens state og logges aldri. Videre validering overlates til Supabase.
+- **Query-cachen er ikke knyttet til brukeren.** Ingen brukerdata hentes ennå. F4 må enten nøkle spørringene på bruker-id eller tømme cachen ved utlogging, ellers kan neste innloggede bruker se forrige brukers data.
+- **Testing.** `auth.test.ts` erstatter `getSupabase` med en falsk klient og bruker de ekte feilklassene fra `supabase-js`. `useSession.test.ts` tester den rene funksjonen `keepIfUnchanged`. Selve hooken og skjemaene har ingen automatiske tester (se «Kjente bugs og blockers» i `PROJECT_STATE.md`). Mot det ekte prosjektet: ett forsøk med feil passord fra Node (2026-10-17) ga `AuthApiError`, status 400, `invalid_credentials`. Brukeren prøvde hele flyten i Expo Go på Android 2026-10-17, før rettelsene etter code review: skjemaet, feil passord, innlogging, at økten består etter at appen er lukket og åpnet igjen, utlogging og innlogging uten nett. Det bekrefter også SecureStore-adapteren og at `supabase-js` starter i Expo Go. iOS er ikke prøvd.
 
 ## Hva som skal beskrives her
 
@@ -174,10 +211,10 @@ Hver rad fylles ut når tilsvarende kode faktisk finnes, i fasen som er oppgitt.
 | Område | Status | Fylles ut i |
 |---|---|---|
 | Apparkitektur, mappestruktur og moduler | Grunnoppsett, delte komponenter, tema, domenetyper, TVmaze-modul og Query-oppsett finnes (se over) | Utvides etter hvert |
-| Navigasjon (Expo Router) | Faner og rute til seriedetaljer finnes; Søk og seriedetaljer er bygget, Oversikt og Mine serier er plassholdere | Utvides i F4 og F5 |
+| Navigasjon (Expo Router) | Faner og rute til seriedetaljer finnes; Søk og seriedetaljer er bygget, Mine serier har innlogging, Oversikt er plassholder | Utvides i F4 og F5 |
 | Eksterne integrasjoner: TVmaze (modul, feilhåndtering, normalisering) | Modulen finnes og er koblet til søk og seriedetaljer (se over) | Utvides i F5 (oversikt over mange serier) |
-| Dataflyt (TVmaze og Supabase til skjerm) | TVmaze til søk og seriedetaljer via TanStack Query finnes (se «Dataflyt»); Supabase ikke etablert | Utvides i F4 |
+| Dataflyt (TVmaze og Supabase til skjerm) | TVmaze til søk og seriedetaljer via TanStack Query finnes (se «Dataflyt»); Supabase-økten til Mine serier via `useSession` finnes (se «Innlogging og utlogging»); brukerdata er ikke etablert | Utvides i F4 |
 | Miljøvariabler og konfigurasjon | To variabler for Supabase, validert ved oppstart (se «Supabase-modulen») | Utvides ved behov |
-| Autentisering | Klient og øktlagring finnes; innlogging og utlogging i appen er ikke bygget | F3 steg 2 |
+| Autentisering | Klient, øktlagring, innlogging og utlogging finnes og er prøvd på Android i Expo Go (se «Innlogging og utlogging») | Utvides ved registrering før offentlig publisering |
 | Database: tabeller, RLS-policyer, migrasjoner | Ikke etablert | F4 |
 | API-grenser (hva klienten kan og ikke kan skrive) | Ikke etablert | F4 |

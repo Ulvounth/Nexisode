@@ -4,6 +4,7 @@ export const colors = {
   textMuted: '#6B7280',
   border: '#E5E7EB',
   primary: '#2F6FED',
+  error: '#B91C1C',
 } as const;
 
 export const spacing = {

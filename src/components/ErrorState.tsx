@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { colors, spacing } from '@/theme';
+import { spacing } from '@/theme';
 
+import { Button } from './Button';
 import { CenteredMessage } from './CenteredMessage';
 import { errorMessage } from './errorMessage';
 
@@ -15,28 +16,16 @@ export function ErrorState({ error, onRetry }: Props) {
   return (
     <CenteredMessage text={errorMessage(error)}>
       {onRetry ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={onRetry}
-          style={styles.button}
-        >
-          <Text style={styles.buttonText}>Prøv igjen</Text>
-        </Pressable>
+        <View style={styles.retry}>
+          <Button title="Prøv igjen" onPress={onRetry} />
+        </View>
       ) : null}
     </CenteredMessage>
   );
 }
 
 const styles = StyleSheet.create({
-  button: {
+  retry: {
     marginTop: spacing.md,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: 8,
-    backgroundColor: colors.primary,
-  },
-  buttonText: {
-    color: colors.background,
-    fontWeight: '600',
   },
 });
