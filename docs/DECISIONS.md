@@ -2,7 +2,7 @@
 
 Viktige arkitektur- og produktbeslutninger som fremtidige sesjoner må kjenne til. Trivielle kodevalg logges ikke.
 
-Sist oppdatert: 2026-10-16 (D-017 og D-018 lagt til; «Bilder» er avgjort)
+Sist oppdatert: 2026-10-17 (D-019 lagt til; åpne F3-valg er avgjort)
 
 ## Format
 
@@ -17,12 +17,11 @@ Anbefalingene er forslag, ikke avgjort.
 
 | Avgjøres før | Spørsmål | Anbefaling |
 |---|---|---|
-| F3 | Innlogging | E-post med engangskode: ingen passord, ingen reset-flyt og ingen deep link. Egen SMTP trengs før andre brukere slipper til. |
-| F3 | Region, dev-miljø, øktlagring, typer, `.env` | EU-region (kan ikke endres senere). Hostet dev-prosjekt med CLI-migrasjoner; lokal Docker er valgfritt. Øktlagring etter gjeldende offisielle Supabase/Expo-guide. Genererte databasetyper. |
+| F4 | Genererte databasetyper | `supabase gen types`, resultatet sjekkes inn i repoet når første tabell finnes (utsatt fra F3, D-019). |
 | F5 | Hente episoder for mange fulgte serier | Avveining mellom fulle episodelister per serie (store for lange serier), små kall med `nextepisode` / `previousepisode`, og schedule-endepunktene. Start med episodelister per serie, cache og begrenset samtidighet, og mål faktisk datamengde. |
 | F5 | Dato og tid | Innebygd `Intl` med små, testede hjelpefunksjoner. Datobibliotek bare hvis vi trenger det. |
 | Varsler | Lokale planlagte varsler eller server-push | Avgjøres når vi kommer dit. Lokale varsler krever ingen backend. Push krever TVmaze-synk, cron, push-tokens og development build. |
-| Publisering | Appnavn og bundle-ID, personvern, kontosletting, SMTP, sosial innlogging, TVmaze-lisensens (CC BY-SA) konsekvenser | Avgjøres når vi kommer dit. Se «Før offentlig publisering» i `ROADMAP.md`. |
+| Publisering | Appnavn og bundle-ID, personvern, kontosletting, SMTP, registrering i appen, e-postbekreftelse og passordreset (eller bytte til engangskode, se D-019), sosial innlogging, TVmaze-lisensens (CC BY-SA) konsekvenser | Avgjøres når vi kommer dit. Se «Før offentlig publisering» i `ROADMAP.md`. |
 
 Åpne produktspørsmål (kalenderuke eller 7 dager osv.) står i `PRODUCT.md`.
 
@@ -227,3 +226,26 @@ Anbefalingene er forslag, ikke avgjort.
   - Ingen overgangsanimasjon eller plassholder mens bildet lastes, utover den grå boksen vi tegner selv. Cachen følger plattformens standard.
   - Revurderes hvis listene i F4/F5 med mange plakater flimrer eller laster bilder om igjen. `expo-image` virker i Expo Go (D-007), men er en ny pakke og krever en ny beslutning.
   - Alternativ vurdert: `expo-image` (bedre caching, overganger og plassholdere, men en ekstra avhengighet uten påvist behov).
+
+## D-019: Innlogging med e-post og passord, øktlagring i SecureStore og Supabase-oppsett
+
+- **Status:** Besluttet 2026-10-17
+- **Kontekst:** F3 hadde åpne valg om innlogging, region, dev-miljø, øktlagring, typer og `.env`. Anbefalingen var først e-post med engangskode. Under oppsettet 2026-10-17 viste dashboardet at e-postmalene ikke kan redigeres med den innebygde e-posttjenesten («Set up custom SMTP to edit templates»). Standardmalen har bare en lenke og ingen `{{ .Token }}`, så appen får ingen kode. Supabases dokumentasjon regner dessuten engangskode og magic link som produksjonsbruk som krever egen SMTP. Den innebygde tjenesten sender bare til teammedlemmer og maks 2 e-poster i timen. Antakelsen om at SMTP først trengs når andre brukere slipper til, var derfor feil.
+- **Beslutning:**
+  - **Innlogging:** e-post og passord (`signInWithPassword`). Appen har ingen registreringsskjerm. Kontoen opprettes i Supabase-dashboardet (Authentication → Users → Add user, med Auto Confirm), og «Allow new users to sign up» skrus av. Innlogging og utlogging bor i fanen «Mine serier». Søk og seriedetaljer krever ikke innlogging.
+  - **Supabase-oppsett:** ett hostet prosjekt i en EU-region (kan ikke endres senere) og Supabase CLI som pinnet devDependency, kjørt med `npx supabase`. `supabase init` er gjort. `login` og `link` venter til F4, siden F3 ikke har migrasjoner. Ingen lokal Docker-stack. Eget produksjonsprosjekt er en ny beslutning før publisering.
+  - **Dashboard-innstillinger som ikke ligger i repoet:** «Enable Data API» på. «Automatically expose new tables» av, så hver migrasjon gir tilgang eksplisitt med `grant ... to authenticated` (aldri til `anon`); mangler en `grant`, svarer API-et `42501 permission denied`. «Enable automatic RLS» på som sikkerhetsbrems; migrasjonene slår fortsatt på RLS selv (D-006). Brukeren bekreftet 2026-10-17 at anbefalingene ble fulgt ved opprettelsen av prosjektet.
+  - **Øktlagring:** `expo-secure-store` alene (Keychain og Keystore), med økten delt i biter på høyst 1800 byte over flere nøkler (`src/supabase/secureStorage.ts`) og `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, så økten ikke følger med sikkerhetskopier til en annen enhet. Ingen egen kryptokode. Adapteren kjører én operasjon om gangen, og en teller (`7`, eller `w7` mens en skriving pågår) sier alltid hvor mange biter som kan finnes.
+  - **Klienten** lages ved første kall til `getSupabase()`, ikke når modulen importeres, så en feil i `.env` blir en feil skjermene kan håndtere i stedet for en krasj mens appen lastes.
+  - **Miljøvariabler:** `EXPO_PUBLIC_SUPABASE_URL` og `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` i `.env` (aldri committet), og `.env.example` uten verdier. Klienten godtar bare en https-URL og en `sb_publishable_`-nøkkel.
+  - **Genererte databasetyper** utsettes til F4, siden F3 ikke har tabeller.
+- **Begrunnelse:** Passordinnlogging sender ingen e-post, så den innebygde tjenesten holder. Med én bruker og stengt registrering er angrepsflaten liten. SecureStore alene er kryptert av operativsystemet, er én Expo-pakke som følger med Expo Go (D-007) og krever ingen egen kryptokode. Supabases `LargeSecureStore` trenger `aes-js` (sist publisert 2023), AsyncStorage og `react-native-get-random-values`, som ikke står på Expos liste over moduler som følger med SDK 58 (`bundledNativeModules.json`), så den er ikke sikret å virke i Expo Go. Expo-guidens `expo-sqlite` localStorage lagrer økten ukryptert. Å skru av automatisk eksponering av nye tabeller samsvarer med D-006 og blir Supabases standard for nye prosjekter fra 2026-05-30 og for alle eksisterende fra 2026-10-30. Eldre `anon`-nøkler avvises fordi de ikke kan skilles fra `service_role` uten å dekode nøkkelen, og fordi Supabase avvikler dem. `CLAUDE.md` sier hva som får ligge i bundelen («publishable/anon-nøkkel»), ikke at begge må godtas. `supabase-js` 2.118 bruker ingen lås rundt lagringen som standard og leser økten på hvert REST-kall, så adapteren kjører én operasjon om gangen: en lesing kan ellers se en halvskrevet verdi og gi et kall uten brukerens token, som RLS besvarer med en tom liste uten feilmelding. `getSupabase()` er lat fordi Expo Router laster alle ruter ved oppstart i produksjon, så en kast ved import ville felt hele appen.
+- **Konsekvenser:**
+  - Før offentlig publisering trengs registrering i appen, e-postbekreftelse, passordreset og egen SMTP, eventuelt et bytte til engangskode. Det blir en ny beslutning.
+  - Glemt passord kan bare nullstilles i dashboardet. Supabases standardkrav til passord er minst 6 tegn, så bruk et langt passord.
+  - En avbrutt skriving gir «ingen økt», og brukeren logger inn på nytt; det gamle innholdet er da tapt. Ingen biter blir liggende igjen etter utlogging, siden telleren alltid sier hvor mange som kan finnes, og en ulesbar teller regnes som 100. Køen og `w`-markøren kom til etter code review 2026-10-17.
+  - Adapteren er egen kode å vedlikeholde (ca. 150 linjer, pluss tester), og ikke mønsteret Supabase dokumenterer. Den er testet mot en minnebasert erstatning i Jest; ekte SecureStore er ikke prøvd på enhet. Hvis en fremtidig `supabase-js` tar i bruk en lås rundt lagringen, er køen overflødig men ufarlig.
+  - Skjermer og hooks må kalle `getSupabase()` inne i en funksjon eller effekt, ikke på modulnivå. Kallet kaster hvis `.env` er feil.
+  - `supabase/config.toml` styrer den lokale stacken, som vi ikke bruker. Registrering og automatisk eksponering av nye tabeller er skrudd av i filen, som i det hostede prosjektet. Kjør aldri `supabase config push` uten `supabase config diff` først: den overskriver hostede auth- og API-innstillinger med filen, blant annet `site_url`, som peker på `http://127.0.0.1:3000`.
+  - `npx expo install expo-secure-store` la config-pluginen `expo-secure-store` i `app.json`.
+  - Alternativer vurdert: engangskode (krever SMTP), magic link (deep link og tillatt redirect-URL, upålitelig i Expo Go, krever også SMTP), `LargeSecureStore`, `expo-sqlite` localStorage, AsyncStorage, og en lokal Docker-stack ved siden av det hostede prosjektet.

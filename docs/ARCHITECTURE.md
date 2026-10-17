@@ -2,13 +2,13 @@
 
 Beskriver arkitekturen som faktisk eksisterer. Spekulativ arkitektur hører ikke hjemme her; besluttet retning står i `DECISIONS.md`, planlagt arbeid i `ROADMAP.md`.
 
-Sist oppdatert: 2026-10-16 (seriedetaljer lagt til; data-før-feil også i søket)
+Sist oppdatert: 2026-10-17 (Supabase-modulen lagt til: klient, miljøvariabler og øktlagring)
 
 ## Status
 
-Appen er et Expo-prosjekt (SDK 58, Expo Router) med fanenavigasjon. Søk og seriedetaljer fungerer mot TVmaze via TVmaze-modulen og TanStack Query (se «Dataflyt»). Oversikt og Mine serier er fortsatt plassholder-skjermer. Det finnes ingen Supabase- eller datalagskode.
+Appen er et Expo-prosjekt (SDK 58, Expo Router) med fanenavigasjon. Søk og seriedetaljer fungerer mot TVmaze via TVmaze-modulen og TanStack Query (se «Dataflyt»). Oversikt og Mine serier er fortsatt plassholder-skjermer. Supabase-klienten og øktlagringen finnes (se «Supabase-modulen»), men ingen skjerm bruker dem ennå. Det finnes ingen tabeller eller datalagskode.
 
-Besluttet retning: en Expo-klient (React Native, TypeScript) som snakker direkte med TVmaze (seriedata, bygget) og Supabase (innlogging og brukerdata, ikke bygget). Ingen egen server i MVP-en. Se D-001 til D-018 i `DECISIONS.md`.
+Besluttet retning: en Expo-klient (React Native, TypeScript) som snakker direkte med TVmaze (seriedata, bygget) og Supabase (innlogging og brukerdata; klient og øktlagring bygget, innlogging i appen og brukerdata ikke). Ingen egen server i MVP-en. Se D-001 til D-019 i `DECISIONS.md`.
 
 ## Prosjektoppsett og struktur
 
@@ -31,8 +31,11 @@ src/query/                    TanStack Query: createQueryClient og hooks
 src/domain/                   Appens egne typer og rene hjelpere: Show, Episode, groupBySeason
                               (seasons.ts) og parseShowId (showId.ts)
 src/tvmaze/                   TVmaze-modulen (se under); index.ts er eneste inngang
+src/supabase/                 Supabase-modulen (se under); index.ts er eneste inngang
 src/theme.ts                  Farger og avstander
 src/theme.test.ts             Smoke-test av testoppsettet (Jest og aliaset @/)
+supabase/config.toml          Supabase CLI-konfigurasjon fra `supabase init` (migrasjoner kommer i F4)
+.env.example                  Miljøvariabler uten verdier; `.env` er ikke i repoet
 assets/                       Appikoner, referert fra app.json
 app.json                      Expo-konfigurasjon (scheme, plugins, typedRoutes)
 tsconfig.json                 strict, noUncheckedIndexedAccess, aliaset @/* og jest-typer
@@ -142,6 +145,28 @@ Sesonger har ikke eget kall; UI grupperer episodene på `season`. *Neste sending
 
 **Avhengigheter.** `zod` 4.6.7 (D-011). Android-bundelen (Hermes) vokste fra 2,6 til 3,3 MB da modulen ble importert fra en rute, i hovedsak på grunn av Zod (målt 2026-10-16). `@tanstack/react-query` 5.104.3 (D-010) tok den til 3,4 MB sammen med søkeskjermen (målt 2026-10-16).
 
+## Supabase-modulen
+
+All Supabase-kode ligger i `src/supabase/` (D-019). Resten av appen importerer bare fra `@/supabase` (`index.ts`). Ingen skjerm gjør det ennå; innloggingsskjermen kommer i F3 steg 2.
+
+```text
+src/supabase/index.ts            Offentlig API: getSupabase (lager klienten ved første kall)
+src/supabase/client.ts           getSupabase: createClient med øktlagring og AppState-kobling
+src/supabase/config.ts           readSupabaseConfig: validerer URL og nøkkel
+src/supabase/secureStorage.ts    secureSessionStorage: økten i SecureStore, delt i biter
+src/supabase/*.test.ts           Tester ved siden av koden de tester
+```
+
+- **Miljøvariabler** (`.env`, aldri committet; `.env.example` har navnene): `EXPO_PUBLIC_SUPABASE_URL` og `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Begge er offentlige, siden `EXPO_PUBLIC_*` havner i app-bundelen. `client.ts` leser dem som `process.env.NAVN` (Expo inlines bare slike direkte oppslag) og sender dem til `readSupabaseConfig`. Den godtar bare en https-URL og en nøkkel som starter med `sb_publishable_`. Secret-nøkler, `service_role` og eldre `anon`-nøkler avvises med en feilmelding som ikke gjentar nøkkelen. Mangler `.env` eller er den feil, kaster `getSupabase()` en feil som sier hva som må rettes. Importen av `@/supabase` kaster ikke.
+- **Klienten** (`client.ts`). `getSupabase()` lager klienten ved første kall og husker den. En feil huskes ikke, så neste kall sjekker miljøet på nytt. Skjermer og hooks skal kalle den inne i en funksjon eller effekt, ikke på modulnivå, slik at en feil blir en feiltilstand og ikke en krasj mens appen lastes (alle ruter lastes ved oppstart i produksjon). Klienten bruker `autoRefreshToken`, `persistSession` og `detectSessionInUrl: false` (en native app har ingen URL å lese økten fra). En `AppState`-lytter starter og stopper tokenfornyelsen når appen går til og fra forgrunnen, slik Supabase anbefaler for React Native. Lytteren legges til én gang sammen med klienten, og fornyelsen stoppes med en gang hvis appen starter i `background`. Etter en Fast Refresh av `client.ts` i utvikling oppstår en ekstra klient og lytter; det skjer ikke i en bygget app. Klienten har ennå ingen databasetyper (F4).
+- **Øktlagring** (`secureStorage.ts`). SecureStore (Keychain på iOS, Keystore på Android) har historisk avvist verdier over ca. 2048 byte, og en Supabase-økt er større. Økten deles derfor i biter på 600 tegn (høyst 1800 byte i UTF-8), lagret som `<nøkkel>.0`, `<nøkkel>.1` osv. Et surrogatpar (f.eks. en emoji) deles aldri på midten. Alle kall bruker `WHEN_UNLOCKED_THIS_DEVICE_ONLY`. `<nøkkel>.count` er tallet på biter, og er alltid det høyeste antallet som kan finnes: `7` når verdien er komplett og `w7` mens en skriving pågår.
+  - **Én operasjon om gangen.** `supabase-js` 2.118 bruker ingen lås rundt lagringen som standard («lockless», se `GoTrueClient.js`), og leser økten (`getSession()`) på hvert REST-kall. Uten kø kunne en lesing midt i en tokenfornyelse se en halvskrevet verdi, behandle brukeren som utlogget og sende kallet uten brukerens token. En enkel kø i minnet kjører `getItem`, `setItem` og `removeItem` etter hverandre. Én feil stopper ikke køen.
+  - **Skriving:** telleren settes til `w<grense>` (grensen er det største av forrige grense og nytt antall biter), så skrives bitene, så slettes rester etter en tidligere og lengre verdi, og til slutt skrives telleren som et tall. En avbrutt skriving leses derfor som «ingen økt», aldri som en blanding av gamle og nye biter. Feiler selve markøren, er den gamle verdien uendret.
+  - **Lesing:** bitene leses parallelt. Er telleren `w…`, mangler en bit eller er telleren ulesbar (ikke et tall, eller over 100), gir `getItem` `null`. En ulesbar teller regnes som 100 biter («verste fall»).
+  - **Sletting:** bitene først og telleren sist, opp til tellerens grense. Ingen biter blir liggende igjen uten at telleren peker på dem, heller ikke etter en avbrutt skriving. En avbrutt sletting gir `null` ved lesing, og et nytt forsøk fullfører den.
+  - **Testing:** `jest.mock('expo-secure-store')` med et minnelager. Testene dekker logikken (biter, grenser, avbrudd, overlapp og skadede data), ikke selve Keychain eller Keystore, som bare kan prøves på enhet. `client.test.ts` erstatter `react-native`, `supabase-js`, `config` og `secureStorage`, og sjekker bare når og hvordan klienten lages.
+- **Avhengigheter.** `@supabase/supabase-js` 2.118 og `expo-secure-store` ~58.0.2 i `dependencies`, `supabase` (CLI) 2.121.0 i `devDependencies`. Bundlestørrelsen er ikke målt, siden ingen rute kaller `getSupabase()` ennå, og at `supabase-js` bundles og starter i Expo Go er ikke bekreftet.
+
 ## Hva som skal beskrives her
 
 Hver rad fylles ut når tilsvarende kode faktisk finnes, i fasen som er oppgitt.
@@ -152,7 +177,7 @@ Hver rad fylles ut når tilsvarende kode faktisk finnes, i fasen som er oppgitt.
 | Navigasjon (Expo Router) | Faner og rute til seriedetaljer finnes; Søk og seriedetaljer er bygget, Oversikt og Mine serier er plassholdere | Utvides i F4 og F5 |
 | Eksterne integrasjoner: TVmaze (modul, feilhåndtering, normalisering) | Modulen finnes og er koblet til søk og seriedetaljer (se over) | Utvides i F5 (oversikt over mange serier) |
 | Dataflyt (TVmaze og Supabase til skjerm) | TVmaze til søk og seriedetaljer via TanStack Query finnes (se «Dataflyt»); Supabase ikke etablert | Utvides i F4 |
-| Miljøvariabler og konfigurasjon | Ingen miljøvariabler ennå | F3 |
-| Autentisering | Ikke etablert | F3 |
+| Miljøvariabler og konfigurasjon | To variabler for Supabase, validert ved oppstart (se «Supabase-modulen») | Utvides ved behov |
+| Autentisering | Klient og øktlagring finnes; innlogging og utlogging i appen er ikke bygget | F3 steg 2 |
 | Database: tabeller, RLS-policyer, migrasjoner | Ikke etablert | F4 |
 | API-grenser (hva klienten kan og ikke kan skrive) | Ikke etablert | F4 |

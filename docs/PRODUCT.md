@@ -2,7 +2,7 @@
 
 Source of truth for hva EpisodeHub er og skal være. Hvordan det bygges: `ARCHITECTURE.md`. Når: `ROADMAP.md`. Hvorfor: `DECISIONS.md`.
 
-Sist oppdatert: 2026-10-16
+Sist oppdatert: 2026-10-17
 
 ## Problem
 
@@ -50,6 +50,7 @@ Målet er den kompakte kjerneløkken over, for én innlogget bruker:
 - Norsk strømmetilgjengelighet (hvilken tjeneste serien ligger på i Norge).
 - Cache eller synk av TVmaze-data i Supabase.
 - Sosial eller anonym innlogging.
+- Registrering i appen. Innlogging bruker e-post og passord, og kontoen opprettes i Supabase-dashboardet (D-019). Registrering, e-postbekreftelse og passordreset kommer før offentlig publisering.
 - Kontosletting og personvernerklæring. Dette er krav *før offentlig publisering*, men tabellene lages slik at sletting blir enkel (f.eks. `on delete cascade`).
 - Offline-modus, mørk modus og temavalg, flere språk.
 - Statistikk, anbefalinger, sosiale funksjoner, import fra Trakt eller TV Time.
