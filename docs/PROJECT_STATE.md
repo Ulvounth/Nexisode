@@ -6,7 +6,7 @@ Handoff for nye Claude-sesjoner. Skrives om ved hver statusendring: utdatert sta
 
 ## Kort status
 
-F0a, F0b, F1 og F2 er ferdige. **F3 (Supabase, innlogging) pågår.** Steg 1 er skrevet og testet, men ikke committet og ikke prøvd på enhet. Steg 2 (økt-hook og innloggingsskjema i «Mine serier») er ikke startet. Valgene står i D-019: e-post og passord uten registrering i appen, økten i SecureStore delt i biter, ett hostet EU-prosjekt.
+F0a, F0b, F1 og F2 er ferdige. **F3 (Supabase, innlogging) pågår.** Steg 1 er skrevet, testet og committet (`4964158`), men ikke prøvd på enhet. Steg 2 (økt-hook og innloggingsskjema i «Mine serier») er ikke startet. Valgene står i D-019: e-post og passord uten registrering i appen, økten i SecureStore delt i biter, ett hostet EU-prosjekt.
 
 ## Hva fungerer nå
 
@@ -22,7 +22,7 @@ F0a, F0b, F1 og F2 er ferdige. **F3 (Supabase, innlogging) pågår.** Steg 1 er 
 
 **Mål:** F3 er ferdig når innlogging og utlogging virker og det ikke ligger hemmeligheter i klienten.
 
-**Ferdig:** steg 1, rettet etter code review 2026-10-17 (kø og `w`-markør i adapteren, `getSupabase()`, `config.toml`). **Ucommittet:** `package.json`, `package-lock.json`, `app.json` (config-plugin `expo-secure-store`), `.env.example`, `src/supabase/`, `supabase/` og oppdaterte docs.
+**Ferdig:** steg 1, rettet etter code review 2026-10-17 (kø og `w`-markør i adapteren, `getSupabase()`, `config.toml`). Alt er committet i `4964158`, inkludert `app.json` (config-plugin `expo-secure-store`), `.env.example`, `src/supabase/` og `supabase/`. `.env` er ikke i repoet.
 
 **Gjenstår:**
 
