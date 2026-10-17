@@ -1,12 +1,12 @@
 # Prosjektstatus
 
-Sist oppdatert: 2026-10-17 (F3 ferdig, men ikke committet)
+Sist oppdatert: 2026-10-17 (F3 ferdig og committet)
 
 Handoff for nye Claude-sesjoner. Skrives om ved hver statusendring: utdatert status erstattes, ikke bygges på. Ikke en changelog. Hold under ca. 80 linjer.
 
 ## Kort status
 
-F0a, F0b, F1, F2 og **F3 (Supabase, innlogging)** er ferdige. Brukeren har prøvd hele innloggingsflyten i Expo Go på Android 2026-10-17. **Steg 2 og rettelsene etter code review er ikke committet** (se «Pågående»). F4 er ikke startet. Valgene for F3 står i D-019: e-post og passord uten registrering i appen, økten i SecureStore delt i biter, ett hostet EU-prosjekt.
+F0a, F0b, F1, F2 og **F3 (Supabase, innlogging)** er ferdige. Brukeren har prøvd hele innloggingsflyten i Expo Go på Android 2026-10-17. Steg 2 og rettelsene etter code review er committet (`c037e6a`). F4 er ikke startet. Valgene for F3 står i D-019: e-post og passord uten registrering i appen, økten i SecureStore delt i biter, ett hostet EU-prosjekt.
 
 ## Hva fungerer nå
 
@@ -20,9 +20,9 @@ F0a, F0b, F1, F2 og **F3 (Supabase, innlogging)** er ferdige. Brukeren har prøv
 
 ## Pågående / uferdig arbeid
 
-Ingen oppgave er midt i arbeid. **Ucommittet:** F3 steg 2 (`src/auth/`, `src/supabase/auth.ts`, `errors.ts`, `auth.test.ts`, `src/domain/user.ts`, `src/components/{SignInForm,AccountBar,Button}.tsx`, endringer i `ErrorState`, `errorMessage` (og test), `theme.ts`, `my-shows.tsx` og `src/supabase/index.ts`), rettelsene etter code review, og docs. `ErrorState` bruker nå den felles `Button`.
+Ingen oppgave er midt i arbeid, og alt er committet. F3 steg 2 (`c037e6a`) la til `src/auth/`, `src/supabase/auth.ts` og `errors.ts`, `src/domain/user.ts` og `src/components/{SignInForm,AccountBar,Button}.tsx`. `ErrorState` bruker nå den felles `Button`.
 
-Rettelsene etter code review er ikke prøvd for hånd: `keepIfUnchanged`, vakt mot dobbel innsending og «Fyll inn e-post og passord.» på «go» med tomme felt i `SignInForm`, og en generell tekst for `config` (årsaken logges med `console.error`). De er dekket av tester der det går (`keepIfUnchanged`, feilteksten og loggingen), men ikke selve skjemaet.
+Rettelsene etter code review kom etter brukerens manuelle test og er ikke prøvd for hånd: `keepIfUnchanged`, vakt mot dobbel innsending og «Fyll inn e-post og passord.» på «go» med tomme felt i `SignInForm`, og en generell tekst for `config` (årsaken logges med `console.error`). De er dekket av tester der det går (`keepIfUnchanged`, feilteksten og loggingen), men ikke selve skjemaet.
 
 **Ikke bekreftet:**
 
@@ -34,7 +34,7 @@ Rettelsene etter code review er ikke prøvd for hånd: `keepIfUnchanged`, vakt m
 
 ## Neste planlagte oppgave
 
-Committe F3 når brukeren ber om det. Deretter F4 (`docs/ROADMAP.md`): tabell for fulgte serier med RLS, følge og slutte å følge, og «Mine serier». Start med å diskutere skjema og datalag med brukeren (arkitekturvalg). F4 krever første migrasjon med `supabase login` og `link`, genererte databasetyper (D-019) og `grant ... to authenticated` i hver migrasjon. F4 må også knytte Query-cachen til brukeren (nøkkel på bruker-id eller tømme ved utlogging) og vurdere en økt-kontekst (se «Innlogging og utlogging» i `ARCHITECTURE.md`). Sjekk alltid `package.json` etter `npx expo install`: pakken skal ligge i riktig seksjon og ha riktig hovedversjon (se D-012).
+F4 (`docs/ROADMAP.md`): tabell for fulgte serier med RLS, følge og slutte å følge, og «Mine serier». Start med å diskutere skjema og datalag med brukeren (arkitekturvalg). F4 krever første migrasjon med `supabase login` og `link`, genererte databasetyper (D-019) og `grant ... to authenticated` i hver migrasjon. F4 må også knytte Query-cachen til brukeren (nøkkel på bruker-id eller tømme ved utlogging) og vurdere en økt-kontekst (se «Innlogging og utlogging» i `ARCHITECTURE.md`). Sjekk alltid `package.json` etter `npx expo install`: pakken skal ligge i riktig seksjon og ha riktig hovedversjon (se D-012).
 
 ## Kjente bugs og blockers
 
