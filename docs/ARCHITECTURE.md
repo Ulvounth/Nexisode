@@ -2,13 +2,13 @@
 
 Beskriver arkitekturen som faktisk eksisterer. Spekulativ arkitektur hører ikke hjemme her; besluttet retning står i `DECISIONS.md`, planlagt arbeid i `ROADMAP.md`.
 
-Sist oppdatert: 2026-10-19 (økt-kontekst i rotlayouten, F4 steg 3)
+Sist oppdatert: 2026-10-19 (Query-lag, «Følg»-knapp og lista i Mine serier, F4 steg 4a–4c)
 
 ## Status
 
-Appen er et Expo-prosjekt (SDK 58, Expo Router) med fanenavigasjon. Søk og seriedetaljer fungerer mot TVmaze via TVmaze-modulen og TanStack Query (se «Dataflyt»). Oversikt er fortsatt en plassholder-skjerm. Mine serier har innlogging og utlogging mot Supabase (se «Innlogging og utlogging») og viser ellers bare en plassholdertekst. Tabellen `followed_shows` og datalaget for den finnes (se «Supabase-modulen» og «Database»), men ingen skjerm bruker datalaget ennå.
+Appen er et Expo-prosjekt (SDK 58, Expo Router) med fanenavigasjon. Søk og seriedetaljer fungerer mot TVmaze via TVmaze-modulen og TanStack Query (se «Dataflyt»). Oversikt er fortsatt en plassholder-skjerm. Mine serier har innlogging og utlogging mot Supabase (se «Innlogging og utlogging») og viser, når man er innlogget, lista over fulgte serier. Tabellen `followed_shows` og datalaget for den finnes (se «Supabase-modulen» og «Database»), og seriedetaljer har en «Følg»-knapp som bruker dem (se «Fulgte serier» under «Dataflyt»).
 
-Besluttet retning: en Expo-klient (React Native, TypeScript) som snakker direkte med TVmaze (seriedata, bygget) og Supabase (innlogging og brukerdata; klient, øktlagring, innlogging og datalag for fulgte serier bygget, skjermene ikke). Ingen egen server i MVP-en. Se D-001 til D-020 i `DECISIONS.md`.
+Besluttet retning: en Expo-klient (React Native, TypeScript) som snakker direkte med TVmaze (seriedata, bygget) og Supabase (innlogging og brukerdata; klient, øktlagring, innlogging, datalag, «Følg»-knapp og lista i Mine serier bygget). Ingen egen server i MVP-en. Se D-001 til D-020 i `DECISIONS.md`.
 
 ## Prosjektoppsett og struktur
 
@@ -19,19 +19,23 @@ src/app/_layout.tsx           Rotlayout: QueryClientProvider, SessionProvider og
 src/app/(tabs)/_layout.tsx    Faner: Oversikt, Søk, Mine serier
 src/app/(tabs)/index.tsx      Oversikt (plassholder)
 src/app/(tabs)/search.tsx     Søk: søkefelt og ShowSearchResults
-src/app/(tabs)/my-shows.tsx   Mine serier: velger visning ut fra useSession (se «Innlogging og utlogging»)
+src/app/(tabs)/my-shows.tsx   Mine serier: velger visning ut fra useSession (se «Innlogging og utlogging»); innlogget gir AccountBar og FollowedShowsList
 src/app/show/[id].tsx         Seriedetaljer: parser id fra URL-en og viser ShowDetails
 src/auth/                     SessionProvider (én lytter, i rotlayouten) og useSession (hook): hvem som er innlogget
 src/components/               Komponenter og små UI-hjelpere. Tilstander: CenteredMessage,
                               ErrorState, errorMessage, canRetry. Søk: ShowListItem,
                               ShowSearchResults. Seriedetaljer: ShowDetails, ShowEpisodeList,
                               ShowInfo, SeasonHeader, EpisodeRow, TvmazeCredit, formatDate,
-                              showStatusLabel. Innlogging: SignInForm, AccountBar. Button er
-                              den felles knappen. PlaceholderScreen for skjermer som ikke er bygget.
+                              showStatusLabel. Innlogging: SignInForm, AccountBar. Følg:
+                              FollowButton, followButtonTitle, FollowedShowsList, FollowedShowRow.
+                              Button er den felles knappen.
+                              PlaceholderScreen for skjermer som ikke er bygget.
 src/query/                    TanStack Query: createQueryClient og hooks
-                              (useShowSearch, useShow, useShowEpisodes)
+                              (useShowSearch, useShow, useShowEpisodes, useFollowedShowIds,
+                              useSetFollowed)
 src/domain/                   Appens egne typer og rene hjelpere: Show, Episode, User, groupBySeason
-                              (seasons.ts) og parseShowId (showId.ts)
+                              (seasons.ts), parseShowId (showId.ts) og applyFollowChange
+                              (followedShows.ts)
 src/tvmaze/                   TVmaze-modulen (se under); index.ts er eneste inngang
 src/supabase/                 Supabase-modulen (se under); index.ts er eneste inngang
 src/theme.ts                  Farger og avstander
@@ -87,9 +91,16 @@ show/[id].tsx -> parseShowId -> ShowDetails -> useShow         -> getShow
   - **To spørringer.** `useShow` (`['shows', id]`) er liten og vises først. `useShowEpisodes` (`['shows', id, 'episodes']`) kan bli stor (opptil ca. 9 500 episoder og 4,6 MB utpakket for de lengste såpeseriene, målt 2026-10-16), så en treg eller feilende episodeliste tar ikke ned serieinfoen.
   - **Én virtualisert liste.** `ShowEpisodeList` er en `SectionList`: serieinfoen (`ShowInfo`, med kreditering «Data fra TVmaze» som lenke til `Show.tvmazeUrl`) er `ListHeaderComponent`, og hver sesong er en seksjon. Grupperingen skjer i `groupBySeason` (`src/domain/seasons.ts`), og sesongene reverseres så nyeste kommer først. Grupperingen er memoisert på episodene alene, så den ikke gjøres på nytt når en sesong åpnes eller lukkes. En lukket sesong er en seksjon med tom `data`. Hvilke sesonger brukeren har åpnet eller lukket, ligger i `useState` som overstyringer; uten overstyring er bare nyeste sesong åpen.
   - **Tilstander for episodene** vises via `ListEmptyComponent` (lista har ingen seksjoner før episodene er lastet): spinner, `ErrorState` med «Prøv igjen», eller «Ingen episoder registrert ennå». `CenteredMessage` fyller ledig plass og får derfor en minimumshøyde (160) her; den kan vokse hvis en lang melding og stor systemskrift trenger mer plass.
-  - **Ingen «Prøv igjen» ved not-found.** `ErrorState` tar `onRetry` som valgfri, og `canRetry(error)` er `false` bare for `not-found`.
+  - **Ingen «Prøv igjen» når det ikke hjelper.** `ErrorState` tar `onRetry` som valgfri, og `canRetry(error)` er `false` for `TvmazeError` med `not-found` og for `SupabaseDataError` med `config` (en klient som ikke kunne lages, blir stående til appen startes på nytt).
   - **Krediteringen** åpner `Show.tvmazeUrl` med `Linking.openURL`. URL-en kommer fra TVmaze og valideres bare som ikke-tom (ellers bygges den fra serie-ID-en), så åpning kan feile; da vises en `Alert`.
   - **Datoer** vises som `DD.MM.ÅÅÅÅ` med `formatDate`, som stokker om delene av `YYYY-MM-DD` uten `Date` og dermed uten tidssone. Mangler datoen, står det «Dato ikke satt». Dette binder ikke F5-valget om `Intl`.
+- **Fulgte serier** (D-020). Brukerens egne data har et eget Query-lag, atskilt fra TVmaze-spørringene:
+  - **Nøkkel og henting.** `useFollowedShowIds(userId)` (`src/query/useFollowedShowIds.ts`) har nøkkelen `['followed-shows', userId]`, så neste bruker på enheten aldri ser forrige brukers cachede liste. `userId` navngir bare cache-oppføringen; selve kallet bruker tokenet til den som er innlogget. Hooken skal bare kalles for en innlogget bruker. Spørringen er definert én gang i `followedShowsOptions(userId)` (`queryOptions`), som både hooken og mutasjonen henter nøkkelen fra; nøkkelen bærer datatypen (`number[]`), så en endring av hva datalaget gir, gir en typefeil i mutasjonen i stedet for å gå uoppdaget. Den har `staleTime: 0` i stedet for standardens én time (som følger TVmazes cache): lista er vår, liten, og kan endres fra en annen enhet, så den hentes på nytt hver gang en komponent begynner å bruke den (monteres), mens den gamle lista vises imens. Den hentes ikke på nytt når brukeren går tilbake til en fane som allerede er åpen (fokus er ikke koblet til Query, D-016), men et besøk i seriedetaljer henter den, siden «Følg»-knappen monteres.
+  - **Å følge og slutte å følge** er én mutasjon, `useSetFollowed(userId)` (`mutate({ showId, followed })`). Logikken ligger i `setFollowedOptions(queryClient, userId)` uten React, så den testes med `MutationObserver`. Cachen endres først etter at databasen har bekreftet (ikke optimistisk), med den rene funksjonen `applyFollowChange` (`src/domain/followedShows.ts`). Før det kalles `cancelQueries`: en henting av lista som startet før endringen, ville ellers lagt den gamle lista tilbake når svaret kom (en test feiler uten kallet). Er lista ikke cachet, hentes den på nytt (`invalidateQueries`) i stedet for å lages av én endring; mutasjonen venter ikke på den hentingen (endringen er allerede bekreftet, og knappen skal ikke vente på en hel liste).
+  - **`FollowButton`** (i `ShowInfo` som `children`, under plakaten og faktaene) velger ut fra `useSession`: `loading` gir deaktivert «Henter …»; `error` gir feiltekst; utlogget gir «Logg inn for å følge», som kaller `router.navigate('/my-shows')` (går tilbake til fanene som allerede ligger på stakken, i stedet for å legge en ny rad faner oppå seriedetaljer); innlogget gir `SignedInFollowButton`, som er delt ut slik at hookene bare kjører for en innlogget bruker. Der gir lista som lastes en deaktivert knapp, en feil uten data feiltekst med «Prøv igjen» (utenom `config`), og ellers «Følg» eller «Slutt å følge» (`followButtonTitle`), deaktivert mens kallet pågår. Feil fra mutasjonen vises under knappen. `data` sjekkes før `isError`, som ellers.
+  - **Lista i Mine serier** (`FollowedShowsList`, tatt i bruk i `my-shows.tsx` for en innlogget bruker; skjermen sender `onSelect` som åpner `/show/[id]`). Tilstandene følger de andre skjermene: lasting (spinner), feil uten data (`ErrorState` med «Prøv igjen», utenom `config`), tom liste («Du følger ingen serier ennå …») og en `FlatList` med IDene, sist fulgte først. `data` sjekkes før `isError`. Lista har bare ID-er (D-020), så hver rad (`FollowedShowRow`) henter sin egen serie med `useShow`, som er samme spørring som seriedetaljer bruker: en serie som åpnes fra lista, er allerede lastet. En rad har egne tilstander (plassholder med «Henter serie …», feiltekst med «Prøv igjen», eller `ShowListItem`), i samme størrelse så lista ikke hopper. Sorteringen er den databasen gir; sortering på tittel krever at alle seriene er lastet.
+  - **Begrensning av TVmaze-kall.** TVmaze tillater 20 kall per 10 sekunder, og hver rad gjør ett kall. `FlatList` har `initialNumToRender={8}` og `windowSize={2}`: en rad finnes bare mens den er nær skjermen, så første lasting er rundt et dusin kall, og en rad som forlater vinduet avmonteres: kallet avbrytes hvis det pågår (Query avbryter via `signal`; TVmaze har allerede telt det), og en serie som kom, blir i cachen i fem minutter (Querys `gcTime`) og hentes så på nytt. Dette begrenser kallene, men er ingen garanti: rask rulling opp og ned i en lang liste kan gi 429, og raden viser da «Prøv igjen». `gcTime` er ikke økt, siden episodelistene i samme cache kan være flere megabyte. Prisen på det lille vinduet er at rader kan stå tomme et øyeblikk ved rask rulling. En ekte rate-begrenser avgjøres i F5, når alle fulgte serier skal hentes for episoder.
+  - **Testing.** Bare ren logikk er testet: `applyFollowChange`, mutasjonen (følge, slutte å følge, feil, annen brukers liste, ingen cachet liste, løpet mot en eldre henting), nøkkelen, `canRetry`, `errorMessage` og `followButtonTitle`. `FollowButton`, `FollowedShowsList` og `FollowedShowRow` har ingen automatisk test (ingen renderer, se `PROJECT_STATE.md`).
 - **Bilder** (D-018). `ShowListItem` og `ShowInfo` bruker React Natives `Image` med fast størrelse. Uten bilde vises en grå boks.
 - **Ikke satt opp:** `focusManager` og `onlineManager` (se D-016). `gcTime` er Querys standard (5 minutter).
 
@@ -246,7 +257,7 @@ Hver rad fylles ut når tilsvarende kode faktisk finnes, i fasen som er oppgitt.
 | Apparkitektur, mappestruktur og moduler | Grunnoppsett, delte komponenter, tema, domenetyper, TVmaze-modul og Query-oppsett finnes (se over) | Utvides etter hvert |
 | Navigasjon (Expo Router) | Faner og rute til seriedetaljer finnes; Søk og seriedetaljer er bygget, Mine serier har innlogging, Oversikt er plassholder | Utvides i F4 og F5 |
 | Eksterne integrasjoner: TVmaze (modul, feilhåndtering, normalisering) | Modulen finnes og er koblet til søk og seriedetaljer (se over) | Utvides i F5 (oversikt over mange serier) |
-| Dataflyt (TVmaze og Supabase til skjerm) | TVmaze til søk og seriedetaljer via TanStack Query finnes (se «Dataflyt»); Supabase-økten via `SessionProvider` og `useSession` finnes, og Mine serier bruker den (se «Innlogging og utlogging»); datalaget for fulgte serier finnes (se «Supabase-modulen»), men er ikke koblet til Query eller skjermer | Utvides i F4 |
+| Dataflyt (TVmaze og Supabase til skjerm) | TVmaze til søk og seriedetaljer via TanStack Query finnes (se «Dataflyt»); Supabase-økten via `SessionProvider` og `useSession` finnes, og Mine serier bruker den (se «Innlogging og utlogging»); datalaget for fulgte serier finnes (se «Supabase-modulen»), er koblet til Query, «Følg»-knappen og lista i Mine serier (se «Fulgte serier») | Utvides i F5 (oversikt over mange serier) |
 | Miljøvariabler og konfigurasjon | To variabler for Supabase, validert ved oppstart (se «Supabase-modulen») | Utvides ved behov |
 | Autentisering | Klient, øktlagring, innlogging og utlogging finnes og er prøvd på Android i Expo Go (se «Innlogging og utlogging») | Utvides ved registrering før offentlig publisering |
 | Database: tabeller, RLS-policyer, migrasjoner | `followed_shows` finnes (se «Database»); tabell for sette episoder kommer | Utvides i F6 |
