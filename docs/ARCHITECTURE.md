@@ -2,26 +2,26 @@
 
 Beskriver arkitekturen som faktisk eksisterer. Spekulativ arkitektur hører ikke hjemme her; besluttet retning står i `DECISIONS.md`, planlagt arbeid i `ROADMAP.md`.
 
-Sist oppdatert: 2026-10-19 (tabellen `followed_shows` anvendt og RLS verifisert, F4 steg 1)
+Sist oppdatert: 2026-10-19 (økt-kontekst i rotlayouten, F4 steg 3)
 
 ## Status
 
-Appen er et Expo-prosjekt (SDK 58, Expo Router) med fanenavigasjon. Søk og seriedetaljer fungerer mot TVmaze via TVmaze-modulen og TanStack Query (se «Dataflyt»). Oversikt er fortsatt en plassholder-skjerm. Mine serier har innlogging og utlogging mot Supabase (se «Innlogging og utlogging») og viser ellers bare en plassholdertekst. Det finnes ingen tabeller eller datalagskode.
+Appen er et Expo-prosjekt (SDK 58, Expo Router) med fanenavigasjon. Søk og seriedetaljer fungerer mot TVmaze via TVmaze-modulen og TanStack Query (se «Dataflyt»). Oversikt er fortsatt en plassholder-skjerm. Mine serier har innlogging og utlogging mot Supabase (se «Innlogging og utlogging») og viser ellers bare en plassholdertekst. Tabellen `followed_shows` og datalaget for den finnes (se «Supabase-modulen» og «Database»), men ingen skjerm bruker datalaget ennå.
 
-Besluttet retning: en Expo-klient (React Native, TypeScript) som snakker direkte med TVmaze (seriedata, bygget) og Supabase (innlogging og brukerdata; klient, øktlagring og innlogging bygget, brukerdata ikke). Ingen egen server i MVP-en. Se D-001 til D-019 i `DECISIONS.md`.
+Besluttet retning: en Expo-klient (React Native, TypeScript) som snakker direkte med TVmaze (seriedata, bygget) og Supabase (innlogging og brukerdata; klient, øktlagring, innlogging og datalag for fulgte serier bygget, skjermene ikke). Ingen egen server i MVP-en. Se D-001 til D-020 i `DECISIONS.md`.
 
 ## Prosjektoppsett og struktur
 
 Valgene er begrunnet i D-008 (oppsett), D-009 (faner), D-012 (tester) og D-013 (import-alias).
 
 ```text
-src/app/_layout.tsx           Rotlayout: QueryClientProvider og Stack med (tabs) og show/[id]
+src/app/_layout.tsx           Rotlayout: QueryClientProvider, SessionProvider og Stack med (tabs) og show/[id]
 src/app/(tabs)/_layout.tsx    Faner: Oversikt, Søk, Mine serier
 src/app/(tabs)/index.tsx      Oversikt (plassholder)
 src/app/(tabs)/search.tsx     Søk: søkefelt og ShowSearchResults
 src/app/(tabs)/my-shows.tsx   Mine serier: velger visning ut fra useSession (se «Innlogging og utlogging»)
 src/app/show/[id].tsx         Seriedetaljer: parser id fra URL-en og viser ShowDetails
-src/auth/                     useSession: hvem som er innlogget (hook)
+src/auth/                     SessionProvider (én lytter, i rotlayouten) og useSession (hook): hvem som er innlogget
 src/components/               Komponenter og små UI-hjelpere. Tilstander: CenteredMessage,
                               ErrorState, errorMessage, canRetry. Søk: ShowListItem,
                               ShowSearchResults. Seriedetaljer: ShowDetails, ShowEpisodeList,
@@ -153,15 +153,24 @@ Sesonger har ikke eget kall; UI grupperer episodene på `season`. *Neste sending
 All Supabase-kode ligger i `src/supabase/` (D-019). Resten av appen importerer bare fra `@/supabase` (`index.ts`). Foreløpig er det bare innloggingen som bruker den (se «Innlogging og utlogging»).
 
 ```text
-src/supabase/index.ts            Offentlig API: getSupabase, onUserChange, signIn, signOut, SupabaseAuthError
+src/supabase/index.ts            Offentlig API: getSupabase, onUserChange, signIn, signOut, listFollowedShowIds, followShow, unfollowShow, SupabaseAuthError, SupabaseDataError
 src/supabase/auth.ts             onUserChange, signIn og signOut, med oversetting av Supabase-feil
-src/supabase/errors.ts           SupabaseAuthError og SupabaseAuthErrorKind
-src/supabase/client.ts           getSupabase: createClient med øktlagring og AppState-kobling
+src/supabase/followedShows.ts    listFollowedShowIds, followShow og unfollowShow (se under)
+src/supabase/errors.ts           SupabaseAuthError og SupabaseDataError, med hver sin kind-type
+src/supabase/client.ts           getSupabase: createClient<Database> med øktlagring og AppState-kobling
 src/supabase/config.ts           readSupabaseConfig: validerer URL og nøkkel
 src/supabase/database.types.ts   Generert av `supabase gen types` (D-020); redigeres aldri for hånd
 src/supabase/secureStorage.ts    secureSessionStorage: økten i SecureStore, delt i biter
 src/supabase/*.test.ts           Tester ved siden av koden de tester
 ```
+
+**Fulgte serier (`followedShows.ts`, D-020).** Tre funksjoner, alle mot `followed_shows`. De tar og gir bare TVmaze-ID-er (`number`), aldri rader eller Supabase-typer, og avviser med `SupabaseDataError`.
+
+- `listFollowedShowIds()` gir ID-ene, sist fulgte først (`created_at` synkende). Utlogget gir databasen feil (`not-signed-in`), ikke en tom liste. Supabase gir maks 1000 rader; en så lang liste er ikke forventet, og det er ikke bygget noe for den.
+- `followShow(id)` sender bare ID-en; `user_id` fylles inn av databasen. Å følge en serie som allerede er fulgt (unik-brudd, `23505`) regnes som vellykket, siden brukeren ender i ønsket tilstand. Andre brudd, som fremmednøkkel, er feil.
+- `unfollowShow(id)` sletter på ID. RLS begrenser det til brukerens egne rader, så å slette noe som ikke finnes (eller en annen brukers rad) treffer 0 rader og er ikke en feil.
+- **Feil.** `kind` er `config` (klienten kunne ikke lages; årsaken logges), `not-signed-in` (42501 eller 401: ingen gyldig økt), `rate-limited` (429), `unavailable` (status 0, altså ingen forbindelse eller tidsavbrudd, eller 5xx) og `unknown`. `postgrest-js` returnerer feil i stedet for å kaste dem, og nettfeil kommer som status 0. Alt `supabase-js` likevel kaster, f.eks. at SecureStore feiler under lesing av økten, blir `unknown`. Meldingen er databasens eller nettets egen tekst; skjermene skal velge tekst ut fra `kind`.
+- **Testing.** `followedShows.test.ts` erstatter `getSupabase` med en kjede av mockfunksjoner og sjekker hva vi ber om (eksakt rad ved innsetting, sortering) og hvordan svarene blir til `kind`. Ekte RLS-oppførsel gjennom API-et er ikke testet i Jest; se «Database».
 
 - **Miljøvariabler** (`.env`, aldri committet; `.env.example` har navnene): `EXPO_PUBLIC_SUPABASE_URL` og `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Begge er offentlige, siden `EXPO_PUBLIC_*` havner i app-bundelen. `client.ts` leser dem som `process.env.NAVN` (Expo inlines bare slike direkte oppslag) og sender dem til `readSupabaseConfig`. Den godtar bare en https-URL og en nøkkel som starter med `sb_publishable_`. Secret-nøkler, `service_role` og eldre `anon`-nøkler avvises med en feilmelding som ikke gjentar nøkkelen. Mangler `.env` eller er den feil, kaster `getSupabase()` en feil som sier hva som må rettes. Importen av `@/supabase` kaster ikke.
 - **Klienten** (`client.ts`). `getSupabase()` lager klienten ved første kall og husker den. En feil huskes ikke, så neste kall sjekker miljøet på nytt. Skjermer og hooks skal kalle den inne i en funksjon eller effekt, ikke på modulnivå, slik at en feil blir en feiltilstand og ikke en krasj mens appen lastes (alle ruter lastes ved oppstart i produksjon). Klienten bruker `autoRefreshToken`, `persistSession` og `detectSessionInUrl: false` (en native app har ingen URL å lese økten fra). En `AppState`-lytter starter og stopper tokenfornyelsen når appen går til og fra forgrunnen, slik Supabase anbefaler for React Native. Lytteren legges til én gang sammen med klienten, og fornyelsen stoppes med en gang hvis appen starter i `background`. Etter en Fast Refresh av `client.ts` i utvikling oppstår en ekstra klient og lytter; det skjer ikke i en bygget app. Typene finnes i `database.types.ts`, men klienten er ikke typet med dem ennå (`createClient<Database>` kommer med datalaget).
@@ -178,16 +187,20 @@ src/supabase/*.test.ts           Tester ved siden av koden de tester
 Valgene står i D-019. Kontoen opprettes i Supabase-dashboardet; appen har ingen registrering.
 
 ```text
-my-shows.tsx -> useSession -> onUserChange -> supabase.auth.onAuthStateChange
-   loading                    (src/auth/)      (@/supabase)
+_layout.tsx -> SessionProvider -> onUserChange -> supabase.auth.onAuthStateChange
+                (src/auth/)        (@/supabase)
+                    | SessionContext
+                    v
+my-shows.tsx -> useSession
+   loading
    error:      ErrorState (uten «Prøv igjen»)
    signed-out: SignInForm -> signIn  -> auth.signInWithPassword
    signed-in:  AccountBar -> signOut -> auth.signOut({ scope: 'local' })
 ```
 
-- **Økttilstand.** `useSession()` (`src/auth/useSession.ts`) gir `loading` til Supabase har lest økten fra lageret, og så `signed-out`, `signed-in` (med en `User`: id og e-post) eller `error`. Hooken abonnerer med `onUserChange` i en effekt. `supabase-js` sender `INITIAL_SESSION` til hver ny lytter, også når lesingen av lageret feiler (da som `null`), så `getSession()` trengs ikke. Hver skjerm som kaller hooken har sin egen lytter; det finnes ingen provider eller kontekst. Hver ny lytter får `supabase-js` til å lese økten fra SecureStore på nytt (telleren og bitene, noen få lesinger gjennom køen) og starter i `loading`, så økten er ikke «gratis i minnet». Det er greit for én skjerm. Trenger flere skjermer økten i F4, flytt den til en kontekst i rotlayouten.
+- **Økttilstand.** `useSession()` (`src/auth/useSession.ts`) gir `loading` til Supabase har lest økten fra lageret, og så `signed-out`, `signed-in` (med en `User`: id og e-post) eller `error`. `SessionProvider` (`src/auth/SessionProvider.tsx`, montert i rotlayouten, D-020) abonnerer med `onUserChange` i en effekt og legger tilstanden i `SessionContext`; `useSession()` leser den derfra og kaster hvis den brukes utenfor en provider (en feil i koden, ikke noe en skjerm kan rette). `supabase-js` sender `INITIAL_SESSION` til hver ny lytter, også når lesingen av lageret feiler (da som `null`), så `getSession()` trengs ikke. Det er bare én lytter, så økten leses fra SecureStore én gang ved oppstart (telleren og bitene, noen få lesinger gjennom køen), og alle skjermer får samme svar samtidig uten å starte i `loading` på nytt. Før 2026-10-19 hadde hver skjerm sin egen lytter (D-019).
 - **Stabil tilstand.** `keepIfUnchanged` (`useSession.ts`) beholder forrige tilstandsobjekt når bruker-id og e-post er like, eller når det er utlogget igjen. `supabase-js` gjentar hendelser for samme bruker (`TOKEN_REFRESHED` ca. hver time, og `SIGNED_IN` kan komme igjen), hver med et nytt objekt. Uten dette ville alle skjermer rendret på nytt, og alt som avhenger av `user`, ville kjørt på nytt.
-- **Uten nett ved oppstart.** Er tokenet utløpt og appen starter uten nett, prøver `supabase-js` å fornye det med økende ventetid (200 ms, 400 ms, … i opptil ca. 25 s) før `INITIAL_SESSION` sendes. Mine serier står i `loading` hele den tiden og viser så innloggingsskjemaet, siden den utløpte økten leses som `null`. Økten slettes ikke (en nettverksfeil er ikke endelig), og `supabase-js` fornyer den av seg selv når nettet er tilbake (hvert 30. sekund), så skjermen går da over til innlogget. Ingen tidsgrense eller egen tilstand for dette er bygget. Kjent svakhet; se «Kjente bugs» i `PROJECT_STATE.md`.
+- **Uten nett ved oppstart.** Er tokenet utløpt og appen starter uten nett, prøver `supabase-js` å fornye det med økende ventetid (200 ms, 400 ms, … i opptil ca. 25 s) før `INITIAL_SESSION` sendes. Økten står i `loading` hele den tiden (ventetiden regnes fra oppstart, siden provideren lytter fra da), og Mine serier viser så innloggingsskjemaet, siden den utløpte økten leses som `null`. Økten slettes ikke (en nettverksfeil er ikke endelig), og `supabase-js` fornyer den av seg selv når nettet er tilbake (hvert 30. sekund), så skjermen går da over til innlogget. Ingen tidsgrense eller egen tilstand for dette er bygget. Kjent svakhet; se «Kjente bugs» i `PROJECT_STATE.md`.
 - **Tokens forlater ikke modulen.** `onUserChange` oversetter `Session` til `User` (`src/domain/user.ts`), så skjermene aldri ser tokens. Testen bruker eksakt likhet og feiler hvis et felt til kommer med.
 - **Konfigurasjonsfeil er en tilstand, ikke et kast.** Kan ikke klienten lages (vanligvis feil `.env`), kaller `onUserChange` lytteren med `{ status: 'error', error }` (kind `config`) og gjør ingenting mer. `signIn` og `signOut` avviser i stedet med samme feil. Alt som feiler under opprettingen regnes som `config`, ikke bare feil fra `readSupabaseConfig`. Brukeren får en generell tekst («Innloggingen kunne ikke startes. Prøv å starte appen på nytt.») uten utviklerinstruksjoner, og den ekte årsaken (f.eks. hvilken variabel som mangler) skrives med `console.error` i `authClient()`. Meldingene inneholder aldri en nøkkel. Feilen er ikke forbigående, så skjermen viser teksten uten «Prøv igjen».
 - **Feil.** `signIn` og `signOut` avviser med `SupabaseAuthError` (ikke Supabases egen `AuthError`) med en `kind`; `errorMessage` velger norsk tekst ut fra den, og den tekniske meldingen vises aldri.
@@ -208,7 +221,7 @@ my-shows.tsx -> useSession -> onUserChange -> supabase.auth.onAuthStateChange
 
 ## Database
 
-Skjema og RLS endres bare via migrasjoner i `supabase/migrations/` (D-006), anvendt med `npx supabase db push` mot det koblede prosjektet. Valgene bak tabellen står i D-020. Det finnes ingen datalagskode ennå.
+Skjema og RLS endres bare via migrasjoner i `supabase/migrations/` (D-006), anvendt med `npx supabase db push` mot det koblede prosjektet. Valgene bak tabellen står i D-020. Datalaget står under «Supabase-modulen».
 
 **`public.followed_shows`** (migrasjon `20261017154214_create_followed_shows.sql`): én rad per bruker og fulgt serie.
 
@@ -233,8 +246,8 @@ Hver rad fylles ut når tilsvarende kode faktisk finnes, i fasen som er oppgitt.
 | Apparkitektur, mappestruktur og moduler | Grunnoppsett, delte komponenter, tema, domenetyper, TVmaze-modul og Query-oppsett finnes (se over) | Utvides etter hvert |
 | Navigasjon (Expo Router) | Faner og rute til seriedetaljer finnes; Søk og seriedetaljer er bygget, Mine serier har innlogging, Oversikt er plassholder | Utvides i F4 og F5 |
 | Eksterne integrasjoner: TVmaze (modul, feilhåndtering, normalisering) | Modulen finnes og er koblet til søk og seriedetaljer (se over) | Utvides i F5 (oversikt over mange serier) |
-| Dataflyt (TVmaze og Supabase til skjerm) | TVmaze til søk og seriedetaljer via TanStack Query finnes (se «Dataflyt»); Supabase-økten til Mine serier via `useSession` finnes (se «Innlogging og utlogging»); brukerdata er ikke etablert | Utvides i F4 |
+| Dataflyt (TVmaze og Supabase til skjerm) | TVmaze til søk og seriedetaljer via TanStack Query finnes (se «Dataflyt»); Supabase-økten via `SessionProvider` og `useSession` finnes, og Mine serier bruker den (se «Innlogging og utlogging»); datalaget for fulgte serier finnes (se «Supabase-modulen»), men er ikke koblet til Query eller skjermer | Utvides i F4 |
 | Miljøvariabler og konfigurasjon | To variabler for Supabase, validert ved oppstart (se «Supabase-modulen») | Utvides ved behov |
 | Autentisering | Klient, øktlagring, innlogging og utlogging finnes og er prøvd på Android i Expo Go (se «Innlogging og utlogging») | Utvides ved registrering før offentlig publisering |
 | Database: tabeller, RLS-policyer, migrasjoner | `followed_shows` finnes (se «Database»); tabell for sette episoder kommer | Utvides i F6 |
-| API-grenser (hva klienten kan og ikke kan skrive) | Ikke etablert | F4 |
+| API-grenser (hva klienten kan og ikke kan skrive) | Klienten skriver bare `followed_shows`, bare med ID-en, og RLS begrenser til egne rader (se «Database»); datalaget har ingen annen skrivevei | Utvides i F6 |
