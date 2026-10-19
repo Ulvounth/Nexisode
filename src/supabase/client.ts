@@ -2,9 +2,10 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AppState } from 'react-native';
 
 import { readSupabaseConfig } from './config';
+import type { Database } from './database.types';
 import { secureSessionStorage } from './secureStorage';
 
-let client: SupabaseClient | undefined;
+let client: SupabaseClient<Database> | undefined;
 
 /**
  * The Supabase client, created on first use.
@@ -14,12 +15,12 @@ let client: SupabaseClient | undefined;
  * failing while the whole app loads. Nothing is remembered after a failure, so
  * the next call checks the environment again.
  */
-export function getSupabase(): SupabaseClient {
+export function getSupabase(): SupabaseClient<Database> {
   client ??= createSupabaseClient();
   return client;
 }
 
-function createSupabaseClient(): SupabaseClient {
+function createSupabaseClient(): SupabaseClient<Database> {
   // Expo only inlines EXPO_PUBLIC_* variables written as `process.env.NAME`, so
   // they cannot be read through a variable name.
   const config = readSupabaseConfig({
@@ -27,7 +28,7 @@ function createSupabaseClient(): SupabaseClient {
     publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   });
 
-  const supabase = createClient(config.url, config.publishableKey, {
+  const supabase = createClient<Database>(config.url, config.publishableKey, {
     auth: {
       storage: secureSessionStorage,
       autoRefreshToken: true,
