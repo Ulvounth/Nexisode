@@ -2,7 +2,7 @@
 
 Beskriver arkitekturen som faktisk eksisterer. Spekulativ arkitektur hører ikke hjemme her; besluttet retning står i `DECISIONS.md`, planlagt arbeid i `ROADMAP.md`.
 
-Sist oppdatert: 2026-10-17 (innlogging og utlogging i Mine serier prøvd på Android, F3 ferdig)
+Sist oppdatert: 2026-10-19 (tabellen `followed_shows` anvendt og RLS verifisert, F4 steg 1)
 
 ## Status
 
@@ -36,7 +36,8 @@ src/tvmaze/                   TVmaze-modulen (se under); index.ts er eneste inng
 src/supabase/                 Supabase-modulen (se under); index.ts er eneste inngang
 src/theme.ts                  Farger og avstander
 src/theme.test.ts             Smoke-test av testoppsettet (Jest og aliaset @/)
-supabase/config.toml          Supabase CLI-konfigurasjon fra `supabase init` (migrasjoner kommer i F4)
+supabase/config.toml          Supabase CLI-konfigurasjon fra `supabase init`
+supabase/migrations/          Migrasjoner (D-006); se «Database»
 .env.example                  Miljøvariabler uten verdier; `.env` er ikke i repoet
 assets/                       Appikoner, referert fra app.json
 app.json                      Expo-konfigurasjon (scheme, plugins, typedRoutes)
@@ -157,12 +158,13 @@ src/supabase/auth.ts             onUserChange, signIn og signOut, med oversettin
 src/supabase/errors.ts           SupabaseAuthError og SupabaseAuthErrorKind
 src/supabase/client.ts           getSupabase: createClient med øktlagring og AppState-kobling
 src/supabase/config.ts           readSupabaseConfig: validerer URL og nøkkel
+src/supabase/database.types.ts   Generert av `supabase gen types` (D-020); redigeres aldri for hånd
 src/supabase/secureStorage.ts    secureSessionStorage: økten i SecureStore, delt i biter
 src/supabase/*.test.ts           Tester ved siden av koden de tester
 ```
 
 - **Miljøvariabler** (`.env`, aldri committet; `.env.example` har navnene): `EXPO_PUBLIC_SUPABASE_URL` og `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Begge er offentlige, siden `EXPO_PUBLIC_*` havner i app-bundelen. `client.ts` leser dem som `process.env.NAVN` (Expo inlines bare slike direkte oppslag) og sender dem til `readSupabaseConfig`. Den godtar bare en https-URL og en nøkkel som starter med `sb_publishable_`. Secret-nøkler, `service_role` og eldre `anon`-nøkler avvises med en feilmelding som ikke gjentar nøkkelen. Mangler `.env` eller er den feil, kaster `getSupabase()` en feil som sier hva som må rettes. Importen av `@/supabase` kaster ikke.
-- **Klienten** (`client.ts`). `getSupabase()` lager klienten ved første kall og husker den. En feil huskes ikke, så neste kall sjekker miljøet på nytt. Skjermer og hooks skal kalle den inne i en funksjon eller effekt, ikke på modulnivå, slik at en feil blir en feiltilstand og ikke en krasj mens appen lastes (alle ruter lastes ved oppstart i produksjon). Klienten bruker `autoRefreshToken`, `persistSession` og `detectSessionInUrl: false` (en native app har ingen URL å lese økten fra). En `AppState`-lytter starter og stopper tokenfornyelsen når appen går til og fra forgrunnen, slik Supabase anbefaler for React Native. Lytteren legges til én gang sammen med klienten, og fornyelsen stoppes med en gang hvis appen starter i `background`. Etter en Fast Refresh av `client.ts` i utvikling oppstår en ekstra klient og lytter; det skjer ikke i en bygget app. Klienten har ennå ingen databasetyper (F4).
+- **Klienten** (`client.ts`). `getSupabase()` lager klienten ved første kall og husker den. En feil huskes ikke, så neste kall sjekker miljøet på nytt. Skjermer og hooks skal kalle den inne i en funksjon eller effekt, ikke på modulnivå, slik at en feil blir en feiltilstand og ikke en krasj mens appen lastes (alle ruter lastes ved oppstart i produksjon). Klienten bruker `autoRefreshToken`, `persistSession` og `detectSessionInUrl: false` (en native app har ingen URL å lese økten fra). En `AppState`-lytter starter og stopper tokenfornyelsen når appen går til og fra forgrunnen, slik Supabase anbefaler for React Native. Lytteren legges til én gang sammen med klienten, og fornyelsen stoppes med en gang hvis appen starter i `background`. Etter en Fast Refresh av `client.ts` i utvikling oppstår en ekstra klient og lytter; det skjer ikke i en bygget app. Typene finnes i `database.types.ts`, men klienten er ikke typet med dem ennå (`createClient<Database>` kommer med datalaget).
 - **Øktlagring** (`secureStorage.ts`). SecureStore (Keychain på iOS, Keystore på Android) har historisk avvist verdier over ca. 2048 byte, og en Supabase-økt er større. Økten deles derfor i biter på 600 tegn (høyst 1800 byte i UTF-8), lagret som `<nøkkel>.0`, `<nøkkel>.1` osv. Et surrogatpar (f.eks. en emoji) deles aldri på midten. Alle kall bruker `WHEN_UNLOCKED_THIS_DEVICE_ONLY`. `<nøkkel>.count` er tallet på biter, og er alltid det høyeste antallet som kan finnes: `7` når verdien er komplett og `w7` mens en skriving pågår.
   - **Én operasjon om gangen.** `supabase-js` 2.118 bruker ingen lås rundt lagringen som standard («lockless», se `GoTrueClient.js`), og leser økten (`getSession()`) på hvert REST-kall. Uten kø kunne en lesing midt i en tokenfornyelse se en halvskrevet verdi, behandle brukeren som utlogget og sende kallet uten brukerens token. En enkel kø i minnet kjører `getItem`, `setItem` og `removeItem` etter hverandre. Én feil stopper ikke køen.
   - **Skriving:** telleren settes til `w<grense>` (grensen er det største av forrige grense og nytt antall biter), så skrives bitene, så slettes rester etter en tidligere og lengre verdi, og til slutt skrives telleren som et tall. En avbrutt skriving leses derfor som «ingen økt», aldri som en blanding av gamle og nye biter. Feiler selve markøren, er den gamle verdien uendret.
@@ -204,6 +206,24 @@ my-shows.tsx -> useSession -> onUserChange -> supabase.auth.onAuthStateChange
 - **Query-cachen er ikke knyttet til brukeren.** Ingen brukerdata hentes ennå. F4 må enten nøkle spørringene på bruker-id eller tømme cachen ved utlogging, ellers kan neste innloggede bruker se forrige brukers data.
 - **Testing.** `auth.test.ts` erstatter `getSupabase` med en falsk klient og bruker de ekte feilklassene fra `supabase-js`. `useSession.test.ts` tester den rene funksjonen `keepIfUnchanged`. Selve hooken og skjemaene har ingen automatiske tester (se «Kjente bugs og blockers» i `PROJECT_STATE.md`). Mot det ekte prosjektet: ett forsøk med feil passord fra Node (2026-10-17) ga `AuthApiError`, status 400, `invalid_credentials`. Brukeren prøvde hele flyten i Expo Go på Android 2026-10-17, før rettelsene etter code review: skjemaet, feil passord, innlogging, at økten består etter at appen er lukket og åpnet igjen, utlogging og innlogging uten nett. Det bekrefter også SecureStore-adapteren og at `supabase-js` starter i Expo Go. iOS er ikke prøvd.
 
+## Database
+
+Skjema og RLS endres bare via migrasjoner i `supabase/migrations/` (D-006), anvendt med `npx supabase db push` mot det koblede prosjektet. Valgene bak tabellen står i D-020. Det finnes ingen datalagskode ennå.
+
+**`public.followed_shows`** (migrasjon `20261017154214_create_followed_shows.sql`): én rad per bruker og fulgt serie.
+
+| Kolonne | Type | Merknad |
+|---|---|---|
+| `user_id` | `uuid`, påkrevd | `default auth.uid()`, fremmednøkkel til `auth.users` med `on delete cascade` |
+| `tvmaze_show_id` | `integer`, påkrevd | `check (tvmaze_show_id > 0)` |
+| `created_at` | `timestamptz`, påkrevd | `default now()` |
+
+Primærnøkkelen er `(user_id, tvmaze_show_id)`, så en serie ikke kan følges to ganger.
+
+- **Tilgang:** RLS er på. `authenticated` har `select`, `insert` og `delete` (ingen `update`), og `anon` har ingenting. Hver av de tre policyene er `to authenticated` og bruker `(select auth.uid()) = user_id` (`using` for select og delete, `with check` for insert). Klienten sender bare `tvmaze_show_id`; `user_id` settes av databasen fra JWT-en og kan ikke velges.
+- **Bekreftet mot det hostede prosjektet (2026-10-17 og 2026-10-19):** RLS på, rettighetene og policyene over (lest fra katalogen), og at et kall uten innlogging gir 42501 på både GET og POST. En kryss-bruker-test med to brukere, kjørt som rollen `authenticated` med hver brukers `sub`-claim (ikke gjennom API-et, og rullet tilbake), viste at en bruker bare ser og sletter egne rader, ikke kan sette inn rader for en annen, og ikke kan oppdatere. Testen ligger ikke i repoet. Samme sjekk med ekte JWT gjennom API-et er ikke gjort ennå.
+- **Typer:** `src/supabase/database.types.ts` er generert med `npx supabase gen types typescript --linked --schema public` og redigeres aldri for hånd. Generer på nytt etter hver migrasjon. ESLint ignorerer filen.
+
 ## Hva som skal beskrives her
 
 Hver rad fylles ut når tilsvarende kode faktisk finnes, i fasen som er oppgitt.
@@ -216,5 +236,5 @@ Hver rad fylles ut når tilsvarende kode faktisk finnes, i fasen som er oppgitt.
 | Dataflyt (TVmaze og Supabase til skjerm) | TVmaze til søk og seriedetaljer via TanStack Query finnes (se «Dataflyt»); Supabase-økten til Mine serier via `useSession` finnes (se «Innlogging og utlogging»); brukerdata er ikke etablert | Utvides i F4 |
 | Miljøvariabler og konfigurasjon | To variabler for Supabase, validert ved oppstart (se «Supabase-modulen») | Utvides ved behov |
 | Autentisering | Klient, øktlagring, innlogging og utlogging finnes og er prøvd på Android i Expo Go (se «Innlogging og utlogging») | Utvides ved registrering før offentlig publisering |
-| Database: tabeller, RLS-policyer, migrasjoner | Ikke etablert | F4 |
+| Database: tabeller, RLS-policyer, migrasjoner | `followed_shows` finnes (se «Database»); tabell for sette episoder kommer | Utvides i F6 |
 | API-grenser (hva klienten kan og ikke kan skrive) | Ikke etablert | F4 |

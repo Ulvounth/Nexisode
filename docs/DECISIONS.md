@@ -2,7 +2,7 @@
 
 Viktige arkitektur- og produktbeslutninger som fremtidige sesjoner må kjenne til. Trivielle kodevalg logges ikke.
 
-Sist oppdatert: 2026-10-17 (D-019 lagt til; åpne F3-valg er avgjort)
+Sist oppdatert: 2026-10-17 (D-020 lagt til: valg for fulgte serier i F4)
 
 ## Format
 
@@ -17,7 +17,6 @@ Anbefalingene er forslag, ikke avgjort.
 
 | Avgjøres før | Spørsmål | Anbefaling |
 |---|---|---|
-| F4 | Genererte databasetyper | `supabase gen types`, resultatet sjekkes inn i repoet når første tabell finnes (utsatt fra F3, D-019). |
 | F5 | Hente episoder for mange fulgte serier | Avveining mellom fulle episodelister per serie (store for lange serier), små kall med `nextepisode` / `previousepisode`, og schedule-endepunktene. Start med episodelister per serie, cache og begrenset samtidighet, og mål faktisk datamengde. |
 | F5 | Dato og tid | Innebygd `Intl` med små, testede hjelpefunksjoner. Datobibliotek bare hvis vi trenger det. |
 | Varsler | Lokale planlagte varsler eller server-push | Avgjøres når vi kommer dit. Lokale varsler krever ingen backend. Push krever TVmaze-synk, cron, push-tokens og development build. |
@@ -251,3 +250,20 @@ Anbefalingene er forslag, ikke avgjort.
   - Utlogging bruker `scope: 'local'` (lagt til 2026-10-17, F3 steg 2). Supabases standard, `global`, logger ut alle enheter, og Supabase anbefaler `local` for en «Logg ut»-knapp. Er nettet borte, fjerner `supabase-js` økten fra enheten likevel, men refresh-tokenet blir ikke tilbakekalt på serveren.
   - Hver skjerm som trenger økten, kaller `useSession()` og får sin egen lytter; det er ingen provider (2026-10-17). Det er det enkleste mens bare Mine serier bruker den. Prisen er at hver ny lytter gir nye lesinger fra SecureStore og starter i `loading`. Trenger F4 økten flere steder, bytt til en kontekst i rotlayouten.
   - Alternativer vurdert: engangskode (krever SMTP), magic link (deep link og tillatt redirect-URL, upålitelig i Expo Go, krever også SMTP), `LargeSecureStore`, `expo-sqlite` localStorage, AsyncStorage, og en lokal Docker-stack ved siden av det hostede prosjektet.
+
+## D-020: Fulgte serier lagres som bare TVmaze-ID, datalag i `src/supabase/` og økt i kontekst
+
+- **Status:** Besluttet 2026-10-17
+- **Kontekst:** F4 er første fase med brukerdata. Valgene var hva en rad i «fulgte serier» skal inneholde, hvor databasekoden bor, og hvordan flere skjermer får tak i innloggingsstatus (D-019 og `ARCHITECTURE.md` varslet en kontekst hvis F4 trengte økten flere steder).
+- **Beslutning:**
+  - Tabellen `public.followed_shows` har primærnøkkel `(user_id, tvmaze_show_id)` og `created_at`. Den lagrer bare TVmaze-ID-en, ikke navn eller bilde. `user_id` har `default auth.uid()`, så klienten sender bare ID-en og kan ikke velge en annen bruker. RLS er på i samme migrasjon. `authenticated` har `select`, `insert` og `delete` (ingen `update`, siden en rad ikke har noe å endre), og `anon` har ingenting. Alle tre policyene er `to authenticated` med `(select auth.uid()) = user_id`.
+  - Databasekoden ligger i `src/supabase/` (ny fil for fulgte serier) og eksporteres via `@/supabase`. Feil fra datalaget får en egen feilklasse med `kind`, parallelt med `SupabaseAuthError`.
+  - Innloggingsstatus flyttes til en kontekst i rotlayouten. `useSession()` beholder signaturen, men leser fra en provider med én lytter.
+  - Query-nøkler for brukerdata inneholder bruker-id, så neste innloggede bruker aldri kan se forrige brukers cachede liste.
+  - Databasetyper genereres med `npx supabase gen types typescript --linked --schema public` til `src/supabase/database.types.ts`, og filen sjekkes inn i repoet (utsatt fra F3, D-019). Filen er generert og redigeres aldri for hånd; ESLint ignorerer den, så en ny generering gir en diff med bare skjemaendringene. Den genereres på nytt etter hver migrasjon.
+- **Begrunnelse:** Bare ID gir det enkleste skjemaet og alltid ferske data, og F5 må uansett hente seriedata per fulgt serie. Navn og bilde kan legges til senere med en additiv migrasjon. Ett datalag i den eksisterende modulen gjenbruker klienten og feilmønsteret fra `auth.ts`. Seriedetaljer ligger utenfor fanene og trenger brukeren til «Følg»-knappen; med en hook per skjerm ville knappen vist en lastetilstand hver gang skjermen åpnes.
+- **Konsekvenser:**
+  - Mine serier henter hver fulgt serie fra TVmaze (`getShow`, ett kall per serie). TVmaze tillater 20 kall per 10 sekunder, og modulen prøver bare tre ganger (D-014), så en lang liste kan gi 429 hvis alle kallene går samtidig. Antall samtidige kall må begrenses; hvordan, avgjøres sammen med datahentingen i F5.
+  - Å legge til `update` senere krever en ny migrasjon med både `grant` og policy.
+  - Genererte typer kan gå ut av synk hvis noen glemmer å generere dem på nytt etter en migrasjon. Typesjekken fanger det først når koden bruker en kolonne som mangler.
+  - Alternativ vurdert: lagre navn og bilde-URL i raden (rask liste uten TVmaze-kall, men foreldede data og at klienten skriver TVmaze-avledet tekst til databasen).
