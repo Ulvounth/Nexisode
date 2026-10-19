@@ -11,7 +11,9 @@ export function createQueryClient(): QueryClient {
         staleTime: STALE_TIME_MS,
         // The TVmaze module owns retry and respects Retry-After (D-014). A
         // second retry here would multiply the calls exactly when we are
-        // rate-limited. Revisit when Supabase queries arrive.
+        // rate-limited. The queries of the user's own data (Supabase) follow
+        // the same rule: they report a failure and the user presses "Prøv
+        // igjen".
         retry: false,
       },
     },

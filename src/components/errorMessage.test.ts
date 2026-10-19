@@ -1,4 +1,9 @@
-import { SupabaseAuthError, type SupabaseAuthErrorKind } from '@/supabase';
+import {
+  SupabaseAuthError,
+  type SupabaseAuthErrorKind,
+  SupabaseDataError,
+  type SupabaseDataErrorKind,
+} from '@/supabase';
 import { TvmazeError, type TvmazeErrorKind } from '@/tvmaze';
 
 import { errorMessage } from './errorMessage';
@@ -68,6 +73,43 @@ describe('errorMessage for sign-in errors', () => {
 
   it('gives the user nothing that only a developer can act on', () => {
     const message = errorMessage(new SupabaseAuthError('config', 'details'));
+
+    expect(message).not.toContain('.env');
+    expect(message).not.toContain('utviklingsserver');
+  });
+});
+
+describe('errorMessage for errors from the user’s own data', () => {
+  const kinds: SupabaseDataErrorKind[] = [
+    'config',
+    'not-signed-in',
+    'rate-limited',
+    'unavailable',
+    'unknown',
+  ];
+
+  it('gives every SupabaseDataError kind its own text', () => {
+    const messages = kinds.map((kind) =>
+      errorMessage(new SupabaseDataError(kind, 'details')),
+    );
+
+    expect(messages.every((message) => message.length > 0)).toBe(true);
+    expect(new Set(messages).size).toBe(messages.length);
+  });
+
+  it('does not expose the technical message to the user', () => {
+    const message = errorMessage(
+      new SupabaseDataError(
+        'unknown',
+        'permission denied for table followed_shows',
+      ),
+    );
+
+    expect(message).not.toContain('followed_shows');
+  });
+
+  it('gives the user nothing that only a developer can act on', () => {
+    const message = errorMessage(new SupabaseDataError('config', 'details'));
 
     expect(message).not.toContain('.env');
     expect(message).not.toContain('utviklingsserver');
