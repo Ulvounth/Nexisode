@@ -1,30 +1,30 @@
-import { useEffect, useState } from 'react';
+import { createContext, useContext } from 'react';
 
-import { onUserChange, type UserState } from '@/supabase';
+import type { UserState } from '@/supabase';
 
 export type SessionState = { status: 'loading' } | UserState;
+
+/**
+ * Holds who is signed in. `SessionProvider` fills it in; it is `null` outside
+ * the provider. Use `useSession` to read it.
+ */
+export const SessionContext = createContext<SessionState | null>(null);
 
 /**
  * Who is signed in. Starts as `loading` until the session has been read from
  * storage. A wrong `.env` ends up as an `error` state. It is inlined at build
  * time, so trying again cannot help.
  *
- * Every screen that calls this has its own listener, and Supabase answers each
- * new listener by reading the session from the secure storage again (a few
- * reads) and starts it in `loading`. That is fine for one screen. If several
- * screens need the session in F4, move it into a context in the root layout.
+ * The state comes from the one listener in `SessionProvider`, so every screen
+ * sees the same answer at once, and none of them starts in `loading` again.
+ * Throws outside the provider, which is a mistake in the code, not something a
+ * screen can recover from.
  */
 export function useSession(): SessionState {
-  const [state, setState] = useState<SessionState>({ status: 'loading' });
-
-  useEffect(
-    () =>
-      onUserChange((next) =>
-        setState((previous) => keepIfUnchanged(previous, next)),
-      ),
-    [],
-  );
-
+  const state = useContext(SessionContext);
+  if (state === null) {
+    throw new Error('useSession must be used inside a SessionProvider');
+  }
   return state;
 }
 
