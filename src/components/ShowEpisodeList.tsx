@@ -11,6 +11,7 @@ import { canRetry } from './canRetry';
 import { CenteredMessage } from './CenteredMessage';
 import { EpisodeRow } from './EpisodeRow';
 import { ErrorState } from './ErrorState';
+import { FollowButton } from './FollowButton';
 import { SeasonHeader } from './SeasonHeader';
 import { ShowInfo } from './ShowInfo';
 
@@ -82,7 +83,11 @@ export function ShowEpisodeList({ show }: Props) {
       )}
       // Sticky headers are on by default on iOS only; off keeps both the same.
       stickySectionHeadersEnabled={false}
-      ListHeaderComponent={<ShowInfo show={show} />}
+      ListHeaderComponent={
+        <ShowInfo show={show}>
+          <FollowButton showId={show.id} />
+        </ShowInfo>
+      }
       ListEmptyComponent={
         <EpisodesStatus
           isPending={isPending}

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import type { Show } from '@/domain/show';
@@ -9,9 +10,11 @@ import { TvmazeCredit } from './TvmazeCredit';
 
 type Props = {
   show: Show;
+  /** Shown between the facts and the summary, e.g. the follow button. */
+  children?: ReactNode;
 };
 
-export function ShowInfo({ show }: Props) {
+export function ShowInfo({ show, children }: Props) {
   const facts = [
     showStatusLabel(show.status),
     show.premiered ? `Premiere ${formatDate(show.premiered)}` : null,
@@ -39,6 +42,7 @@ export function ShowInfo({ show }: Props) {
           ))}
         </View>
       </View>
+      {children}
       {show.summary ? <Text style={styles.summary}>{show.summary}</Text> : null}
       <TvmazeCredit url={show.tvmazeUrl} />
     </View>
