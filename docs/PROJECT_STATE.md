@@ -1,6 +1,6 @@
 # Prosjektstatus
 
-Sist oppdatert: 2026-10-19 (F5 steg 0 og 1 gjort: beslutningene og rate-begrenseren i TVmaze-modulen; ikke committet)
+Sist oppdatert: 2026-10-19 (F5 steg 0 og 1 gjort og committet: beslutningene og rate-begrenseren i TVmaze-modulen)
 
 Handoff for nye Claude-sesjoner. Skrives om ved hver statusendring: utdatert status erstattes, ikke bygges på. Ikke en changelog. Hold under ca. 80 linjer.
 
@@ -20,7 +20,7 @@ F0a, F0b, F1, F2, F3 og **F4 (fulgte serier)** er ferdige. Brukeren har prøvd i
 
 ## Pågående / uferdig arbeid
 
-F4 er ferdig og committet. F5 steg 0 (dokumentasjon: `PRODUCT.md`, `DECISIONS.md` med D-021, `ROADMAP.md`) og steg 1 (rate-begrenser: `src/tvmaze/rateLimiter.ts`, koblet inn i `client.ts`, tester, og rettet tekst i `ARCHITECTURE.md`, `FollowedShowsList.tsx` og denne filen) er gjort 2026-10-19 og **ikke committet**. To commits er naturlig: dokumentasjonen fra steg 0, så koden fra steg 1. Resten av F5 står under «Neste planlagte oppgave».
+F4 er ferdig og committet. F5 steg 0 (dokumentasjon: `PRODUCT.md`, `DECISIONS.md` med D-021, `ROADMAP.md`) og steg 1 (rate-begrenser: `src/tvmaze/rateLimiter.ts`, koblet inn i `client.ts`, tester, og rettet tekst i `ARCHITECTURE.md`, `FollowedShowsList.tsx` og denne filen) er gjort 2026-10-19 og committet (`5da24aa` for beslutningene, `d938874` for begrenseren). Resten av F5 står under «Neste planlagte oppgave».
 
 **F4 for referanse (valgene står i D-020, strukturen i `ARCHITECTURE.md` under «Supabase-modulen» og «Fulgte serier»):** tabell og RLS (`5857f25`), typet klient og datalaget `src/supabase/followedShows.ts` med `SupabaseDataError` (`18137dc`), `SessionProvider` i rotlayouten (`c4f575c`), Query-laget med `followedShowsOptions` og `useSetFollowed` (`6b3f396`), `FollowButton` i seriedetaljer (`dbe5ae6`) og lista i Mine serier (`ad73891`). Alle ble kodegjennomgått, og rettelsene ligger i commitene.
 
