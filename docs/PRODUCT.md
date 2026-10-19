@@ -2,7 +2,7 @@
 
 Source of truth for hva EpisodeHub er og skal være. Hvordan det bygges: `ARCHITECTURE.md`. Når: `ROADMAP.md`. Hvorfor: `DECISIONS.md`.
 
-Sist oppdatert: 2026-10-17
+Sist oppdatert: 2026-10-19 (regler for episodeoversikten avgjort)
 
 ## Problem
 
@@ -25,7 +25,7 @@ Kjerneløkken: **finn serie → følg → se hva som er nytt eller kommer → ma
 
 | Begrep | Betydning |
 |---|---|
-| **Ny episode** | Episode som er publisert ifølge TVmaze (`airstamp` har passert). Dette er originalpublisering, ikke nødvendigvis når episoden dukker opp hos en norsk tjeneste. |
+| **Ny episode** | Episode som er publisert ifølge TVmaze: `airstamp` har passert, eller, for en episode uten klokkeslett, `airdate` er i dag eller tidligere (se «Episodeoversikten»). Dette er originalpublisering, ikke nødvendigvis når episoden dukker opp hos en norsk tjeneste. |
 | **Neste å se** | Første episode i en serie som brukeren ikke har markert som sett. |
 | **Neste sending** | Neste episode som skal publiseres. Finnes ikke alltid (serien er avsluttet, eller TVmaze har ingen dato). |
 | **Originalt på** | Nettverket eller strømmetjenesten TVmaze oppgir for serien (`network` / `webChannel`). Dette er originalplattformen, ikke nødvendigvis hvor serien ligger i Norge. |
@@ -38,7 +38,7 @@ Målet er den kompakte kjerneløkken over, for én innlogget bruker:
 - Seriedetaljer: info, status, sesonger og episoder, *Neste sending*, og «Originalt på» når informasjonen finnes.
 - Innlogging og utlogging.
 - Følge og slutte å følge serier, og en liste «Mine serier».
-- Episodeoversikt for fulgte serier: *I dag*, *Denne uken* og *Nylig publisert*.
+- Episodeoversikt for fulgte serier: *I dag*, *Neste 7 dager* og *Nylig publisert* (se «Episodeoversikten»).
 - Markere en episode som sett eller usett, og «marker alt til og med denne som sett» (uten den blir *Neste å se* alltid første episode når man begynner å følge midt i en serie).
 - *Neste å se* per fulgt serie.
 - Loading-, empty- og error-tilstander på alle skjermer som henter data.
@@ -59,11 +59,22 @@ Målet er den kompakte kjerneløkken over, for én innlogget bruker:
 ## Brukerflyter (MVP)
 
 1. **Finne og følge en serie:** søk → resultatliste → seriedetaljer → «Følg».
-2. **Se hva som er nytt og kommer:** oversikten viser episoder for fulgte serier gruppert i *I dag*, *Denne uken* og *Nylig publisert*.
+2. **Se hva som er nytt og kommer:** oversikten viser episoder for fulgte serier gruppert i *I dag*, *Neste 7 dager* og *Nylig publisert*.
 3. **Markere som sett:** fra episodelisten (eller oversikten) markeres en episode som sett eller usett. «Marker alt til og med denne» brukes for å hoppe inn midt i en serie.
 4. **Se neste å se:** per fulgt serie vises *Neste å se* og, når den finnes, *Neste sending*.
 5. **Slutte å følge** en serie.
 6. **Logge inn og ut.**
+
+## Episodeoversikten
+
+Avgjort med brukeren 2026-10-19. Hvordan det hentes og regnes ut: D-021 i `DECISIONS.md`.
+
+- ***I dag***: episoder som publiseres eller er publisert i dag (enhetens lokale dag).
+- ***Neste 7 dager***: i morgen og seks dager frem, uansett ukedag. Ikke kalenderuken, så delen ikke blir tom på søndager. Erstatter arbeidsnavnet «Denne uken».
+- ***Nylig publisert***: de 7 dagene før i dag.
+- **Hvilken dag en episode hører til:** har den klokkeslett, er det enhetens lokale dag for publiseringstidspunktet, så en amerikansk kveldssending kan havne på neste dag i Norge. Uten klokkeslett (typisk strømmeslipp) hører den til datoen TVmaze oppgir, og den regnes som publisert fra starten av den dagen. Uten dato vises den ikke i oversikten og er aldri *Neste sending*.
+- **Flere episoder av samme serie samme dag** (f.eks. en hel sesong) vises som én rad.
+- **Spesialepisoder** er ikke med (D-015). Kan vurderes senere.
 
 ## Kjente begrensninger i dataene
 
@@ -73,11 +84,8 @@ Målet er den kompakte kjerneløkken over, for én innlogget bruker:
 
 ## Åpne produktspørsmål og antakelser
 
-Ikke avgjort. Avgjøres før fasen som trenger svaret (F5 og F6), og flyttes da til denne filen som fast beslutning eller til `DECISIONS.md`.
+Ikke avgjort. Avgjøres før fasen som trenger svaret (F6), og flyttes da til denne filen som fast beslutning eller til `DECISIONS.md`.
 
-- Er «Denne uken» kalenderuken (mandag–søndag) eller de neste 7 dagene?
-- Hvor langt tilbake går «Nylig publisert»?
-- Skal spesialepisoder (episoder utenfor ordinære sesonger) være med?
 - Skal *Neste å se* bare peke på publiserte episoder? Forslag: ja. Er man à jour, vises *Neste sending* i stedet.
 - Antakelse: tekstene i appen er på norsk.
 - Antakelse: søk og seriedetaljer krever ikke innlogging; «Følg» og alt som lagres gjør det.

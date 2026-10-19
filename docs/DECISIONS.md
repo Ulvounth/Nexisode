@@ -2,7 +2,7 @@
 
 Viktige arkitektur- og produktbeslutninger som fremtidige sesjoner må kjenne til. Trivielle kodevalg logges ikke.
 
-Sist oppdatert: 2026-10-17 (D-020 lagt til: valg for fulgte serier i F4)
+Sist oppdatert: 2026-10-19 (D-021 lagt til: episodeoversikten i F5)
 
 ## Format
 
@@ -17,12 +17,10 @@ Anbefalingene er forslag, ikke avgjort.
 
 | Avgjøres før | Spørsmål | Anbefaling |
 |---|---|---|
-| F5 | Hente episoder for mange fulgte serier | Avveining mellom fulle episodelister per serie (store for lange serier), små kall med `nextepisode` / `previousepisode`, og schedule-endepunktene. Start med episodelister per serie, cache og begrenset samtidighet, og mål faktisk datamengde. |
-| F5 | Dato og tid | Innebygd `Intl` med små, testede hjelpefunksjoner. Datobibliotek bare hvis vi trenger det. |
 | Varsler | Lokale planlagte varsler eller server-push | Avgjøres når vi kommer dit. Lokale varsler krever ingen backend. Push krever TVmaze-synk, cron, push-tokens og development build. |
 | Publisering | Appnavn og bundle-ID, personvern, kontosletting, SMTP, registrering i appen, e-postbekreftelse og passordreset (eller bytte til engangskode, se D-019), sosial innlogging, TVmaze-lisensens (CC BY-SA) konsekvenser | Avgjøres når vi kommer dit. Se «Før offentlig publisering» i `ROADMAP.md`. |
 
-Åpne produktspørsmål (kalenderuke eller 7 dager osv.) står i `PRODUCT.md`.
+Åpne produktspørsmål står i `PRODUCT.md`.
 
 ## D-001: Expo, React Native og TypeScript (strict)
 
@@ -267,3 +265,23 @@ Anbefalingene er forslag, ikke avgjort.
   - Å legge til `update` senere krever en ny migrasjon med både `grant` og policy.
   - Genererte typer kan gå ut av synk hvis noen glemmer å generere dem på nytt etter en migrasjon. Typesjekken fanger det først når koden bruker en kolonne som mangler.
   - Alternativ vurdert: lagre navn og bilde-URL i raden (rask liste uten TVmaze-kall, men foreldede data og at klienten skriver TVmaze-avledet tekst til databasen).
+
+## D-021: Episodeoversikten henter hele episodelister, TVmaze-modulen begrenser kallene, og datoer regnes med `Date` i enhetens tidssone
+
+- **Status:** Besluttet 2026-10-19
+- **Kontekst:** F5 er første fase som trenger episoder for alle fulgte serier. Tre ting sto åpne: hvordan episodene hentes (D-017 og D-020 utsatte det hit), hvordan kallene mot TVmaze holdes under grensen (D-020 utsatte den ekte begrenseren hit), og hvordan datoer og klokkeslett regnes (tidligere anbefaling: `Intl` med små hjelpefunksjoner). TVmazes dokumentasjon (sjekket 2026-10-19) lover «at least 20 calls every 10 seconds per IP» og 429 ved overskridelse, og nevner ingen `Retry-After`. Produktreglene for oversikten er avgjort med brukeren og står i `PRODUCT.md` («Episodeoversikten»).
+- **Beslutning:**
+  - **Henting:** `getShowEpisodes` per fulgt serie, med den eksisterende Query-nøkkelen `['shows', id, 'episodes']`. Oversikten og seriedetaljer deler dermed cache. Ingen endring i TVmaze-modulens offentlige API.
+  - **Rate-begrenser:** i TVmaze-modulen, som eier alt som gjelder TVmazes grenser (D-014). Høyst 15 kall per 10 sekunder, glidende vindu, først inn først ut. Alle forsøk går gjennom den, også retries. Plassen hentes før 8 sekunders-timeouten starter, så tid i køen ikke gir timeout. Et kall som avbrytes mens det står i køen, forlater den.
+  - **Dato og tid:** `Date` med lokale gettere (enhetens tidssone), og faste norske ukedagsnavn. Ingen `Intl` og intet datobibliotek. Dager er strenger på formen `YYYY-MM-DD`, og ± dager regnes med `Date.UTC`, så sommertid ikke flytter dager. Dagregelen står i `PRODUCT.md`.
+  - **Strømmeslipp:** flere episoder av samme serie samme dag vises som én rad.
+  - **Ikke gjort:** prioritet for interaktive kall (søk, seriedetaljer) foran oversiktens kall. Køen er første inn først ut.
+- **Begrunnelse:** Hele episodelister er den eneste kilden som gir strømmeslipp og daglige serier. `nextepisode` gir bare én episode, og dokumentasjonen bekrefter ikke at `previousepisode` kan embeddes. Schedule-endepunktene er per dag og land (`/schedule/web` per dag), og `/schedule/full` er «several MB» for alle serier, ikke bare våre. Begrenseren hører hjemme i modulen, ikke i Query eller skjermene, for å være samme sted som retry (D-014): da kan den testes uten React, og det finnes ett sted som vet hva TVmaze tåler. 15 og ikke 20 gir margin til andre enheter på samme IP, siden grensen er per IP og vi ikke ser dem. Enhetens lokale dag er det brukeren mener med «i dag», og vi trenger ikke andre tidssoner, så `Date` er nok. Bruker vi ikke `Intl`, slipper vi å avhenge av at norsk språkdata finnes på alle enheter (ikke undersøkt).
+- **Konsekvenser:**
+  - Første lasting er ett kall per fulgt serie. Lange serier er store (opptil 4,6 MB utpakket, D-017), og alle fulgte serier ligger i cachen samtidig mens oversikten er i bruk (`gcTime` 5 minutter). Er dette et problem på en ekte enhet, blir det en ny beslutning.
+  - Køen er første inn først ut, så et søk rett etter oppstart kan vente bak oversiktens kall: med 30 serier opptil ca. 10 sekunder de første sekundene. Prioritet bygges bare hvis det merkes i praksis.
+  - Begrenseren er per appinstans. Flere enheter på samme IP kan fortsatt til sammen gå over TVmazes grense, og 429 håndteres da som før (D-014).
+  - Skifter brukeren tidssone (reiser), flytter episoder seg mellom dagene i oversikten. Det er ønsket.
+  - Datologikken testes mot flere tidssoner. Hvordan tidssonen settes i Jest, avgjøres når testene skrives (`process.env.TZ` i testfilen er ikke bekreftet å virke på Windows).
+  - Spesialepisoder er fortsatt utelatt (D-015).
+  - Alternativer vurdert: `nextepisode`/`previousepisode` per serie (små svar, men mister strømmeslipp og daglige serier), schedule-endepunktene (feil form for «mine serier»), begrensning i Query (`QueryClient` har ingen innebygd rate-begrenser, og retries i modulen ville gått utenom den), `Intl` for datoer (kortere kode, men avhengig av språkdata på enheten), og et datobibliotek (ny pakke uten påvist behov).
