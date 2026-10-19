@@ -6,6 +6,12 @@ import {
 } from './fixtures';
 import { getShow, getShowEpisodes, searchShows, TvmazeError } from './index';
 
+// The limiter has its own tests, and here it would only delay these once the
+// file makes more than 15 calls.
+jest.mock('./rateLimiter', () => ({
+  createRateLimiter: () => ({ acquire: () => Promise.resolve() }),
+}));
+
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status });
 }

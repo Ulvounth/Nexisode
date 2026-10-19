@@ -1,6 +1,23 @@
 import { getJson } from './client';
 import { TvmazeError } from './errors';
 
+// The limiter has its own tests. Here it is replaced so each test decides when
+// a slot is granted.
+const mockAcquire = jest.fn<Promise<void>, [AbortSignal | undefined]>();
+jest.mock('./rateLimiter', () => ({
+  createRateLimiter: () => ({
+    acquire: (signal?: AbortSignal) => mockAcquire(signal),
+  }),
+}));
+
+function deferred(): { promise: Promise<void>; resolve: () => void } {
+  let resolve: () => void = () => {};
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
 function jsonResponse(
   body: unknown,
   status = 200,
@@ -34,6 +51,7 @@ describe('getJson', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     fetchMock = jest.spyOn(globalThis, 'fetch');
+    mockAcquire.mockReset().mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -210,6 +228,75 @@ describe('getJson', () => {
       const outcome = await settleAfter(getJson('/shows/1'), 27_000);
       expect(outcome).toMatchObject({ error: { kind: 'timeout' } });
       expect(fetchMock).toHaveBeenCalledTimes(3);
+    });
+  });
+
+  describe('rate limiting', () => {
+    it('takes a slot before every attempt, retries included', async () => {
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse(null, 503))
+        .mockResolvedValueOnce(jsonResponse({ ok: true }));
+      const controller = new AbortController();
+
+      const promise = getJson('/shows/1', { signal: controller.signal });
+      await jest.advanceTimersByTimeAsync(1000);
+
+      await expect(promise).resolves.toEqual({ ok: true });
+      expect(mockAcquire).toHaveBeenCalledTimes(2);
+      expect(mockAcquire).toHaveBeenNthCalledWith(1, controller.signal);
+      expect(mockAcquire).toHaveBeenNthCalledWith(2, controller.signal);
+    });
+
+    it('does not send the request, or start the timeout, until the slot is granted', async () => {
+      const slot = deferred();
+      mockAcquire.mockReturnValueOnce(slot.promise);
+      fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true }));
+
+      const promise = getJson('/shows/1');
+      // Far longer than the 8 s timeout.
+      await jest.advanceTimersByTimeAsync(60_000);
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      slot.resolve();
+      await expect(promise).resolves.toEqual({ ok: true });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('throws aborted when cancelled while waiting for a slot', async () => {
+      mockAcquire.mockImplementationOnce(
+        (signal) =>
+          new Promise<void>((_resolve, reject) => {
+            signal?.addEventListener('abort', () =>
+              reject(new TvmazeError('aborted', 'The request was cancelled')),
+            );
+          }),
+      );
+      const controller = new AbortController();
+
+      const promise = getJson('/shows/1', { signal: controller.signal });
+      await jest.advanceTimersByTimeAsync(100);
+      controller.abort();
+
+      await expect(promise).rejects.toMatchObject({ kind: 'aborted' });
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('does not send the request when cancelled just after the slot was granted', async () => {
+      const controller = new AbortController();
+      // attemptRequest only hears an abort that comes after it has started, so
+      // getJson has to look again once the slot is in hand.
+      mockAcquire.mockImplementationOnce(() => {
+        controller.abort();
+        return Promise.resolve();
+      });
+
+      const outcome = await settleAfter(
+        getJson('/shows/1', { signal: controller.signal }),
+        0,
+      );
+
+      expect(outcome).toMatchObject({ error: { kind: 'aborted' } });
+      expect(fetchMock).not.toHaveBeenCalled();
     });
   });
 

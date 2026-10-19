@@ -1,26 +1,26 @@
 # Prosjektstatus
 
-Sist oppdatert: 2026-10-19 (F4 ferdig og committet: følge serier, «Følg»-knapp og lista i Mine serier)
+Sist oppdatert: 2026-10-19 (F5 steg 0 og 1 gjort: beslutningene og rate-begrenseren i TVmaze-modulen; ikke committet)
 
 Handoff for nye Claude-sesjoner. Skrives om ved hver statusendring: utdatert status erstattes, ikke bygges på. Ikke en changelog. Hold under ca. 80 linjer.
 
 ## Kort status
 
-F0a, F0b, F1, F2, F3 og **F4 (fulgte serier)** er ferdige. Brukeren har prøvd innloggingsflyten i Expo Go på Android 2026-10-17 og «Følg»-knappen og lista 2026-10-19 (rapport uten detaljer). Valgene for F3 står i D-019 (e-post og passord uten registrering i appen, økten i SecureStore delt i biter, ett hostet EU-prosjekt), og for F4 i D-020 (bare TVmaze-ID i databasen, datalag i `src/supabase/`, økt i kontekst, Query-nøkler med bruker-id). Neste fase er **F5** (episodeoversikt); den er ikke startet.
+F0a, F0b, F1, F2, F3 og **F4 (fulgte serier)** er ferdige. Brukeren har prøvd innloggingsflyten i Expo Go på Android 2026-10-17 og «Følg»-knappen og lista 2026-10-19 (rapport uten detaljer). Valgene for F3 står i D-019 (e-post og passord uten registrering i appen, økten i SecureStore delt i biter, ett hostet EU-prosjekt), og for F4 i D-020 (bare TVmaze-ID i databasen, datalag i `src/supabase/`, økt i kontekst, Query-nøkler med bruker-id). Neste fase er **F5** (episodeoversikt): planen og beslutningene er på plass (D-021, «Episodeoversikten» i `PRODUCT.md`), og rate-begrenseren i TVmaze-modulen er bygget (steg 1). Datologikken og skjermene gjenstår.
 
 ## Hva fungerer nå
 
 - Tre faner (Oversikt, Søk, Mine serier) og ruten `show/[id]`. **Søk** (D-016) og **seriedetaljer** (D-017) fungerer mot TVmaze, med loading-, empty- og error-tilstander. Seriedetaljer har en **«Følg»-knapp**. **Mine serier** viser innloggingsskjema (e-post og passord) når utlogget, og når innlogget e-post med «Logg ut» og lista over fulgte serier (sist fulgte først; trykk åpner seriedetaljer). Oversikt er en plassholder.
-- **TVmaze-modulen** i `src/tvmaze/` med domenetyper i `src/domain/` (D-015), **Query-oppsett** i `src/query/` (D-016), delte komponenter i `src/components/` og **økt-konteksten** i `src/auth/` (`SessionProvider` i rotlayouten, `useSession`). Struktur, dataflyt og feilmodell står i `docs/ARCHITECTURE.md`.
+- **TVmaze-modulen** i `src/tvmaze/` med domenetyper i `src/domain/` (D-015) og en rate-begrenser på 15 kall per 10 s (D-021), **Query-oppsett** i `src/query/` (D-016), delte komponenter i `src/components/` og **økt-konteksten** i `src/auth/` (`SessionProvider` i rotlayouten, `useSession`). Struktur, dataflyt og feilmodell står i `docs/ARCHITECTURE.md`.
 - **Supabase-modulen** i `src/supabase/` (D-019): `config.ts` (bare en publishable key godtas), `secureStorage.ts` (økten i SecureStore delt i biter, én operasjon om gangen), `client.ts` (`getSupabase()`, lat) og `auth.ts` (`onUserChange`, `signIn`, `signOut`; feil som `SupabaseAuthError` med `kind`) og `followedShows.ts` (`listFollowedShowIds`, `followShow`, `unfollowShow`; feil som `SupabaseDataError` med `kind`; brukes av «Følg»-knappen via `src/query/`). Skjermene ser bare en `User` (id og e-post), aldri tokens. Utlogging gjelder bare denne enheten. `supabase/config.toml` kommer fra `supabase init`; kjør aldri `supabase config push` uten `config diff` først. CLI-en er logget inn og koblet til prosjektet `episodehub` (ref `eldcqbyqkepfiwarkzvv`, eu-west-1) siden 2026-10-17. Kontoen har to andre prosjekter som ikke er våre (`roboconnect`, `stockagent`): bruk bare `--linked`, aldri `--project-ref` for dem.
 - Felles farger og avstander i `src/theme.ts`. Imports bruker aliaset `@/*` (D-013). Jest kjører med `jest-expo` (D-012). Bilder: React Natives `Image` (D-018).
-- Verifisert 2026-10-19: `npm run typecheck`, `npm run lint` og `npm test` (243 tester, 22 suiter) er grønne. `npx expo export --platform android` bygger (2026-10-19, 1393 moduler, med lista i Mine serier); Hermes-bundelen er 4,1 MB. `npx expo-doctor` gir 19 av 20: `expo` (58.0.12, forventet ~58.0.14) og `expo-router` (58.0.21, forventet ~58.0.23) er patch-versjoner bak; ikke oppgradert. Mot det ekte prosjektet ga et forsøk med feil passord `invalid_credentials`/400, og `GET /auth/v1/settings` viser `disable_signup: true`.
+- Verifisert 2026-10-19: `npm run typecheck`, `npm run lint` og `npm test` (257 tester, 23 suiter, etter rate-begrenseren) er grønne. `npx expo export --platform android` bygger (kjørt før rate-begrenseren, 1393 moduler, med lista i Mine serier); Hermes-bundelen er 4,1 MB. `npx expo-doctor` gir 19 av 20: `expo` (58.0.12, forventet ~58.0.14) og `expo-router` (58.0.21, forventet ~58.0.23) er patch-versjoner bak; ikke oppgradert. Mot det ekte prosjektet ga et forsøk med feil passord `invalid_credentials`/400, og `GET /auth/v1/settings` viser `disable_signup: true`.
 - Manuell test i Expo Go på Android (brukerens rapporter): F1 og F2 bestått. F3 2026-10-17, punkt 1–6: skjemaet, feil passord, innlogging, **økten består etter at appen er lukket og åpnet igjen** (første ekte prøve av SecureStore), utlogging, og innlogging uten nett. Testen ble gjort **før** rettelsene etter code review (se under). Skjermene og hooken har ingen automatiske tester; bare ren logikk testes.
 - Tabellen `followed_shows` finnes i det hostede prosjektet (migrasjon `20261017154214`, D-020; `migration list --linked` viser den på både lokal og remote 2026-10-19). Datalaget er testet med mocket klient og har sendt ekte kall fra «Følg»-knappen i brukerens test 2026-10-19. Claude leste aldri radene (en spørring mot produksjonsdata ble avslått av verktøyet i økten); se «Pågående / uferdig arbeid» for det brukeren så i dashboardet. `.env` finnes lokalt, er fylt inn og er ignorert av git.
 
 ## Pågående / uferdig arbeid
 
-Ingenting er pågående: F4 er ferdig og committet.
+F4 er ferdig og committet. F5 steg 0 (dokumentasjon: `PRODUCT.md`, `DECISIONS.md` med D-021, `ROADMAP.md`) og steg 1 (rate-begrenser: `src/tvmaze/rateLimiter.ts`, koblet inn i `client.ts`, tester, og rettet tekst i `ARCHITECTURE.md`, `FollowedShowsList.tsx` og denne filen) er gjort 2026-10-19 og **ikke committet**. To commits er naturlig: dokumentasjonen fra steg 0, så koden fra steg 1. Resten av F5 står under «Neste planlagte oppgave».
 
 **F4 for referanse (valgene står i D-020, strukturen i `ARCHITECTURE.md` under «Supabase-modulen» og «Fulgte serier»):** tabell og RLS (`5857f25`), typet klient og datalaget `src/supabase/followedShows.ts` med `SupabaseDataError` (`18137dc`), `SessionProvider` i rotlayouten (`c4f575c`), Query-laget med `followedShowsOptions` og `useSetFollowed` (`6b3f396`), `FollowButton` i seriedetaljer (`dbe5ae6`) og lista i Mine serier (`ad73891`). Alle ble kodegjennomgått, og rettelsene ligger i commitene.
 
@@ -34,18 +34,28 @@ Rettelsene etter code review i F3 kom etter brukerens manuelle test og er ikke p
 
 - iOS: ingenting er prøvd der.
 - At skjemaet oppfører seg riktig etter code review-rettelsene i F3 (to minutter i Expo Go: trykk «go» med tomme felt, og feil passord).
-- Lista i Mine serier med mange serier: rader som står tomme ved rask rulling, og 429 fra TVmaze (se «Kjente bugs»). «Følg»-knappen og lista er prøvd av brukeren med få serier, uten detaljer.
+- Lista i Mine serier med mange serier etter rate-begrenseren: at rader venter på tur med «Henter serie …» i stedet for å gi 429, og at de står tomme et øyeblikk ved rask rulling. Begrenseren er bare testet med falsk klokke og mocket `fetch`, ikke mot TVmaze eller på enhet. «Følg»-knappen og lista er prøvd av brukeren med få serier, uten detaljer.
 - Fra F2: at feiltilstanden i episodedelen (`minHeight: 160`) ser riktig ut med stor systemskrift, og at søket ser riktig ut etter rettelsen av tilstandsrekkefølgen.
-- Åpent produktspørsmål: spesialepisoder er ikke hentet (D-015). *Neste sending* er flyttet til F5 (D-017).
+- Spesialepisoder er ikke hentet (D-015) og er avgjort utenfor F5. *Neste sending* er flyttet til F5 (D-017).
 
 ## Neste planlagte oppgave
 
-F5 (`docs/ROADMAP.md`): episodeoversikt (*I dag*, *Denne uken*, *Nylig publisert*, og *Neste sending* i seriedetaljer). Den henter episoder for alle fulgte serier, så her avgjøres den ekte rate-begrenseren for TVmaze (ca. 15 kall per 10 s; D-020) og to åpne produktspørsmål fra `docs/PRODUCT.md` (kalenderuke eller 7 dager, hvor langt «Nylig» går). Planlegg først og vis brukeren rekkefølgen og små steg før kode skrives. Hver ny migrasjon trenger `grant ... to authenticated` (D-019). Sjekk alltid `package.json` etter `npx expo install`: pakken skal ligge i riktig seksjon og ha riktig hovedversjon (se D-012).
+F5 (`docs/ROADMAP.md`): episodeoversikt (*I dag*, *Neste 7 dager*, *Nylig publisert*, og *Neste sending* i seriedetaljer). Reglene står i «Episodeoversikten» i `docs/PRODUCT.md`, valgene i D-021 (hele episodelister per fulgt serie, rate-begrenser på 15 kall per 10 s i TVmaze-modulen, `Date` i enhetens tidssone uten `Intl`). Planen er godkjent av brukeren 2026-10-19. Ett steg om gangen, med checks og code review etter hvert; commit bare når brukeren ber om det. Ingen nye pakker er planlagt.
+
+1. **Steg 0** (gjort): beslutningene i dokumentasjonen.
+2. **Steg 1** (gjort): `src/tvmaze/rateLimiter.ts` (`createRateLimiter`, `acquire(signal?)`), koblet inn i `getJson` før hvert forsøk (også retries), så 8 s-timeouten starter etter at plassen er hentet. Se «TVmaze-modulen» i `ARCHITECTURE.md`.
+3. **Steg 2:** ren datologikk i `src/domain/`: `day.ts` (`localDay`, `addDays` via `Date.UTC`), `airing.ts` (`airingOf`, `isPublished`, `findNextAiring`), `overview.ts` (`buildOverview` gir `{ today, upcoming, recent }` med én rad per serie og dag). Test mot flere tidssoner, sommertidsskiftet 2026-10-25 i Oslo, manglende klokkeslett (12:00 UTC-plassholder), strømmeslipp og grensene ±7/8 dager. **Bekreft først** at `process.env.TZ` virker i en Jest-testfil på Windows; ellers `globalSetup`.
+4. **Steg 3:** *Neste sending* i seriedetaljer: `formatAiring.ts`, `NextAiring.tsx`, brukt i `ShowEpisodeList.tsx` under `FollowButton`.
+5. **Steg 4:** `showEpisodesOptions` i `useShowEpisodes.ts` og `useFollowedEpisodes.ts` (`useQueries` med en ren `combine`).
+6. **Steg 5:** Oversikt-skjermen: tynn `index.tsx` (lasting, feil, utlogget, innlogget), `EpisodeOverview.tsx` (`SectionList` med loading-, empty- og error-tilstander, fremdrift og delvise feil), `OverviewRow.tsx`, og dra-for-å-oppdatere. Kan deles i 5a og 5b.
+7. **Steg 6:** manuell test i Expo Go, `npx expo export --platform android`, og oppdatering av `ARCHITECTURE.md`, denne filen og `ROADMAP.md`.
+
+Kjent avveining (D-021): køen i begrenseren er første inn først ut, så et søk rett etter oppstart kan vente bak oversiktens kall. Hver ny migrasjon trenger `grant ... to authenticated` (D-019), men F5 har ingen. Sjekk alltid `package.json` etter `npx expo install`: pakken skal ligge i riktig seksjon og ha riktig hovedversjon (se D-012).
 
 ## Kjente bugs og blockers
 
 - **Fulgt serie som forsvinner fra TVmaze** kan ikke tas ut av lista: raden viser «Fant ikke det du lette etter.» uten «Prøv igjen», og seriedetaljer gir samme feil uten «Følg»-knapp. Usannsynlig (TVmaze-ID-er forsvinner sjelden), og ikke løst. Vurderes når «slutt å følge» fra lista bygges, eller i F7.
-- **TVmaze-kallene i lista er begrenset, ikke garantert.** Lista bruker små `FlatList`-vinduer (`initialNumToRender={8}`, `windowSize={2}`). Rask rulling opp og ned i en lang liste (100+ serier) kan gi 429 (en rad som forlater vinduet avbryter kallet, TVmaze har allerede telt det, og en lastet serie blir i cachen i fem minutter); raden viser da «Prøv igjen», og rader kan stå tomme et øyeblikk ved rask rulling. Den ekte begrenseren avgjøres i F5.
+- **TVmaze-kallene i lista går i kø.** Rate-begrenseren (D-021) slipper høyst 15 kall per 10 s gjennom, så en lang liste (100+ serier) fylles over tid, og rader venter på tur med «Henter serie …». Lista bruker fortsatt små `FlatList`-vinduer (`initialNumToRender={8}`, `windowSize={2}`), og en rad som forlater vinduet tas ut av køen. Rader kan stå tomme et øyeblikk ved rask rulling. 429 er fortsatt mulig hvis andre enheter på samme IP bruker TVmaze samtidig (begrenseren gjelder bare denne appen); raden viser da «Prøv igjen».
 - **Lista i Mine serier oppdateres ikke når brukeren bytter tilbake til fanen**, bare når en komponent monteres (for eksempel et besøk i seriedetaljer) eller når appen endrer lista selv. En endring fra en annen enhet vises først da. Bevisst ikke løst (fokus er ikke koblet til Query, D-016).
 - **«Logg inn for å følge»** sender brukeren til Mine serier uten vei tilbake til serien (`router.navigate`), og serien må åpnes på nytt etter innlogging. Valget fra D-020; `router.push` ville gitt to rader faner på stakken.
 - **Mine serier uten nett ved oppstart:** er tokenet utløpt (etter ca. en time uten bruk), står skjermen i «Henter innlogging …» i opptil ca. 25 s og viser så innloggingsskjemaet, selv om økten ligger lagret. Den går over til innlogget når nettet er tilbake. Ingen tidsgrense er bygget. Se «Innlogging og utlogging» i `ARCHITECTURE.md`. Vurderes i F7.
@@ -62,7 +72,7 @@ F5 (`docs/ROADMAP.md`): episodeoversikt (*I dag*, *Denne uken*, *Nylig publisert
 
 - Tekstene i appen er på norsk (ikke bekreftet). Fanenavnene kommer fra forslaget i `docs/ROADMAP.md`.
 - Appnavnet «EpisodeHub» og deep link-scheme `episodehub` er plassholdere. Bundle-ID og Android-pakkenavn avgjøres før publisering.
-- Åpne produktspørsmål (kalenderuke eller 7 dager, hvor langt «Nylig» går, spesialepisoder) er ikke avgjort. Se `docs/PRODUCT.md`.
+- Åpent produktspørsmål: bare om *Neste å se* skal peke på publiserte episoder (F6). Se `docs/PRODUCT.md`.
 - Android er primær testplattform. iOS testes i Expo Go på fysisk enhet hvis tilgjengelig.
 
 ## Utviklingsmiljø (kartlagt 2026-10-16)

@@ -2,7 +2,7 @@
 
 Beskriver arkitekturen som faktisk eksisterer. Spekulativ arkitektur hører ikke hjemme her; besluttet retning står i `DECISIONS.md`, planlagt arbeid i `ROADMAP.md`.
 
-Sist oppdatert: 2026-10-19 (Query-lag, «Følg»-knapp og lista i Mine serier, F4 steg 4a–4c)
+Sist oppdatert: 2026-10-19 (rate-begrenser i TVmaze-modulen, F5 steg 1)
 
 ## Status
 
@@ -99,7 +99,7 @@ show/[id].tsx -> parseShowId -> ShowDetails -> useShow         -> getShow
   - **Å følge og slutte å følge** er én mutasjon, `useSetFollowed(userId)` (`mutate({ showId, followed })`). Logikken ligger i `setFollowedOptions(queryClient, userId)` uten React, så den testes med `MutationObserver`. Cachen endres først etter at databasen har bekreftet (ikke optimistisk), med den rene funksjonen `applyFollowChange` (`src/domain/followedShows.ts`). Før det kalles `cancelQueries`: en henting av lista som startet før endringen, ville ellers lagt den gamle lista tilbake når svaret kom (en test feiler uten kallet). Er lista ikke cachet, hentes den på nytt (`invalidateQueries`) i stedet for å lages av én endring; mutasjonen venter ikke på den hentingen (endringen er allerede bekreftet, og knappen skal ikke vente på en hel liste).
   - **`FollowButton`** (i `ShowInfo` som `children`, under plakaten og faktaene) velger ut fra `useSession`: `loading` gir deaktivert «Henter …»; `error` gir feiltekst; utlogget gir «Logg inn for å følge», som kaller `router.navigate('/my-shows')` (går tilbake til fanene som allerede ligger på stakken, i stedet for å legge en ny rad faner oppå seriedetaljer); innlogget gir `SignedInFollowButton`, som er delt ut slik at hookene bare kjører for en innlogget bruker. Der gir lista som lastes en deaktivert knapp, en feil uten data feiltekst med «Prøv igjen» (utenom `config`), og ellers «Følg» eller «Slutt å følge» (`followButtonTitle`), deaktivert mens kallet pågår. Feil fra mutasjonen vises under knappen. `data` sjekkes før `isError`, som ellers.
   - **Lista i Mine serier** (`FollowedShowsList`, tatt i bruk i `my-shows.tsx` for en innlogget bruker; skjermen sender `onSelect` som åpner `/show/[id]`). Tilstandene følger de andre skjermene: lasting (spinner), feil uten data (`ErrorState` med «Prøv igjen», utenom `config`), tom liste («Du følger ingen serier ennå …») og en `FlatList` med IDene, sist fulgte først. `data` sjekkes før `isError`. Lista har bare ID-er (D-020), så hver rad (`FollowedShowRow`) henter sin egen serie med `useShow`, som er samme spørring som seriedetaljer bruker: en serie som åpnes fra lista, er allerede lastet. En rad har egne tilstander (plassholder med «Henter serie …», feiltekst med «Prøv igjen», eller `ShowListItem`), i samme størrelse så lista ikke hopper. Sorteringen er den databasen gir; sortering på tittel krever at alle seriene er lastet.
-  - **Begrensning av TVmaze-kall.** TVmaze tillater 20 kall per 10 sekunder, og hver rad gjør ett kall. `FlatList` har `initialNumToRender={8}` og `windowSize={2}`: en rad finnes bare mens den er nær skjermen, så første lasting er rundt et dusin kall, og en rad som forlater vinduet avmonteres: kallet avbrytes hvis det pågår (Query avbryter via `signal`; TVmaze har allerede telt det), og en serie som kom, blir i cachen i fem minutter (Querys `gcTime`) og hentes så på nytt. Dette begrenser kallene, men er ingen garanti: rask rulling opp og ned i en lang liste kan gi 429, og raden viser da «Prøv igjen». `gcTime` er ikke økt, siden episodelistene i samme cache kan være flere megabyte. Prisen på det lille vinduet er at rader kan stå tomme et øyeblikk ved rask rulling. En ekte rate-begrenser avgjøres i F5, når alle fulgte serier skal hentes for episoder.
+  - **Begrensning av TVmaze-kall.** Hver rad gjør ett kall, og rate-begrenseren i TVmaze-modulen (se «TVmaze-modulen», D-021) slipper høyst 15 per 10 sekunder gjennom, så en rad kan vente noen sekunder på tur og viser «Henter serie …» imens. `FlatList` har fortsatt `initialNumToRender={8}` og `windowSize={2}`: en rad finnes bare mens den er nær skjermen, så køen holdes kort, og en rad som forlater vinduet avmonteres: kallet tas ut av køen, eller avbrytes hvis det allerede pågår (Query avbryter via `signal`; TVmaze har da telt det). En serie som kom, blir i cachen i fem minutter (Querys `gcTime`) og hentes så på nytt. `gcTime` er ikke økt, siden episodelistene i samme cache kan være flere megabyte. Prisen på det lille vinduet er at rader kan stå tomme et øyeblikk ved rask rulling. Begrenseren gjelder bare denne appinstansen, så 429 er fortsatt mulig hvis andre enheter på samme IP bruker TVmaze samtidig; raden viser da «Prøv igjen».
   - **Testing.** Bare ren logikk er testet: `applyFollowChange`, mutasjonen (følge, slutte å følge, feil, annen brukers liste, ingen cachet liste, løpet mot en eldre henting), nøkkelen, `canRetry`, `errorMessage` og `followButtonTitle`. `FollowButton`, `FollowedShowsList` og `FollowedShowRow` har ingen automatisk test (ingen renderer, se `PROJECT_STATE.md`).
 - **Bilder** (D-018). `ShowListItem` og `ShowInfo` bruker React Natives `Image` med fast størrelse. Uten bilde vises en grå boks.
 - **Ikke satt opp:** `focusManager` og `onlineManager` (se D-016). `gcTime` er Querys standard (5 minutter).
@@ -110,7 +110,8 @@ All TVmaze-kode ligger i `src/tvmaze/` (D-004, D-015). Resten av appen importere
 
 ```text
 src/tvmaze/index.ts        Offentlig API: searchShows, getShow, getShowEpisodes, TvmazeError
-src/tvmaze/client.ts       fetch med timeout, retry, 429 og avbrytelse
+src/tvmaze/client.ts       fetch med timeout, retry, 429, avbrytelse og rate-begrenser
+src/tvmaze/rateLimiter.ts  createRateLimiter: høyst 15 kall per 10 s (D-021)
 src/tvmaze/schemas.ts      Zod-skjema for rå svar, og parseList for lister
 src/tvmaze/mappers.ts      Rå data til domenetyper
 src/tvmaze/errors.ts       TvmazeError og TvmazeErrorKind
@@ -146,6 +147,14 @@ Sesonger har ikke eget kall; UI grupperer episodene på `season`. *Neste sending
 - Ventetid før forsøk 2 og 3: 1 s og 2 s. Ved 429: `Retry-After` (sekunder) hvis headeren finnes, ellers 2 s og 4 s. Er `Retry-After` over 10 s, gis det opp med en gang. En `Retry-After` som ikke er et heltall (f.eks. en HTTP-dato) behandles som om den manglet. TVmazes dokumentasjon nevner ikke headeren; fallbacken er den viktige banen.
 - Avbrytelse stopper både pågående kall og ventetid. Modulen bruker bare `AbortController` og `addEventListener`, siden `AbortSignal.timeout`, `AbortSignal.any` og `signal.reason` ikke er garantert i React Native.
 
+**Rate-begrenser (D-021).** `rateLimiter.ts` (`createRateLimiter({ maxCalls, windowMs })` gir `acquire(signal?)`) lar høyst 15 forsøk starte per 10 sekunder; konstantene står øverst i `client.ts`. TVmaze lover minst 20 per 10 s per IP (D-003), og de siste 5 er margin til andre enheter på samme IP.
+
+- Alle forsøk går gjennom den, også retries. `getJson` henter plassen rett før `attemptRequest`, så 8 s-timeouten bare måler TVmaze og aldri tid i køen.
+- En plass er ledig igjen 10 s etter at den ble gitt (glidende vindu, ikke faste intervaller). De som venter, slippes frem i den rekkefølgen de kom; en timer vekker køen når den eldste plassen utløper.
+- Et kall som avbrytes i køen, forlater den uten å bruke en plass og avvises med `aborted`. `getJson` sjekker `signal` én gang til etter at plassen er gitt: `attemptRequest` hører bare en avbrytelse som kommer etter at den har startet, og mellom «plassen er gitt» og «forsøket starter» går det en mikrotask.
+- Tilstanden ligger i minnet, per appinstans. Står en gitt plass i fremtiden (klokka er stilt tilbake), regnes den som utløpt, så vi ikke venter like lenge som klokka flyttet seg.
+- Ingen prioritet: et søk rett etter oppstart kan vente bak kall for andre skjermer. Bygges bare hvis det merkes (D-021).
+
 **Validering og normalisering.**
 
 - Zod-skjemaene beskriver bare feltene vi bruker. Påkrevd er det en post ikke kan fungere uten (`id` og `name` på serier, pluss `season` og `number` på episoder); resten kan mangle eller være `null`. Ukjente felter fjernes.
@@ -155,7 +164,7 @@ Sesonger har ikke eget kall; UI grupperer episodene på `season`. *Neste sending
 - `status` mappes til `ShowStatus`; en ukjent verdi gir `'unknown'`, ikke feil. `originalPlatform` er `network` hvis den finnes, ellers `webChannel`.
 - Bilde-URL-er oppgraderes fra `http://` til `https://` (Android blokkerer klartekst-HTTP som standard). Ingen av de ca. 630 observerte bildene var `http`.
 
-**Testing.** `jest-expo` erstatter `fetch` med React Natives polyfill, som ikke gir ekte nettverk i Jest. Testene mocker derfor `fetch` (`jest.spyOn(globalThis, 'fetch')`) med `Response`-objekter og bruker fake timers for retry og timeout. Mot det ekte API-et ble modulen verifisert 2026-10-16 (12 serier med episodelister, 2 søk og en 404) ved å kompilere den med `tsc` og kjøre den under Node; det er ikke en del av repoet.
+**Testing.** `jest-expo` erstatter `fetch` med React Natives polyfill, som ikke gir ekte nettverk i Jest. Testene mocker derfor `fetch` (`jest.spyOn(globalThis, 'fetch')`) med `Response`-objekter og bruker fake timers for retry og timeout. `rateLimiter.test.ts` tester begrenseren med falsk klokke; `client.test.ts` og `index.test.ts` erstatter den med en mock (en som slipper alt gjennom, og i `client.test.ts` en som testen styrer), så kallene i de filene ikke venter på en ekte kø. Mot det ekte API-et ble modulen verifisert 2026-10-16 (12 serier med episodelister, 2 søk og en 404) ved å kompilere den med `tsc` og kjøre den under Node; det er ikke en del av repoet.
 
 **Avhengigheter.** `zod` 4.6.7 (D-011). Android-bundelen (Hermes) vokste fra 2,6 til 3,3 MB da modulen ble importert fra en rute, i hovedsak på grunn av Zod (målt 2026-10-16). `@tanstack/react-query` 5.104.3 (D-010) tok den til 3,4 MB sammen med søkeskjermen (målt 2026-10-16).
 

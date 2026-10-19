@@ -48,15 +48,15 @@ export function FollowedShowsList({ userId, onSelect }: Props) {
       renderItem={({ item }) => (
         <FollowedShowRow showId={item} onPress={() => onSelect(item)} />
       )}
-      // Every row calls TVmaze, which allows 20 calls per 10 seconds (D-020). A
-      // row only exists while it is near the screen, so a small window keeps
-      // the first load at around a dozen calls. A row that leaves the window
-      // is unmounted: its call is aborted if it is still running (TVmaze has
-      // already counted it), and a show that did arrive stays in the cache for
-      // five minutes (Query's gcTime) and is then fetched again. This limits
-      // the calls but does not guarantee a limit: scrolling up and down a long
-      // list can still hit the rate limit, and a row that fails shows
-      // "Prøv igjen". A real limiter is a decision for F5.
+      // Every row calls TVmaze. The TVmaze module queues the calls to stay
+      // under the rate limit (D-021), so a row can wait a few seconds for its
+      // turn. A row only exists while it is near the screen, so a small window
+      // also keeps the queue short: a row that leaves the window is unmounted,
+      // and its call leaves the queue, or is aborted if it is already running
+      // (TVmaze has counted it then). A show that did arrive stays in the cache
+      // for five minutes (Query's gcTime) and is then fetched again. The price
+      // of the small window is that rows can stand empty for a moment when
+      // scrolling fast.
       initialNumToRender={8}
       windowSize={2}
     />

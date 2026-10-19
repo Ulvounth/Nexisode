@@ -1,4 +1,5 @@
 import { TvmazeError } from './errors';
+import { createRateLimiter } from './rateLimiter';
 
 const BASE_URL = 'https://api.tvmaze.com';
 
@@ -10,6 +11,15 @@ const BACKOFF_BASE_MS = 1000;
 const RATE_LIMIT_BACKOFF_BASE_MS = 2000;
 // If TVmaze asks us to wait longer than this, fail instead of leaving the user on a spinner.
 const MAX_RETRY_AFTER_MS = 10_000;
+
+// TVmaze promises at least 20 calls per 10 s per IP address (D-003). We stay at
+// 15 so other devices behind the same IP have room (D-021).
+const RATE_LIMIT_CALLS = 15;
+const RATE_LIMIT_WINDOW_MS = 10_000;
+const rateLimiter = createRateLimiter({
+  maxCalls: RATE_LIMIT_CALLS,
+  windowMs: RATE_LIMIT_WINDOW_MS,
+});
 
 export interface RequestOptions {
   /** Cancels the request, including pending retries. */
@@ -166,6 +176,16 @@ export async function getJson(
   const url = `${BASE_URL}${path}`;
 
   for (let attempt = 1; ; attempt++) {
+    if (signal?.aborted) {
+      throw abortedError();
+    }
+
+    // Every attempt takes a slot, retries included. The wait happens here,
+    // before attemptRequest starts the timeout, so time in the queue never
+    // counts as TVmaze being slow.
+    await rateLimiter.acquire(signal);
+    // The caller can cancel between the slot being granted and this line, and
+    // attemptRequest only listens for a cancellation that happens after it.
     if (signal?.aborted) {
       throw abortedError();
     }
