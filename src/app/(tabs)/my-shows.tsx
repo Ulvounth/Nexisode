@@ -1,13 +1,18 @@
+import { useRouter } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { type SessionState, useSession } from '@/auth/useSession';
 import { AccountBar } from '@/components/AccountBar';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { ErrorState } from '@/components/ErrorState';
+import { FollowedShowsList } from '@/components/FollowedShowsList';
 import { SignInForm } from '@/components/SignInForm';
 import { colors } from '@/theme';
 
-function renderSession(session: SessionState) {
+function renderSession(
+  session: SessionState,
+  onSelectShow: (showId: number) => void,
+) {
   switch (session.status) {
     case 'loading':
       return (
@@ -24,16 +29,26 @@ function renderSession(session: SessionState) {
       return (
         <>
           <AccountBar user={session.user} />
-          <CenteredMessage text="Her kommer listen over serier du følger." />
+          <FollowedShowsList userId={session.user.id} onSelect={onSelectShow} />
         </>
       );
   }
 }
 
 export default function MyShowsScreen() {
+  const router = useRouter();
   const session = useSession();
 
-  return <View style={styles.container}>{renderSession(session)}</View>;
+  return (
+    <View style={styles.container}>
+      {renderSession(session, (showId) =>
+        router.push({
+          pathname: '/show/[id]',
+          params: { id: String(showId) },
+        }),
+      )}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
