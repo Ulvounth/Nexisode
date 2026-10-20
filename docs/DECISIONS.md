@@ -2,7 +2,7 @@
 
 Viktige arkitektur- og produktbeslutninger som fremtidige sesjoner må kjenne til. Trivielle kodevalg logges ikke.
 
-Sist oppdatert: 2026-10-19 (D-021: tidssone i Jest avgjort)
+Sist oppdatert: 2026-10-20 (D-021: antall kall per serie rettet fra ett til to)
 
 ## Format
 
@@ -278,7 +278,7 @@ Anbefalingene er forslag, ikke avgjort.
   - **Ikke gjort:** prioritet for interaktive kall (søk, seriedetaljer) foran oversiktens kall. Køen er første inn først ut.
 - **Begrunnelse:** Hele episodelister er den eneste kilden som gir strømmeslipp og daglige serier. `nextepisode` gir bare én episode, og dokumentasjonen bekrefter ikke at `previousepisode` kan embeddes. Schedule-endepunktene er per dag og land (`/schedule/web` per dag), og `/schedule/full` er «several MB» for alle serier, ikke bare våre. Begrenseren hører hjemme i modulen, ikke i Query eller skjermene, for å være samme sted som retry (D-014): da kan den testes uten React, og det finnes ett sted som vet hva TVmaze tåler. 15 og ikke 20 gir margin til andre enheter på samme IP, siden grensen er per IP og vi ikke ser dem. Enhetens lokale dag er det brukeren mener med «i dag», og vi trenger ikke andre tidssoner, så `Date` er nok. Bruker vi ikke `Intl`, slipper vi å avhenge av at norsk språkdata finnes på alle enheter (ikke undersøkt).
 - **Konsekvenser:**
-  - Første lasting er ett kall per fulgt serie. Lange serier er store (opptil 4,6 MB utpakket, D-017), og alle fulgte serier ligger i cachen samtidig mens oversikten er i bruk (`gcTime` 5 minutter). Er dette et problem på en ekte enhet, blir det en ny beslutning.
+  - Første lasting er **to kall per fulgt serie**, ikke ett: `getShowEpisodes` for episodene og `getShow` for navn og plakat til raden, siden episodelisten ikke bærer serien (rettet 2026-10-20 da hooken ble bygget; opprinnelig sto «ett kall per fulgt serie»). Med begrenseren på 15 kall per 10 sekunder tar 30 serier uten noe i cachen ca. 30 sekunder å laste fullt (60 kall). En serie som allerede ligger i cachen (åpnet i seriedetaljer eller vist i Mine serier), hentes ikke på nytt, og spørringene ligger parvis (serie, så episoder) så de første radene blir ferdige tidlig. Merkes det på enhet, er `?embed=episodes` på serie-kallet et åpent alternativ (begge deler i ett kall), men det krever en ny funksjon i TVmaze-modulen og at ett svar skrives til to Query-nøkler; D-017 avviste det for seriedetaljer (alt-eller-ingenting, og endring i modulen). Ikke besluttet. Lange serier er store (opptil 4,6 MB utpakket, D-017), og alle fulgte serier ligger i cachen samtidig mens oversikten er i bruk (`gcTime` 5 minutter). Er dette et problem på en ekte enhet, blir det en ny beslutning.
   - Køen er første inn først ut, så et søk rett etter oppstart kan vente bak oversiktens kall: med 30 serier opptil ca. 10 sekunder de første sekundene. Prioritet bygges bare hvis det merkes i praksis.
   - Begrenseren er per appinstans. Flere enheter på samme IP kan fortsatt til sammen gå over TVmazes grense, og 429 håndteres da som før (D-014).
   - Skifter brukeren tidssone (reiser), flytter episoder seg mellom dagene i oversikten. Det er ønsket.
