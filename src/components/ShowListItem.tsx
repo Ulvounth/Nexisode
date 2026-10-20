@@ -1,7 +1,9 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Show } from '@/domain/show';
 import { colors, spacing } from '@/theme';
+
+import { Poster } from './Poster';
 
 type Props = {
   show: Show;
@@ -21,11 +23,7 @@ export function ShowListItem({ show, onPress }: Props) {
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      {show.imageUrl ? (
-        <Image source={{ uri: show.imageUrl }} style={styles.poster} />
-      ) : (
-        <View style={styles.poster} />
-      )}
+      <Poster imageUrl={show.imageUrl} />
       <View style={styles.texts}>
         <Text style={styles.name} numberOfLines={2}>
           {show.name}
@@ -50,13 +48,6 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.6,
-  },
-  // Also the placeholder when a show has no image.
-  poster: {
-    width: 56,
-    height: 80,
-    borderRadius: 4,
-    backgroundColor: colors.border,
   },
   texts: {
     flex: 1,

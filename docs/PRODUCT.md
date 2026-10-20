@@ -2,7 +2,7 @@
 
 Source of truth for hva EpisodeHub er og skal være. Hvordan det bygges: `ARCHITECTURE.md`. Når: `ROADMAP.md`. Hvorfor: `DECISIONS.md`.
 
-Sist oppdatert: 2026-10-20 (visning av *Neste sending* i seriedetaljer)
+Sist oppdatert: 2026-10-20 (publisert-markering og oppdatering i episodeoversikten)
 
 ## Problem
 
@@ -74,6 +74,8 @@ Avgjort med brukeren 2026-10-19. Hvordan det hentes og regnes ut: D-021 i `DECIS
 - ***Nylig publisert***: de 7 dagene før i dag.
 - **Hvilken dag en episode hører til:** har den klokkeslett, er det enhetens lokale dag for publiseringstidspunktet, så en amerikansk kveldssending kan havne på neste dag i Norge. Uten klokkeslett (typisk strømmeslipp) hører den til datoen TVmaze oppgir, og den regnes som publisert fra starten av den dagen. Uten dato vises den ikke i oversikten og er aldri *Neste sending*.
 - **Flere episoder av samme serie samme dag** (f.eks. en hel sesong) vises som én rad.
+- **Publisert eller ikke i *I dag*:** en rad der episodene allerede er ute, får « · publisert» etter dag og klokkeslett. Står det flere episoder i raden, må alle være ute; en dobbeltepisode der bare den første er ute, har ingen markering. En episode uten klokkeslett regnes som ute fra starten av dagen. De to andre seksjonene har ingen markering, siden alt før i dag er publisert og alt etter ikke er det. Avgjort med brukeren 2026-10-20 (D-022); ordlyden er et forslag som kan endres.
+- **Oppdatering:** å dra ned i oversikten henter på nytt det som har feilet eller er over en time gammelt. Det som er ferskt, hentes ikke (TVmaze gir samme svar innenfor timen). «Prøv igjen» henter bare det som har feilet. Feiler en oppdatering på serier oversikten allerede viser, står det «Kunne ikke oppdatere» og oversikten viser det som ble hentet sist. Dag og klokkeslett regnes på nytt når fanen får fokus (hvis det er over et minutt siden sist).
 - ***Neste sending*** i seriedetaljer er den første episoden som ikke er publisert ennå, med dag og eventuelt klokkeslett på brukerens egen klokke («I dag kl. 20:00», «I morgen», «Fredag 23.10.2026»). Finnes ingen, vises ingenting.
 - **Spesialepisoder** er ikke med (D-015). Kan vurderes senere.
 

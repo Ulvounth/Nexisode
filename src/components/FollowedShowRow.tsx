@@ -6,6 +6,7 @@ import { colors, spacing } from '@/theme';
 import { Button } from './Button';
 import { canRetry } from './canRetry';
 import { errorMessage } from './errorMessage';
+import { Poster } from './Poster';
 import { ShowListItem } from './ShowListItem';
 
 type Props = {
@@ -30,7 +31,7 @@ export function FollowedShowRow({ showId, onPress }: Props) {
   if (isError) {
     return (
       <View style={styles.row}>
-        <View style={styles.poster} />
+        <Poster imageUrl={null} />
         <Text style={styles.message}>{errorMessage(error)}</Text>
         {canRetry(error) ? (
           <Button title="Prøv igjen" onPress={() => void refetch()} />
@@ -41,13 +42,14 @@ export function FollowedShowRow({ showId, onPress }: Props) {
 
   return (
     <View style={styles.row}>
-      <View style={styles.poster} />
+      <Poster imageUrl={null} />
       <Text style={styles.message}>Henter serie …</Text>
     </View>
   );
 }
 
-// Same size as a `ShowListItem`, so the list does not jump when a row loads.
+// The same layout as a `ShowListItem`, with the same `Poster`, so the list does
+// not jump when a row loads.
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
@@ -55,12 +57,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
-  },
-  poster: {
-    width: 56,
-    height: 80,
-    borderRadius: 4,
-    backgroundColor: colors.border,
   },
   message: {
     flex: 1,

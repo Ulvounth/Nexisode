@@ -6,6 +6,7 @@ import type { Episode } from '@/domain/episode';
 import { colors, spacing } from '@/theme';
 
 import { formatAiring } from './formatAiring';
+import { formatEpisode } from './formatEpisodes';
 
 type Props = {
   /** Undefined while the episodes are loading or have failed. */
@@ -37,16 +38,12 @@ export function NextAiring({ episodes }: Props) {
     return null;
   }
 
-  const { episode } = next;
-  const numbers = `Sesong ${episode.season}, episode ${episode.number}`;
-  const name = episode.name.trim();
-
   return (
     <View style={styles.container}>
       <Text style={styles.label}>Neste sending</Text>
       <Text style={styles.when}>{formatAiring(next.airing, now)}</Text>
       <Text style={styles.episode} numberOfLines={2}>
-        {name === '' ? numbers : `${numbers} · ${name}`}
+        {formatEpisode(next.episode)}
       </Text>
     </View>
   );
