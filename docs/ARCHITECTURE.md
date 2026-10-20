@@ -2,7 +2,7 @@
 
 Beskriver arkitekturen som faktisk eksisterer. Spekulativ arkitektur hører ikke hjemme her; besluttet retning står i `DECISIONS.md`, planlagt arbeid i `ROADMAP.md`.
 
-Sist oppdatert: 2026-10-19 (rate-begrenser i TVmaze-modulen, F5 steg 1)
+Sist oppdatert: 2026-10-19 (datologikk i `src/domain/` og testmiljø for tidssoner, F5 steg 2)
 
 ## Status
 
@@ -34,8 +34,11 @@ src/query/                    TanStack Query: createQueryClient og hooks
                               (useShowSearch, useShow, useShowEpisodes, useFollowedShowIds,
                               useSetFollowed)
 src/domain/                   Appens egne typer og rene hjelpere: Show, Episode, User, groupBySeason
-                              (seasons.ts), parseShowId (showId.ts) og applyFollowChange
-                              (followedShows.ts)
+                              (seasons.ts), parseShowId (showId.ts), applyFollowChange
+                              (followedShows.ts) og datologikken (day.ts, airing.ts,
+                              overview.ts; se «Datologikk»). fixtures.ts og timeZones.cases.ts
+                              er testdata, ikke app-kode
+jest/timeZoneEnvironment.js   Jest-miljø som setter tidssonen per testfil (se «Datologikk»)
 src/tvmaze/                   TVmaze-modulen (se under); index.ts er eneste inngang
 src/supabase/                 Supabase-modulen (se under); index.ts er eneste inngang
 src/theme.ts                  Farger og avstander
@@ -103,6 +106,16 @@ show/[id].tsx -> parseShowId -> ShowDetails -> useShow         -> getShow
   - **Testing.** Bare ren logikk er testet: `applyFollowChange`, mutasjonen (følge, slutte å følge, feil, annen brukers liste, ingen cachet liste, løpet mot en eldre henting), nøkkelen, `canRetry`, `errorMessage` og `followButtonTitle`. `FollowButton`, `FollowedShowsList` og `FollowedShowRow` har ingen automatisk test (ingen renderer, se `PROJECT_STATE.md`).
 - **Bilder** (D-018). `ShowListItem` og `ShowInfo` bruker React Natives `Image` med fast størrelse. Uten bilde vises en grå boks.
 - **Ikke satt opp:** `focusManager` og `onlineManager` (se D-016). `gcTime` er Querys standard (5 minutter).
+
+## Datologikk
+
+Ren logikk for episodeoversikten i `src/domain/` (D-021, reglene i «Episodeoversikten» i `PRODUCT.md`). Den bruker bare domenetypene (`Episode`, `Show`), ingen React og ingenting fra TVmaze, og er ikke koblet til noen skjerm ennå. «Nå» sendes alltid inn som en `Date`, så ingenting leser klokka selv.
+
+- **Dager** (`day.ts`) er strenger på formen `YYYY-MM-DD`, uten tidssone. `localDay(instant)` gir dagen på enhetens klokke (lokale gettere), så det samme tidspunktet er ulike dager for ulike brukere. `addDays(day, n)` regner med `Date.UTC`, så sommertid aldri flytter en dag; den kaster `RangeError` for en dag som ikke finnes (så data utenfra sjekkes først med `isValidDay`, som også avviser `2026-02-30` og år før 100), for et `days` som ikke er et helt tall, og for et resultat utenfor årene 0100–9999 (det ville ikke vært en `YYYY-MM-DD`-dag). `localDay` kaster for en ugyldig `Date`, i stedet for å gi `NaN-NaN-NaN`, som alle sammenligninger ville tatt feil av uten at noe feilet. Det samme gjelder «nå» i `isPublished`, `findNextAiring` og `buildOverview`; det er en programmeringsfeil, aldri data fra TVmaze.
+- **Når en episode publiseres** (`airing.ts`). `airingOf(episode)` gir `{ kind: 'time', at }` når TVmaze har klokkeslett (`airtime` satt og `airstamp` på formen `…T…` med `Z` eller `±HH:mm` på slutten, slik TVmaze oppgir den; en `airstamp` uten offset leses som lokal tid eller UTC-midnatt avhengig av form og JS-motor, så den stoles ikke på), ellers `{ kind: 'day', day }` fra `airdate` hvis den er en ekte dag, ellers `null`. Uten klokkeslett er `airstamp` bare plassholderen 12:00 UTC og brukes aldri, heller ikke når den bærer en dato (den ville havnet på dagen etter øst for UTC+12). En episode med bare `airstamp`-plassholder og uten `airdate` har ingen dato og er ikke med. `isPublished` sammenligner tidspunktet med nå, eller dagen med dagen på klokka nå (en episode uten klokkeslett er publisert fra starten av dagen). `compareAirings` sorterer på dag, så de uten klokkeslett før de med, så på tidspunkt. `findNextAiring` gir første episode som ikke er publisert (uavhengig av listerekkefølgen; ved likt tidspunkt vinner den første i lista), eller `null`.
+- **Oversikten** (`overview.ts`). `buildOverview(shows, now)` tar `{ show, episodes }` per fulgt serie og gir `{ today, upcoming, recent }`: i dag, de syv dagene etter i dag, og de syv dagene før. Hver rad er én serie og én dag (`OverviewRow`: `show`, `day`, `episodes` i gitt rekkefølge, og `airing` for den tidligste). Episoder uten dato og alt utenfor vinduet utelates. `today` og `upcoming` har tidligste først, `recent` siste først; likt tidspunkt sorteres på laveste serie-ID i alle tre (i `recent` er det bare tidsrekkefølgen som er snudd), så rekkefølgen ikke avhenger av om sorteringen er stabil.
+- **Testing.** `day.test.ts`, `airing.test.ts` og `overview.test.ts` bygger tidspunkt på enhetens klokke (`localTime` i `fixtures.ts`), så de gir samme svar i alle tidssoner. Sonefølsomme tilfeller ligger i `timeZones.cases.ts`, som `timeZones.oslo.test.ts`, `timeZones.losAngeles.test.ts` og `timeZones.auckland.test.ts` kjører hver i sin sone: Oslo (der brukeren er, sommertiden slutter 2026-10-25), Los Angeles (vest for UTC: `YYYY-MM-DD` lest som UTC-midnatt havner på dagen før) og Auckland (UTC+12 og østover: plassholderen 12:00 UTC havner på dagen etter, klokka 01:00 under sommertid, UTC+13, som i oktober). Hver sone tester også sin egen sommertidsdag (25 eller 23 timer lang).
+- **Tidssonen i Jest.** `process.env.TZ` i en testfil gjør ingenting, siden Jest gir testen en kopi av `process`. `jest/timeZoneEnvironment.js` er miljøet `jest-expo`-presettet selv bruker (stien hentes fra `require('jest-expo/jest-preset').testEnvironment`), utvidet med at det setter `TZ` i den ekte prosessen. En testfil der skiller seg dermed fra de andre bare på tidssone. Det er ikke et vanlig `jest-environment-node`, av to grunner som begge ble funnet i code review. Et `require` fra roten gir Jest 29-kopien som ligger øverst i `node_modules` (`@react-native/jest-preset` låser den), mens Jest og `jest-expo` kjører Jest 30. Og Jest 30-kopien alene feiler ved teardown («You are trying to `require` a file outside of the scope of the test code»), fordi Expo installerer globaler som lazy getters som Jest leser etter testen; `jest-expo` sitt miljø har en lapp for nettopp det. Miljøet er ingen egen avhengighet i `package.json`, men følger `jest-expo`. Sonen velges øverst i testfilen med `@jest-environment-options {"timeZone": "…"}`, og miljøet avviser et navn det ikke kjenner (ellers faller V8 stille tilbake til UTC). Etter hver fil settes sonen tilbake *ved navn*: på Windows gjenoppretter ikke `delete process.env.TZ` maskinens sone, så uten dette ville sonen lekket inn i neste testfil i samme worker. Testene kjører i Node (V8), ikke i Hermes.
 
 ## TVmaze-modulen
 

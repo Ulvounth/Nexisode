@@ -2,7 +2,7 @@
 
 Viktige arkitektur- og produktbeslutninger som fremtidige sesjoner må kjenne til. Trivielle kodevalg logges ikke.
 
-Sist oppdatert: 2026-10-19 (D-021 lagt til: episodeoversikten i F5)
+Sist oppdatert: 2026-10-19 (D-021: tidssone i Jest avgjort)
 
 ## Format
 
@@ -282,6 +282,6 @@ Anbefalingene er forslag, ikke avgjort.
   - Køen er første inn først ut, så et søk rett etter oppstart kan vente bak oversiktens kall: med 30 serier opptil ca. 10 sekunder de første sekundene. Prioritet bygges bare hvis det merkes i praksis.
   - Begrenseren er per appinstans. Flere enheter på samme IP kan fortsatt til sammen gå over TVmazes grense, og 429 håndteres da som før (D-014).
   - Skifter brukeren tidssone (reiser), flytter episoder seg mellom dagene i oversikten. Det er ønsket.
-  - Datologikken testes mot flere tidssoner. Hvordan tidssonen settes i Jest, avgjøres når testene skrives (`process.env.TZ` i testfilen er ikke bekreftet å virke på Windows).
+  - Datologikken testes mot flere tidssoner (Oslo, Los Angeles og Auckland). Avgjort 2026-10-19 da testene ble skrevet: `process.env.TZ` i en testfil virker ikke (Jest gir testen en kopi av `process`; verifisert på Windows), og `globalSetup` ville gitt én sone for alle tester. Et lite eget Jest-miljø (`jest/timeZoneEnvironment.js`, bygd på miljøet `jest-expo`-presettet selv bruker; ingen ny pakke i `package.json`) setter sonen per testfil via `@jest-environment-options`. Det setter sonen tilbake ved navn etter hver fil, siden `delete process.env.TZ` ikke gjenoppretter maskinens sone på Windows. Se «Datologikk» i `ARCHITECTURE.md`.
   - Spesialepisoder er fortsatt utelatt (D-015).
   - Alternativer vurdert: `nextepisode`/`previousepisode` per serie (små svar, men mister strømmeslipp og daglige serier), schedule-endepunktene (feil form for «mine serier»), begrensning i Query (`QueryClient` har ingen innebygd rate-begrenser, og retries i modulen ville gått utenom den), `Intl` for datoer (kortere kode, men avhengig av språkdata på enheten), og et datobibliotek (ny pakke uten påvist behov).
