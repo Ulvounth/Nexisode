@@ -4,6 +4,7 @@ import {
   compareAirings,
   findNextAiring,
   isPublished,
+  unpublishedEpisodes,
   type Airing,
 } from './airing';
 import { dayEpisode, localTime, makeEpisode, timedEpisode } from './fixtures';
@@ -254,6 +255,87 @@ describe('compareAirings', () => {
     expect(compareAirings(dayOnly('2026-10-20'), dayOnly('2026-10-20'))).toBe(
       0,
     );
+  });
+});
+
+describe('unpublishedEpisodes', () => {
+  const now = localTime('2026-10-20', '12:00');
+
+  it('keeps the episodes that are not published yet, in the given order', () => {
+    const episodes = [
+      timedEpisode(4, '2026-11-03', '20:00'),
+      timedEpisode(1, '2026-10-13', '20:00'),
+      timedEpisode(3, '2026-10-20', '20:00'),
+      dayEpisode(2, '2026-10-27'),
+    ];
+
+    expect(unpublishedEpisodes(episodes, now).map((e) => e.id)).toEqual([
+      4, 3, 2,
+    ]);
+  });
+
+  it('drops episodes that are published, including one with only today as its day', () => {
+    const episodes = [
+      timedEpisode(1, '2026-10-20', '11:59'),
+      dayEpisode(2, '2026-10-20'),
+    ];
+
+    expect(unpublishedEpisodes(episodes, now)).toEqual([]);
+  });
+
+  it('drops episodes with no date', () => {
+    const episodes = [
+      makeEpisode(1),
+      makeEpisode(2, { airdate: '2026-02-30' }),
+      dayEpisode(3, '2026-10-27'),
+    ];
+
+    expect(unpublishedEpisodes(episodes, now).map((e) => e.id)).toEqual([3]);
+  });
+
+  it('gives the same next airing later as the whole list does', () => {
+    const episodes = [
+      timedEpisode(1, '2026-10-13', '20:00'),
+      timedEpisode(2, '2026-10-20', '20:00'),
+      dayEpisode(3, '2026-10-22'),
+      dayEpisode(4, '2026-10-22'),
+      timedEpisode(5, '2026-10-22', '00:30'),
+      makeEpisode(6),
+      timedEpisode(7, '2026-11-03', '20:00'),
+    ];
+    const unpublished = unpublishedEpisodes(episodes, now);
+
+    const laters = [
+      localTime('2026-10-20', '12:00'),
+      localTime('2026-10-20', '20:00'),
+      localTime('2026-10-22', '00:00'),
+      localTime('2026-10-22', '00:30'),
+      localTime('2026-11-03', '20:00'),
+      localTime('2026-12-01', '12:00'),
+    ];
+    for (const later of laters) {
+      expect(findNextAiring(unpublished, later)).toEqual(
+        findNextAiring(episodes, later),
+      );
+    }
+  });
+
+  it('gives an empty list for no episodes', () => {
+    expect(unpublishedEpisodes([], now)).toEqual([]);
+  });
+
+  it('throws for an Invalid Date as now, also when there are no episodes', () => {
+    expect(() => unpublishedEpisodes([], new Date(NaN))).toThrow(RangeError);
+  });
+
+  it('does not change the input', () => {
+    const episodes = [
+      timedEpisode(2, '2026-11-03', '20:00'),
+      timedEpisode(1, '2026-10-13', '20:00'),
+    ];
+    unpublishedEpisodes(episodes, now);
+
+    expect(episodes.map((e) => e.id)).toEqual([2, 1]);
   });
 });
 

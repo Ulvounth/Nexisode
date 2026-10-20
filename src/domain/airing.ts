@@ -85,6 +85,25 @@ export function compareAirings(a: Airing, b: Airing): number {
 }
 
 /**
+ * The episodes that have a date and are not published at `now`, in the given
+ * order. Time only publishes more episodes, so for a `later` that is not before
+ * `now`, `findNextAiring(result, later)` gives the same answer as
+ * `findNextAiring(episodes, later)`. That lets a screen scan a long list once and
+ * ask again later over what is left. Throws a RangeError for an Invalid Date as
+ * `now`.
+ */
+export function unpublishedEpisodes(
+  episodes: readonly Episode[],
+  now: Date,
+): Episode[] {
+  assertValidInstant(now);
+  return episodes.filter((episode) => {
+    const airing = airingOf(episode);
+    return airing !== null && !isPublished(airing, now);
+  });
+}
+
+/**
  * The first episode that is not published yet, or null when there is none (the
  * show has ended, or TVmaze has no date for what is left). Does not rely on the
  * order of `episodes`; of several episodes with the same airing, the first one

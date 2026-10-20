@@ -2,7 +2,7 @@
 
 Source of truth for hva EpisodeHub er og skal være. Hvordan det bygges: `ARCHITECTURE.md`. Når: `ROADMAP.md`. Hvorfor: `DECISIONS.md`.
 
-Sist oppdatert: 2026-10-19 (regler for episodeoversikten avgjort)
+Sist oppdatert: 2026-10-20 (visning av *Neste sending* i seriedetaljer)
 
 ## Problem
 
@@ -74,6 +74,7 @@ Avgjort med brukeren 2026-10-19. Hvordan det hentes og regnes ut: D-021 i `DECIS
 - ***Nylig publisert***: de 7 dagene før i dag.
 - **Hvilken dag en episode hører til:** har den klokkeslett, er det enhetens lokale dag for publiseringstidspunktet, så en amerikansk kveldssending kan havne på neste dag i Norge. Uten klokkeslett (typisk strømmeslipp) hører den til datoen TVmaze oppgir, og den regnes som publisert fra starten av den dagen. Uten dato vises den ikke i oversikten og er aldri *Neste sending*.
 - **Flere episoder av samme serie samme dag** (f.eks. en hel sesong) vises som én rad.
+- ***Neste sending*** i seriedetaljer er den første episoden som ikke er publisert ennå, med dag og eventuelt klokkeslett på brukerens egen klokke («I dag kl. 20:00», «I morgen», «Fredag 23.10.2026»). Finnes ingen, vises ingenting.
 - **Spesialepisoder** er ikke med (D-015). Kan vurderes senere.
 
 ## Kjente begrensninger i dataene

@@ -1,4 +1,4 @@
-import { addDays, isValidDay, localDay } from './day';
+import { addDays, dayOfWeek, isValidDay, localDay } from './day';
 
 describe('isValidDay', () => {
   it('accepts real calendar days', () => {
@@ -36,6 +36,29 @@ describe('isValidDay', () => {
 
   it('rejects years before 100, which Date.UTC would read as 19xx', () => {
     expect(isValidDay('0050-01-01')).toBe(false);
+  });
+});
+
+describe('dayOfWeek', () => {
+  it('counts from Sunday as 0, like Date.getDay', () => {
+    expect(dayOfWeek('2026-10-18')).toBe(0);
+    expect(dayOfWeek('2026-10-19')).toBe(1);
+    expect(dayOfWeek('2026-10-20')).toBe(2);
+    expect(dayOfWeek('2026-10-23')).toBe(5);
+    expect(dayOfWeek('2026-10-24')).toBe(6);
+    expect(dayOfWeek('2026-10-25')).toBe(0);
+  });
+
+  it('knows days far from today', () => {
+    expect(dayOfWeek('1970-01-01')).toBe(4);
+    expect(dayOfWeek('2000-01-01')).toBe(6);
+    expect(dayOfWeek('2028-02-29')).toBe(2);
+  });
+
+  it('throws for a day that is not a real calendar day', () => {
+    expect(() => dayOfWeek('2026-02-30')).toThrow(RangeError);
+    expect(() => dayOfWeek('')).toThrow(RangeError);
+    expect(() => dayOfWeek('2026-10-20T10:00:00')).toThrow(RangeError);
   });
 });
 

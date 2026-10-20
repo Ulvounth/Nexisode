@@ -10,7 +10,7 @@ import { TvmazeCredit } from './TvmazeCredit';
 
 type Props = {
   show: Show;
-  /** Shown between the facts and the summary, e.g. the follow button. */
+  /** Shown between the facts and the summary: the follow button and the next airing. */
   children?: ReactNode;
 };
 

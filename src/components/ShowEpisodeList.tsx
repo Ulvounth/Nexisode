@@ -12,6 +12,7 @@ import { CenteredMessage } from './CenteredMessage';
 import { EpisodeRow } from './EpisodeRow';
 import { ErrorState } from './ErrorState';
 import { FollowButton } from './FollowButton';
+import { NextAiring } from './NextAiring';
 import { SeasonHeader } from './SeasonHeader';
 import { ShowInfo } from './ShowInfo';
 
@@ -86,6 +87,7 @@ export function ShowEpisodeList({ show }: Props) {
       ListHeaderComponent={
         <ShowInfo show={show}>
           <FollowButton showId={show.id} />
+          <NextAiring episodes={data} />
         </ShowInfo>
       }
       ListEmptyComponent={
