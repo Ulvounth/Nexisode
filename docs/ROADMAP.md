@@ -4,7 +4,7 @@ Planlagte faser og funksjoner.
 
 **Et roadmap-punkt er ikke tillatelse til å implementere det.** Implementer bare når brukeren eksplisitt ber om det. Faser kan omprioriteres. Detaljert nåstatus står i `PROJECT_STATE.md`; her står bare grov status per fase.
 
-Sist oppdatert: 2026-10-20 (F5 under arbeid: Oversikt-skjermen komplett, steg 6 gjenstår)
+Sist oppdatert: 2026-10-21 (F5 ferdig)
 
 ## Nåværende MVP (F0a–F6)
 
@@ -16,7 +16,7 @@ Sist oppdatert: 2026-10-20 (F5 under arbeid: Oversikt-skjermen komplett, steg 6 
 | **F2** | TVmaze-modul (timeout, feil og 429, normalisering, tester), søk, seriedetaljer, kreditering | Alle tilstander (loading, empty, error) fungerer, og testene er grønne | Ferdig 2026-10-16 |
 | **F3** | Supabase: CLI, EU-prosjekt, `.env` / `.env.example`, klient, innlogging (e-post og passord, D-019) og utlogging, vedvarende økt | Innlogging og utlogging virker, og det ligger ingen hemmeligheter i klienten | Ferdig 2026-10-17 (prøvd på Android i Expo Go) |
 | **F4** | Tabell for fulgte serier med RLS, følge og slutte å følge, «Mine serier» | RLS er verifisert: en bruker ser og skriver bare egne rader | Ferdig 2026-10-19 (RLS på databasenivå verifisert 2026-10-17 og 2026-10-19; gjennom appen og API-et med to brukere rapportert bestått av brukeren, uten detaljer) |
-| **F5** | Episodeoversikt: *I dag*, *Neste 7 dager*, *Nylig publisert*, og *Neste sending* i seriedetaljer (utsatt fra F2, D-017) | Datologikken er testet for tidssoner, manglende klokkeslett og strømmeslipp | Under arbeid (D-021): rate-begrenser, datologikk, *Neste sending* i seriedetaljer, hooken og Oversikt-skjermen (visning, «Prøv igjen», dra-for-å-oppdatere, oppfriskning ved fokus og «publisert» i *I dag*, D-022) er bygget; test på enhet og måling gjenstår |
+| **F5** | Episodeoversikt: *I dag*, *Neste 7 dager*, *Nylig publisert*, og *Neste sending* i seriedetaljer (utsatt fra F2, D-017) | Datologikken er testet for tidssoner, manglende klokkeslett og strømmeslipp | Ferdig 2026-10-21 (D-021, D-022): rate-begrenser, datologikk, *Neste sending* i seriedetaljer, hooken og Oversikt-skjermen (visning, «Prøv igjen», dra-for-å-oppdatere, oppfriskning ved fokus og «publisert» i *I dag*). Prøvd på Android i Expo Go av brukeren (rapport uten detaljer: «fin»). Måling av første lasting med mange serier ble droppet av brukeren |
 | **F6** | Tabell for sette episoder med RLS, markering (også «til og med denne»), *Neste å se* | **MVP-en er komplett** | Ikke startet |
 
 ## Nær fremtid (etter MVP)
