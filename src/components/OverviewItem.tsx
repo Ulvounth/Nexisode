@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { OverviewRow } from '@/domain/overview';
-import { colors, spacing } from '@/theme';
+import { spacing, type Colors } from '@/theme';
+import { useThemedStyles } from '@/useTheme';
 
 import { formatAiring } from './formatAiring';
 import { formatEpisodeGroup } from './formatEpisodes';
@@ -20,6 +21,7 @@ type Props = {
 
 /** One show's episodes on one day, in the episode overview. */
 export function OverviewItem({ row, now, onPress }: Props) {
+  const styles = useThemedStyles(createStyles);
   const { show } = row;
 
   return (
@@ -47,35 +49,37 @@ export function OverviewItem({ row, now, onPress }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-  },
-  pressed: {
-    opacity: 0.6,
-  },
-  texts: {
-    flex: 1,
-    gap: 2,
-  },
-  name: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  when: {
-    color: colors.primary,
-    fontWeight: '600',
-  },
-  published: {
-    color: colors.textMuted,
-    fontWeight: 'normal',
-  },
-  episodes: {
-    color: colors.textMuted,
-  },
-});
+function createStyles(colors: Colors) {
+  return StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.md,
+    },
+    pressed: {
+      opacity: 0.6,
+    },
+    texts: {
+      flex: 1,
+      gap: 2,
+    },
+    name: {
+      color: colors.text,
+      fontSize: 16,
+      fontWeight: '600',
+    },
+    when: {
+      color: colors.accent,
+      fontWeight: '600',
+    },
+    published: {
+      color: colors.muted,
+      fontWeight: 'normal',
+    },
+    episodes: {
+      color: colors.muted,
+    },
+  });
+}

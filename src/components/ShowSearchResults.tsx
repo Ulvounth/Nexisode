@@ -1,12 +1,12 @@
-import { ActivityIndicator, FlatList } from 'react-native';
+import { FlatList } from 'react-native';
 
 import type { Show } from '@/domain/show';
 import { useShowSearch } from '@/query/useShowSearch';
-import { colors } from '@/theme';
 
 import { CenteredMessage } from './CenteredMessage';
 import { ErrorState } from './ErrorState';
 import { ShowListItem } from './ShowListItem';
+import { Spinner } from './Spinner';
 
 type Props = {
   /** The submitted search term. Blank means no search has been made yet. */
@@ -33,7 +33,7 @@ export function ShowSearchResults({ query, onSelect }: Props) {
 
     return (
       <CenteredMessage text="Søker …">
-        <ActivityIndicator color={colors.primary} />
+        <Spinner />
       </CenteredMessage>
     );
   }

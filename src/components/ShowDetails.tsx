@@ -1,12 +1,10 @@
 import { Stack } from 'expo-router';
-import { ActivityIndicator } from 'react-native';
-
 import { useShow } from '@/query/useShow';
-import { colors } from '@/theme';
 
 import { canRetry } from './canRetry';
 import { CenteredMessage } from './CenteredMessage';
 import { ErrorState } from './ErrorState';
+import { Spinner } from './Spinner';
 import { WatchingEpisodeList } from './WatchingEpisodeList';
 
 type Props = {
@@ -41,7 +39,7 @@ export function ShowDetails({ showId }: Props) {
 
   return (
     <CenteredMessage text="Henter serie …">
-      <ActivityIndicator color={colors.primary} />
+      <Spinner />
     </CenteredMessage>
   );
 }

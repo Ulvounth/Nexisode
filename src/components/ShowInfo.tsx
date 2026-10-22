@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import type { Show } from '@/domain/show';
-import { colors, spacing } from '@/theme';
+import { spacing, type Colors } from '@/theme';
+import { useThemedStyles } from '@/useTheme';
 
 import { formatDate } from './formatDate';
 import { showStatusLabel } from './showStatusLabel';
@@ -15,6 +16,7 @@ type Props = {
 };
 
 export function ShowInfo({ show, children }: Props) {
+  const styles = useThemedStyles(createStyles);
   const facts = [
     showStatusLabel(show.status),
     show.premiered ? `Premiere ${formatDate(show.premiered)}` : null,
@@ -51,36 +53,38 @@ export function ShowInfo({ show, children }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    gap: spacing.md,
-    padding: spacing.md,
-  },
-  top: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-  // Also the placeholder when a show has no image.
-  poster: {
-    width: 105,
-    height: 150,
-    borderRadius: 4,
-    backgroundColor: colors.border,
-  },
-  texts: {
-    flex: 1,
-    gap: 4,
-  },
-  name: {
-    color: colors.text,
-    fontSize: 20,
-    fontWeight: '700',
-  },
-  fact: {
-    color: colors.textMuted,
-  },
-  summary: {
-    color: colors.text,
-    lineHeight: 22,
-  },
-});
+function createStyles(colors: Colors) {
+  return StyleSheet.create({
+    container: {
+      gap: spacing.md,
+      padding: spacing.md,
+    },
+    top: {
+      flexDirection: 'row',
+      gap: spacing.md,
+    },
+    // Also the placeholder when a show has no image.
+    poster: {
+      width: 105,
+      height: 150,
+      borderRadius: 4,
+      backgroundColor: colors.line,
+    },
+    texts: {
+      flex: 1,
+      gap: 4,
+    },
+    name: {
+      color: colors.text,
+      fontSize: 20,
+      fontWeight: '700',
+    },
+    fact: {
+      color: colors.muted,
+    },
+    summary: {
+      color: colors.text,
+      lineHeight: 22,
+    },
+  });
+}

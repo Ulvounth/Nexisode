@@ -2,7 +2,7 @@
 
 Viktige arkitektur- og produktbeslutninger som fremtidige sesjoner må kjenne til. Trivielle kodevalg logges ikke.
 
-Sist oppdatert: 2026-10-22 (D-024: klokka leses på nytt når appen kommer tilbake i forgrunnen)
+Sist oppdatert: 2026-10-22 (D-026: designretning «rolig» med lys og mørk modus og logo 1)
 
 ## Format
 
@@ -18,7 +18,7 @@ Anbefalingene er forslag, ikke avgjort.
 | Avgjøres før | Spørsmål | Anbefaling |
 |---|---|---|
 | Varsler | Lokale planlagte varsler eller server-push | Avgjøres når vi kommer dit. Lokale varsler krever ingen backend. Push krever TVmaze-synk, cron, push-tokens og development build. |
-| Publisering | Appnavn og bundle-ID, personvern, kontosletting, SMTP, registrering i appen, e-postbekreftelse og passordreset (eller bytte til engangskode, se D-019), sosial innlogging, TVmaze-lisensens (CC BY-SA) konsekvenser | Avgjøres når vi kommer dit. Se «Før offentlig publisering» i `ROADMAP.md`. |
+| Publisering | Endelig appnavn (D-025 beholder EpisodeHub midlertidig), iOS bundle-ID, personvern, kontosletting, SMTP, registrering i appen, e-postbekreftelse og passordreset (eller bytte til engangskode, se D-019), sosial innlogging, TVmaze-lisensens (CC BY-SA) konsekvenser | Avgjøres når vi kommer dit. Se «Før offentlig publisering» i `ROADMAP.md`. |
 
 Åpne produktspørsmål står i `PRODUCT.md`.
 
@@ -344,3 +344,50 @@ Anbefalingene er forslag, ikke avgjort.
   - Hooken og skjermene har ingen automatiske tester (ingen renderer); `freshNow` er testet.
   - `AppState` brukes ellers bare i Supabase-klienten (auto-refresh av token).
 - **Alternativer vurdert:** å koble `focusManager` til `AppState` (se over), og et minutt-tikk (flere rendringer og et intervall som må stoppes i bakgrunnen, for en feil som sjelden treffer).
+
+## D-025: Appnavnet EpisodeHub beholdes midlertidig, med Android-pakkenavnet `no.andreasulvund.episodehub`
+
+- **Status:** Besluttet 2026-10-22 (F8 steg 1). Brukeren sa at «episodehub» er ledig (sjekket av brukeren, ikke sagt hvor) og at deep link-schemet beholdes «enn så lenge». Pakkenavnet er mitt forslag etter at brukeren spurte hva jeg anbefalte; brukeren har ikke bekreftet det eksplisitt.
+- **Kontekst:** Appen skal bli internasjonal (`PRODUCT.md`), så norske navn falt bort. Brukeren fikk en liste med alternativer (Cue, Pilot, Slate, Seen, Tuned, Airtime, og EpisodeHub); Neste falt bort fordi Neste Oyj er et stort finsk drivstoffselskap. Ingen av navnene er varemerkesjekket av Claude.
+- **Beslutning:**
+  - **Visningsnavn** (`name`), **`slug`** og **`scheme`** er uendret: `EpisodeHub`, `episodehub` og `episodehub`.
+  - **Android-pakkenavn** (`android.package` i `app.json`): `no.andreasulvund.episodehub`, reversert fra brukerens eget domene `andreasulvund.no`.
+  - **iOS bundle-ID** settes ikke nå. Det avgjøres før en iOS-build eller publisering, og kan da bli samme streng.
+- **Begrunnelse:** Navnet koster ingenting å beholde, fungerer på engelsk, og 10 tegn er ikke for langt. Svakheten er at det er generisk og beskrivende («episode» og «hub»): lite særegent i butikken og svakt som varemerke. Det er likevel uproblematisk nå, siden visningsnavnet kan byttes når som helst, også etter publisering, og siden `slug`, `scheme` og pakkenavn ikke trenger å likne på det. Pakkenavnet følger konvensjonen med et domene brukeren eier. Et pakkenavn bygget på et domene man ikke eier (f.eks. `com.episodehub.app`) kan kollidere med andre.
+- **Konsekvenser:**
+  - Pakkenavnet kan endres fritt til appen publiseres i Google Play, og kan ikke endres etterpå. Det inneholder brukerens fulle navn og er synlig i Play-lenken. Skulle appen få en bedrift eller et annet utgiverledd, må pakkenavnet byttes før publisering.
+  - Navnet er ikke varemerkesjekket. Før butikk bør brukeren sjekke Patentstyret, TMview, WIPO og USPTO (se `ROADMAP.md`, «Før offentlig publisering»).
+  - Byttes visningsnavnet senere, endres bare `name` i `app.json` og ikonet. Logoen i F8 steg 2 tegnes derfor som et symbol som fungerer uten tekst.
+  - Ingen kode i `src/` bruker navnet eller schemet, så ingenting annet må endres ved et bytte. Schemet brukes bare av Expo Router til deep links, og ingen innloggingsflyt er avhengig av det (D-019).
+- **Alternativer vurdert:** å bytte navn nå til Cue, Pilot eller et annet kort navn (bedre i butikken, men et valg som ikke haster for en APK på egen telefon), pakkenavn uten brukerens navn (`com.episodehub.app`, men bygget på et domene brukeren ikke eier), og `scheme` og `slug` endret til et fremtidig navn nå (ingen gevinst før navnet er valgt).
+
+## D-026: Designretning «rolig» med turkis aksent, lys og mørk modus etter telefonen, og logo 1
+
+- **Status:** Besluttet 2026-10-22 (F8 steg 2). Brukerens svar: retning C («rolig»), men Oversikt «mer lik» retning B, og logo 1; mockupen fikk kommentaren «ser veldig bra ut». Det som er mine valg, er merket under. Kodestrukturen for temaet ble godkjent av brukeren 2026-10-22 («ja, gjør som du anbefaler») og står under Beslutning.
+- **Kontekst:** Brukeren liker at appen er enkel å skjønne, men vil ha et mer moderne og finere utseende og ba om «noe i midten» mellom en mørk TV-app og noe lyst og luftig. Mockup med tre retninger (A myke kort, B plakat først, C rolig) og tre logoer ble laget som en privat side utenfor repoet (https://claude.ai/artifact/Sn7go7MLLV7kCWmEsNKXpG), med fiktive serier. Dagens tema (`src/theme.ts`) har seks faste farger, bare lys modus, og skriftstørrelser og avrundinger hardkodet i 13 komponenter.
+- **Beslutning:**
+  - **Grunnretning: C.** Turkis aksent, flate flater, tynne linjer, ingen kort rundt radene.
+  - **Oversikt: radene som i B.** Plakat 52×74 med avrunding 10, serienavn 17/600, dag og klokkeslett i aksentfarge (med « · publisert» dempet), episoder dempet, skillelinje mellom radene, og seksjonstitlene (*I dag*, *Neste 7 dager*, *Nylig publisert*) som 20/700. Fanelinja er som i C. Denne kombinasjonen er ikke tegnet i mockupen.
+  - **Seriedetaljer: som C.** Plakat 84×120 med avrunding 8, «Følg» som 48 høy knapp med avrunding 10, *Neste å se* og *Neste sending* side om side i én flate (`surface`, avrunding 12) med tynn skillelinje, sesongoverskrift med en linje etter seg, sett episode som utfylt aksentsirkel og *Neste å se*-episoden som sirkel med aksentkant.
+  - **Mørk modus følger telefonen.** Ingen manuell bryter (manuelt temavalg er en senere idé).
+  - **Paletter** (nøklene `bg`, `surface`, `text`, `muted`, `line`, `accent`, `onAccent`, `soft`, `error`; i dagens tema heter de `background`, `surface` (ny), `text`, `textMuted`, `border`, `primary`, `onAccent` (ny), `soft` (ny), `error`):
+
+    | | bg | surface | text | muted | line | accent | onAccent | soft | error |
+    |---|---|---|---|---|---|---|---|---|
+    | Lys | `#FFFFFF` | `#F2F5F5` | `#0F1B1A` | `#52645F` | `#E3E9E8` | `#0F766E` | `#FFFFFF` | `#DDF1EE` | `#B91C1C` |
+    | Mørk | `#0B1211` | `#131C1B` | `#E8F1EF` | `#93A8A5` | `#1F2B29` | `#5EEAD4` | `#0B1211` | `#12332F` | `#F87171` |
+
+  - **Kontrast, regnet ut 2026-10-22 (WCAG, krav 4,5:1 for tekst):** lys: `text` mot `bg` 17,62 og mot `surface` 16,07; `muted` mot `bg` 6,27, mot `surface` 5,72 og mot `soft` 5,35; `accent` mot `bg` 5,47, mot `surface` 4,99 og mot `soft` 4,66; `onAccent` mot `accent` 5,47; `error` mot `bg` 6,47 og mot `surface` 5,90. Mørk: `text` mot `bg` 16,47 og mot `surface` 15,10; `muted` mot `bg` 7,56, mot `surface` 6,93 og mot `soft` 5,44; `accent` mot `bg` 12,80, mot `surface` 11,74 og mot `soft` 9,22; `onAccent` mot `accent` 12,80; `error` mot `bg` 6,85 og mot `surface` 6,28. `line` er bare dekor (skillelinjer og plakatplassholder) og er ikke regnet mot 3:1.
+  - **Regler som følger av regnestykket:** `muted` og `accent` i lys modus er så vidt over grensen og skal ikke lysnes. Kanten på inputfelt bruker `muted` (minst 3:1), ikke `line` (som i F7 steg 2). `placeholderTextColor` er `muted` (den var satt til den gamle `textMuted` fra F2/F3, men ikke regnet ut; det er nå gjort, så punktet fra F7 steg 2 er lukket).
+  - **Skriftskala** (mitt forslag, utledet fra mockupen), i px: 12 etikett (700, store bokstaver, 0,06 em), 13 liten, 14 sekundær, 15 brødtekst, 17 radtittel, 20 tittel. Systemskriften beholdes (ingen ny skrift og ingen ny pakke), og den skalerer med systemet som i dag.
+  - **Avrunding** (mitt forslag): 8, 10 og 12 som over. Plakater i lister bruker 10, plakat i seriedetaljer 8, knapper 10 og flater 12.
+  - **Logo: logo 1**, en fremdriftsring med en avspillingstrekant, tegnet som symbol uten tekst (navnet kan bli byttet, D-025). Fargen settes til `#0F766E` (aksenten i lys modus) som standard; det er mitt forslag, og den endelige fargen avgjøres i F8 steg 8 (ikon).
+  - **Kodestruktur (F8 steg 3a):** `lightColors` og `darkColors` i `src/theme.ts`, `useTheme()` og `useThemedStyles()` i `src/useTheme.ts` (bygger på `useColorScheme()`, ingen provider for fargene), navigasjonen temas med `ThemeProvider` og `DefaultTheme` fra `expo-router` (`src/navigationTheme.ts`), og `userInterfaceStyle: "automatic"`. Hver komponent lager stilene sine med en `createStyles(colors)` på modulnivå. Radius og skriftskala blir konstanter først når komponentene bruker dem (steg 5–7), ikke på forhånd. Det gamle `colors`-objektet ble fjernet i steg 3b. En liten `Spinner` (aksentfarge) erstatter de 8 `ActivityIndicator`-ene, og `OverviewList` har en egen `RefreshControl` i aksent- og flatefarge. `expo-system-ui` (~58.0.6) er installert etter at brukeren sa ja: Expo skriver at Android i en development build ignorerer `userInterfaceStyle` uten den.
+- **Begrunnelse:** C er den roligste og står nærmest «enkel å skjønne» som brukeren liker. B-radene gir Oversikt, som er skjermen man ser mest, større plakater og mer TV-følelse uten at hele appen blir mørk. Å la mørk modus følge telefonen koster ingen innstillinger og ingen ekstra lagring. Systemskriften holder pakkene uendret og passer med D-007. Logo 1 er den som tåler monokrom og små størrelser best: ringen og trekanten leser som «fremdrift» og «spill av» også i 32 px.
+- **Konsekvenser:**
+  - Alle komponenter som bruker `colors` (27 filer) må over til de to palettene i F8 steg 3, og Oversikt og Seriedetaljer bygges om til layouten over i steg 5–7. Plassholderfargen for plakater og skillelinjene bruker `line`.
+  - Mockupen er ikke kode. Plakatene der er fargeflater; i appen er de bilder fra TVmaze. Kombinasjonen C-fanelinje og B-rader i Oversikt ses først i Expo Go.
+  - Den uskarpe plakaten bak seriehodet i B (og en `blurRadius` på `Image`) tas ikke med.
+  - Feilfargen i mørk modus (`#F87171`) og logofargen er mine valg som brukeren ikke har kommentert.
+  - Mockupen ligger bare i en privat side utenfor repoet. Verdiene over er det som gjelder; siden er et visuelt referansepunkt.
+- **Alternativer vurdert:** A (myke kort, indigo; tydelige seksjoner, men tyngre med kort rundt alt), B hele veien (oransje, uskarp plakat bak seriehodet; mest TV-følelse, men en hardkodet bakgrunn å vedlikeholde og mer komplisert), manuell lys og mørk bryter (krever lagring og en innstillingsskjerm), og logo 2 (episodeliste) og logo 3 (kalender med avspillingstrekant).

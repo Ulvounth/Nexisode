@@ -4,7 +4,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useSession } from '@/auth/useSession';
 import { useFollowedShowIds } from '@/query/useFollowedShowIds';
 import { useSetFollowed } from '@/query/useSetFollowed';
-import { colors, spacing } from '@/theme';
+import { spacing, type Colors } from '@/theme';
+import { useThemedStyles } from '@/useTheme';
 
 import { Button } from './Button';
 import { canRetry } from './canRetry';
@@ -51,6 +52,7 @@ type SignedInProps = {
 
 /** Split out so the hooks run only for a signed-in user. */
 function SignedInFollowButton({ showId, userId }: SignedInProps) {
+  const styles = useThemedStyles(createStyles);
   const followed = useFollowedShowIds(userId);
   const setFollowed = useSetFollowed(userId);
 
@@ -89,6 +91,8 @@ function SignedInFollowButton({ showId, userId }: SignedInProps) {
 }
 
 function ErrorText({ error }: { error: unknown }) {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <Text accessibilityRole="alert" style={styles.error}>
       {errorMessage(error)}
@@ -96,11 +100,13 @@ function ErrorText({ error }: { error: unknown }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    gap: spacing.sm,
-  },
-  error: {
-    color: colors.error,
-  },
-});
+function createStyles(colors: Colors) {
+  return StyleSheet.create({
+    container: {
+      gap: spacing.sm,
+    },
+    error: {
+      color: colors.error,
+    },
+  });
+}

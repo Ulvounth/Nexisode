@@ -3,7 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { User } from '@/domain/user';
 import { signOut } from '@/supabase';
-import { colors, spacing } from '@/theme';
+import { spacing, type Colors } from '@/theme';
+import { useThemedStyles } from '@/useTheme';
 
 import { Button } from './Button';
 import { errorMessage } from './errorMessage';
@@ -14,6 +15,7 @@ type Props = {
 
 /** Who is signed in, with a sign-out button. */
 export function AccountBar({ user }: Props) {
+  const styles = useThemedStyles(createStyles);
   const [signingOut, setSigningOut] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
 
@@ -55,29 +57,31 @@ export function AccountBar({ user }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    padding: spacing.md,
-    gap: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  who: {
-    flex: 1,
-  },
-  label: {
-    color: colors.textMuted,
-    fontSize: 12,
-  },
-  email: {
-    color: colors.text,
-  },
-  error: {
-    color: colors.error,
-  },
-});
+function createStyles(colors: Colors) {
+  return StyleSheet.create({
+    container: {
+      padding: spacing.md,
+      gap: spacing.sm,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.line,
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+    },
+    who: {
+      flex: 1,
+    },
+    label: {
+      color: colors.muted,
+      fontSize: 12,
+    },
+    email: {
+      color: colors.text,
+    },
+    error: {
+      color: colors.error,
+    },
+  });
+}

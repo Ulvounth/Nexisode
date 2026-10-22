@@ -1,6 +1,7 @@
 import { Alert, Linking, Pressable, StyleSheet, Text } from 'react-native';
 
-import { colors, spacing } from '@/theme';
+import { type Colors, spacing } from '@/theme';
+import { useThemedStyles } from '@/useTheme';
 
 type Props = {
   /** The show's page at TVmaze. */
@@ -9,6 +10,8 @@ type Props = {
 
 /** The attribution TVmaze's license requires (D-003). */
 export function TvmazeCredit({ url }: Props) {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <Pressable
       accessibilityRole="link"
@@ -28,9 +31,11 @@ export function TvmazeCredit({ url }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  link: {
-    color: colors.primary,
-    textDecorationLine: 'underline',
-  },
-});
+function createStyles(colors: Colors) {
+  return StyleSheet.create({
+    link: {
+      color: colors.accent,
+      textDecorationLine: 'underline',
+    },
+  });
+}

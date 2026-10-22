@@ -8,7 +8,8 @@ import {
 } from 'react-native';
 
 import { signIn } from '@/supabase';
-import { colors, spacing } from '@/theme';
+import { spacing, type Colors } from '@/theme';
+import { useTheme, useThemedStyles } from '@/useTheme';
 
 import { Button } from './Button';
 import { errorMessage } from './errorMessage';
@@ -19,6 +20,8 @@ import { errorMessage } from './errorMessage';
  * which replaces this form, so nothing is reported back from here.
  */
 export function SignInForm() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -71,7 +74,7 @@ export function SignInForm() {
         value={email}
         onChangeText={edit(setEmail)}
         placeholder="E-post"
-        placeholderTextColor={colors.textMuted}
+        placeholderTextColor={colors.muted}
         accessibilityLabel="E-post"
         keyboardType="email-address"
         autoCapitalize="none"
@@ -87,7 +90,7 @@ export function SignInForm() {
         value={password}
         onChangeText={edit(setPassword)}
         placeholder="Passord"
-        placeholderTextColor={colors.textMuted}
+        placeholderTextColor={colors.muted}
         accessibilityLabel="Passord"
         secureTextEntry
         autoCapitalize="none"
@@ -112,27 +115,29 @@ export function SignInForm() {
   );
 }
 
-const styles = StyleSheet.create({
-  content: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  intro: {
-    color: colors.text,
-    textAlign: 'center',
-  },
-  input: {
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderWidth: 1,
-    // The edge is all that shows where the field is, so it needs 3:1 contrast.
-    borderColor: colors.textMuted,
-    borderRadius: 8,
-    color: colors.text,
-  },
-  error: {
-    color: colors.error,
-  },
-});
+function createStyles(colors: Colors) {
+  return StyleSheet.create({
+    content: {
+      flexGrow: 1,
+      justifyContent: 'center',
+      padding: spacing.lg,
+      gap: spacing.md,
+    },
+    intro: {
+      color: colors.text,
+      textAlign: 'center',
+    },
+    input: {
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.md,
+      borderWidth: 1,
+      // The edge is all that shows where the field is, so it needs 3:1 contrast.
+      borderColor: colors.muted,
+      borderRadius: 8,
+      color: colors.text,
+    },
+    error: {
+      color: colors.error,
+    },
+  });
+}

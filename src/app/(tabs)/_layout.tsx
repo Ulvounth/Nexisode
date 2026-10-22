@@ -2,7 +2,7 @@ import { Tabs } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { ColorValue } from 'react-native';
 
-import { colors } from '@/theme';
+import { useTheme } from '@/useTheme';
 
 type TabIconProps = {
   name: SymbolViewProps['name'];
@@ -15,11 +15,13 @@ function TabIcon({ name, color, size }: TabIconProps) {
 }
 
 export default function TabsLayout() {
+  const { colors } = useTheme();
+
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.muted,
       }}
     >
       <Tabs.Screen

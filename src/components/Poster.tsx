@@ -1,6 +1,7 @@
 import { Image, StyleSheet, View } from 'react-native';
 
-import { colors } from '@/theme';
+import type { Colors } from '@/theme';
+import { useThemedStyles } from '@/useTheme';
 
 type Props = {
   /** Null shows the grey box, e.g. for a show with no image or one still loading. */
@@ -12,6 +13,8 @@ type Props = {
  * placeholder row has the size of the row it stands in for.
  */
 export function Poster({ imageUrl }: Props) {
+  const styles = useThemedStyles(createStyles);
+
   return imageUrl ? (
     <Image source={{ uri: imageUrl }} style={styles.poster} />
   ) : (
@@ -19,12 +22,14 @@ export function Poster({ imageUrl }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  // Also the placeholder when there is no image.
-  poster: {
-    width: 56,
-    height: 80,
-    borderRadius: 4,
-    backgroundColor: colors.border,
-  },
-});
+function createStyles(colors: Colors) {
+  return StyleSheet.create({
+    // Also the placeholder when there is no image.
+    poster: {
+      width: 56,
+      height: 80,
+      borderRadius: 4,
+      backgroundColor: colors.line,
+    },
+  });
+}

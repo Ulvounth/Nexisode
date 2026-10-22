@@ -1,7 +1,8 @@
 import type { ReactElement } from 'react';
-import { SectionList, StyleSheet, Text } from 'react-native';
+import { RefreshControl, SectionList, StyleSheet, Text } from 'react-native';
 
-import { colors, spacing } from '@/theme';
+import { spacing, type Colors } from '@/theme';
+import { useTheme, useThemedStyles } from '@/useTheme';
 
 import { OverviewItem } from './OverviewItem';
 import type { OverviewSection } from './overviewSections';
@@ -33,6 +34,9 @@ export function OverviewList({
   refreshing,
   onRefresh,
 }: Props) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <SectionList
       sections={sections}
@@ -54,23 +58,34 @@ export function OverviewList({
       ListEmptyComponent={empty}
       // Lets a centered message fill what the header leaves.
       contentContainerStyle={styles.content}
-      refreshing={refreshing}
-      onRefresh={onRefresh}
+      // The colors are set so the pull-down indicator is not a white disc in dark
+      // mode: `tintColor` is iOS, the other two are Android.
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor={colors.accent}
+          colors={[colors.accent]}
+          progressBackgroundColor={colors.surface}
+        />
+      }
     />
   );
 }
 
-const styles = StyleSheet.create({
-  content: {
-    flexGrow: 1,
-  },
-  // A background, so the rows do not show through if the heading sticks.
-  sectionTitle: {
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    backgroundColor: colors.background,
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-});
+function createStyles(colors: Colors) {
+  return StyleSheet.create({
+    content: {
+      flexGrow: 1,
+    },
+    // A background, so the rows do not show through if the heading sticks.
+    sectionTitle: {
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.md,
+      backgroundColor: colors.bg,
+      color: colors.text,
+      fontSize: 18,
+      fontWeight: '700',
+    },
+  });
+}

@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { type SessionState, useSession } from '@/auth/useSession';
 import { AccountBar } from '@/components/AccountBar';
@@ -7,7 +7,9 @@ import { CenteredMessage } from '@/components/CenteredMessage';
 import { ErrorState } from '@/components/ErrorState';
 import { FollowedShowsList } from '@/components/FollowedShowsList';
 import { SignInForm } from '@/components/SignInForm';
-import { colors } from '@/theme';
+import { Spinner } from '@/components/Spinner';
+import type { Colors } from '@/theme';
+import { useThemedStyles } from '@/useTheme';
 
 function renderSession(
   session: SessionState,
@@ -17,7 +19,7 @@ function renderSession(
     case 'loading':
       return (
         <CenteredMessage text="Henter innlogging …">
-          <ActivityIndicator color={colors.primary} />
+          <Spinner />
         </CenteredMessage>
       );
     case 'error':
@@ -38,6 +40,7 @@ function renderSession(
 export default function MyShowsScreen() {
   const router = useRouter();
   const session = useSession();
+  const styles = useThemedStyles(createStyles);
 
   return (
     <View style={styles.container}>
@@ -51,9 +54,11 @@ export default function MyShowsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-});
+function createStyles(colors: Colors) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.bg,
+    },
+  });
+}

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, spacing } from '@/theme';
+import { spacing, type Colors } from '@/theme';
+import { useThemedStyles } from '@/useTheme';
 
 type Props = {
   text: string;
@@ -10,6 +11,8 @@ type Props = {
 
 /** A message in the middle of the available space, for empty and error states. */
 export function CenteredMessage({ text, children }: Props) {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <View style={styles.container}>
       <Text style={styles.text}>{text}</Text>
@@ -18,15 +21,17 @@ export function CenteredMessage({ text, children }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.lg,
-  },
-  text: {
-    color: colors.textMuted,
-    textAlign: 'center',
-  },
-});
+function createStyles(colors: Colors) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: spacing.lg,
+    },
+    text: {
+      color: colors.muted,
+      textAlign: 'center',
+    },
+  });
+}

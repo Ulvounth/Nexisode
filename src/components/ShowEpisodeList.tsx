@@ -1,11 +1,12 @@
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, SectionList, StyleSheet, View } from 'react-native';
+import { SectionList, StyleSheet, View } from 'react-native';
 
 import type { Episode } from '@/domain/episode';
 import { groupBySeason } from '@/domain/seasons';
 import type { Show } from '@/domain/show';
 import { useShowEpisodes } from '@/query/useShowEpisodes';
-import { colors } from '@/theme';
+import type { Colors } from '@/theme';
+import { useThemedStyles } from '@/useTheme';
 
 import { canRetry } from './canRetry';
 import { CenteredMessage } from './CenteredMessage';
@@ -17,6 +18,7 @@ import { NextToWatch } from './NextToWatch';
 import { rowMarking } from './rowMarking';
 import { SeasonHeader } from './SeasonHeader';
 import { ShowInfo } from './ShowInfo';
+import { Spinner } from './Spinner';
 import { useOnAppActive } from './useOnAppActive';
 import type { Watching } from './watching';
 
@@ -42,6 +44,7 @@ type Props = {
  * of episodes).
  */
 export function ShowEpisodeList({ show, watching }: Props) {
+  const styles = useThemedStyles(createStyles);
   const { data, error, isError, isPending, refetch } = useShowEpisodes(show.id);
   // Read on every render, like in `NextAiring`: whether an episode is out is
   // what lets a row be marked.
@@ -145,6 +148,7 @@ function EpisodesStatus({
   error,
   onRetry,
 }: EpisodesStatusProps) {
+  const styles = useThemedStyles(createStyles);
   let content: ReactNode;
   if (isError) {
     content = (
@@ -156,7 +160,7 @@ function EpisodesStatus({
   } else if (isPending) {
     content = (
       <CenteredMessage text="Henter episoder …">
-        <ActivityIndicator color={colors.primary} />
+        <Spinner />
       </CenteredMessage>
     );
   } else {
@@ -169,11 +173,13 @@ function EpisodesStatus({
   return <View style={styles.status}>{content}</View>;
 }
 
-const styles = StyleSheet.create({
-  list: {
-    backgroundColor: colors.background,
-  },
-  status: {
-    minHeight: 160,
-  },
-});
+function createStyles(colors: Colors) {
+  return StyleSheet.create({
+    list: {
+      backgroundColor: colors.bg,
+    },
+    status: {
+      minHeight: 160,
+    },
+  });
+}

@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { colors, spacing } from '@/theme';
+import { spacing, type Colors } from '@/theme';
+import { useThemedStyles } from '@/useTheme';
 
 type Props = {
   title: string;
@@ -10,6 +11,8 @@ type Props = {
 };
 
 export function Button({ title, onPress, disabled = false }: Props) {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -23,22 +26,24 @@ export function Button({ title, onPress, disabled = false }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  button: {
-    // The touch target Android recommends; the padding alone gives about 35.
-    minHeight: 48,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.primary,
-  },
-  disabled: {
-    opacity: 0.5,
-  },
-  text: {
-    color: colors.background,
-    fontWeight: '600',
-  },
-});
+function createStyles(colors: Colors) {
+  return StyleSheet.create({
+    button: {
+      // The touch target Android recommends; the padding alone gives about 35.
+      minHeight: 48,
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.md,
+      borderRadius: 8,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.accent,
+    },
+    disabled: {
+      opacity: 0.5,
+    },
+    text: {
+      color: colors.onAccent,
+      fontWeight: '600',
+    },
+  });
+}

@@ -4,11 +4,13 @@ import { StyleSheet, View } from 'react-native';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { ShowDetails } from '@/components/ShowDetails';
 import { parseShowId } from '@/domain/showId';
-import { colors } from '@/theme';
+import type { Colors } from '@/theme';
+import { useThemedStyles } from '@/useTheme';
 
 export default function ShowScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const showId = parseShowId(id);
+  const styles = useThemedStyles(createStyles);
 
   return (
     <View style={styles.container}>
@@ -23,9 +25,11 @@ export default function ShowScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-});
+function createStyles(colors: Colors) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.bg,
+    },
+  });
+}

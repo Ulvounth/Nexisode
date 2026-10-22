@@ -1,7 +1,8 @@
 import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, spacing } from '@/theme';
+import { spacing, type Colors } from '@/theme';
+import { useTheme, useThemedStyles } from '@/useTheme';
 
 type Props = {
   season: number;
@@ -16,6 +17,9 @@ export function SeasonHeader({
   expanded,
   onToggle,
 }: Props) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -29,7 +33,7 @@ export function SeasonHeader({
             ? { ios: 'chevron.down', android: 'keyboard_arrow_down' }
             : { ios: 'chevron.right', android: 'keyboard_arrow_right' }
         }
-        tintColor={colors.textMuted}
+        tintColor={colors.muted}
         size={20}
       />
       <View style={styles.texts}>
@@ -42,32 +46,34 @@ export function SeasonHeader({
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-    backgroundColor: colors.background,
-  },
-  pressed: {
-    opacity: 0.6,
-  },
-  texts: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: spacing.sm,
-  },
-  title: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  count: {
-    color: colors.textMuted,
-  },
-});
+function createStyles(colors: Colors) {
+  return StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.md,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.line,
+      backgroundColor: colors.bg,
+    },
+    pressed: {
+      opacity: 0.6,
+    },
+    texts: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      gap: spacing.sm,
+    },
+    title: {
+      color: colors.text,
+      fontSize: 16,
+      fontWeight: '600',
+    },
+    count: {
+      color: colors.muted,
+    },
+  });
+}

@@ -1,12 +1,12 @@
-import { ActivityIndicator, FlatList } from 'react-native';
+import { FlatList } from 'react-native';
 
 import { useFollowedShowIds } from '@/query/useFollowedShowIds';
-import { colors } from '@/theme';
 
 import { canRetry } from './canRetry';
 import { CenteredMessage } from './CenteredMessage';
 import { ErrorState } from './ErrorState';
 import { FollowedShowRow } from './FollowedShowRow';
+import { Spinner } from './Spinner';
 
 type Props = {
   userId: string;
@@ -30,7 +30,7 @@ export function FollowedShowsList({ userId, onSelect }: Props) {
     }
     return (
       <CenteredMessage text="Henter serier du følger …">
-        <ActivityIndicator color={colors.primary} />
+        <Spinner />
       </CenteredMessage>
     );
   }

@@ -3,7 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { findNextAiring, unpublishedEpisodes } from '@/domain/airing';
 import type { Episode } from '@/domain/episode';
-import { colors, spacing } from '@/theme';
+import { spacing, type Colors } from '@/theme';
+import { useThemedStyles } from '@/useTheme';
 
 import { formatAiring } from './formatAiring';
 import { formatEpisode } from './formatEpisodes';
@@ -19,6 +20,7 @@ type Props = {
  * date for what is left), since the info above already says if the show is over.
  */
 export function NextAiring({ episodes }: Props) {
+  const styles = useThemedStyles(createStyles);
   // A long show has thousands of episodes, and the parent renders again each time
   // a season is opened or closed, so the whole list is scanned only when the
   // episodes change. What is left (usually a few) is all that can be next later.
@@ -49,24 +51,26 @@ export function NextAiring({ episodes }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    gap: 2,
-    padding: spacing.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    borderRadius: 8,
-  },
-  label: {
-    color: colors.textMuted,
-    fontSize: 13,
-  },
-  when: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  episode: {
-    color: colors.textMuted,
-  },
-});
+function createStyles(colors: Colors) {
+  return StyleSheet.create({
+    container: {
+      gap: 2,
+      padding: spacing.md,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.line,
+      borderRadius: 8,
+    },
+    label: {
+      color: colors.muted,
+      fontSize: 13,
+    },
+    when: {
+      color: colors.text,
+      fontSize: 16,
+      fontWeight: '600',
+    },
+    episode: {
+      color: colors.muted,
+    },
+  });
+}

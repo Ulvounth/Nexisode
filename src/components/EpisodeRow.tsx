@@ -2,7 +2,8 @@ import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Episode } from '@/domain/episode';
-import { colors, spacing } from '@/theme';
+import { spacing, type Colors } from '@/theme';
+import { useTheme, useThemedStyles } from '@/useTheme';
 
 import { formatDate } from './formatDate';
 import { formatEpisode } from './formatEpisodes';
@@ -15,6 +16,8 @@ type Props = {
 };
 
 export function EpisodeRow({ episode, marking }: Props) {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <Pressable
       // A long press marks everything up to this episode. A press does nothing.
@@ -46,6 +49,9 @@ type ToggleProps = {
 };
 
 function WatchedToggle({ episode, marking }: ToggleProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -70,43 +76,45 @@ function WatchedToggle({ episode, marking }: ToggleProps) {
             ? { ios: 'checkmark.circle.fill', android: 'check_circle' }
             : { ios: 'circle', android: 'radio_button_unchecked' }
         }
-        tintColor={marking.watched ? colors.primary : colors.textMuted}
+        tintColor={marking.watched ? colors.accent : colors.muted}
         size={28}
       />
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-  },
-  pressed: {
-    opacity: 0.6,
-  },
-  disabled: {
-    opacity: 0.5,
-  },
-  // Wide enough for the episode numbers of long-running shows (several hundred).
-  number: {
-    width: 40,
-    color: colors.textMuted,
-    fontVariant: ['tabular-nums'],
-    textAlign: 'right',
-  },
-  texts: {
-    flex: 1,
-    gap: 2,
-  },
-  name: {
-    color: colors.text,
-  },
-  date: {
-    color: colors.textMuted,
-    fontSize: 13,
-  },
-});
+function createStyles(colors: Colors) {
+  return StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.md,
+    },
+    pressed: {
+      opacity: 0.6,
+    },
+    disabled: {
+      opacity: 0.5,
+    },
+    // Wide enough for the episode numbers of long-running shows (several hundred).
+    number: {
+      width: 40,
+      color: colors.muted,
+      fontVariant: ['tabular-nums'],
+      textAlign: 'right',
+    },
+    texts: {
+      flex: 1,
+      gap: 2,
+    },
+    name: {
+      color: colors.text,
+    },
+    date: {
+      color: colors.muted,
+      fontSize: 13,
+    },
+  });
+}

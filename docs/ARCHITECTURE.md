@@ -2,7 +2,7 @@
 
 Beskriver arkitekturen som faktisk eksisterer. Spekulativ arkitektur hører ikke hjemme her; besluttet retning står i `DECISIONS.md`, planlagt arbeid i `ROADMAP.md`.
 
-Sist oppdatert: 2026-10-22 (F7 steg 2: tilgjengelighet, kontrast, trykkflater og overskrifter)
+Sist oppdatert: 2026-10-22 (F8 steg 3: lys og mørk palett, `useTheme()`, og alle komponenter bruker temaet)
 
 ## Status
 
@@ -15,7 +15,7 @@ Besluttet retning: en Expo-klient (React Native, TypeScript) som snakker direkte
 Valgene er begrunnet i D-008 (oppsett), D-009 (faner), D-012 (tester) og D-013 (import-alias).
 
 ```text
-src/app/_layout.tsx           Rotlayout: QueryClientProvider, SessionProvider og Stack med (tabs) og show/[id]
+src/app/_layout.tsx           Rotlayout: QueryClientProvider, SessionProvider, ThemeProvider (navigasjonstema) og Stack med (tabs) og show/[id]
 src/app/(tabs)/_layout.tsx    Faner: Oversikt, Søk, Mine serier
 src/app/(tabs)/index.tsx      Oversikt: velger visning ut fra useSession; innlogget gir EpisodeOverview
 src/app/(tabs)/search.tsx     Søk: søkefelt og ShowSearchResults
@@ -34,6 +34,7 @@ src/components/               Komponenter og små UI-hjelpere. Tilstander: Cente
                               Sette episoder: WatchingEpisodeList, NextToWatch, rowMarking,
                               watching (typene).
                               Button er den felles knappen. Poster er plakaten i listerader.
+                              Spinner er lasteindikatoren, i aksentfarge.
 src/query/                    TanStack Query: createQueryClient og hooks
                               (useShowSearch, useShow, useShowEpisodes, useFollowedShowIds,
                               useSetFollowed, useFollowedEpisodes, useRefreshFollowedEpisodes,
@@ -47,8 +48,10 @@ src/domain/                   Appens egne typer og rene hjelpere: Show, Episode,
 jest/timeZoneEnvironment.js   Jest-miljø som setter tidssonen per testfil (se «Datologikk»)
 src/tvmaze/                   TVmaze-modulen (se under); index.ts er eneste inngang
 src/supabase/                 Supabase-modulen (se under); index.ts er eneste inngang
-src/theme.ts                  Farger og avstander
-src/theme.test.ts             Smoke-test av testoppsettet (Jest og aliaset @/)
+src/theme.ts                  Fargepaletter (lys og mørk, D-026) og avstander
+src/useTheme.ts               useTheme (palett etter telefonens utseende) og useThemedStyles
+src/navigationTheme.ts        createNavigationTheme: paletten som tema for header, fanelinje og skjermbakgrunn
+src/theme.test.ts             Smoke-test av testoppsettet (Jest og aliaset @/) og kontrasttester for begge paletter
 supabase/config.toml          Supabase CLI-konfigurasjon fra `supabase init`
 supabase/migrations/          Migrasjoner (D-006); se «Database»
 .env.example                  Miljøvariabler uten verdier; `.env` er ikke i repoet
@@ -74,9 +77,11 @@ eslint.config.js              Flat config: eslint-config-expo og Prettier
 
 ## Tema
 
-`src/theme.ts` eksporterer `colors` (med `error` for feiltekst under skjemaer) og `spacing` som konstanter. Det finnes ingen provider eller kontekst, og bare light-tema (mørk modus er utenfor MVP).
+`src/theme.ts` eksporterer typen `Colors`, de to palettene `lightColors` og `darkColors` (samme nøkler: `bg`, `surface`, `text`, `muted`, `line`, `accent`, `onAccent`, `soft`, `error`) og `spacing`. Verdiene og kontrasten står i D-026. `src/useTheme.ts` har `useTheme()`, som gir `scheme` og `colors` etter telefonens utseende (`useColorScheme()`, lys hvis telefonen ikke har noe), og `useThemedStyles(create)`, som bygger stilene fra paletten og husker dem til utseendet endres. `create` er en funksjon `createStyles(colors)` på modulnivå i komponenten. Det finnes ingen provider for fargene. Navigasjonen får paletten gjennom `ThemeProvider` fra `expo-router` i rotlayouten (`createNavigationTheme` i `src/navigationTheme.ts`), så header, fanelinje og skjermbakgrunn følger med. `app.json` har `userInterfaceStyle: "automatic"`.
 
-**Tilgjengelighet (F7 steg 2, 2026-10-22).** Kontrasten mot hvit er regnet ut for temaets farger: `text` 18,9:1, `error` 6,5:1, `textMuted` 4,83:1, `primary` 4,55:1 (også med hvit tekst på) og `border` 1,24:1. `textMuted` og `primary` er så vidt over 4,5:1 (AA for vanlig tekst), så de skal ikke lysnes. `border` er for svak til å vise hvor et felt er (3:1 kreves for kanten på et skjemafelt), så inputfeltene (søk og innlogging) bruker `textMuted` som kantfarge; `border` er bare til dekor (kort, avgrensning, plakatplassholder). Knapper (`Button`) er minst 48 dp høye, og `TvmazeCredit` har `hitSlop` på 16 (innenfor paddingen rundt, så den ikke når andre trykkflater). Tittelen i `ShowInfo` og seksjonstitlene i Oversikt har `accessibilityRole="header"`. Skriften skalerer med systemet (ingen `allowFontScaling={false}`). Ikke prøvd på en enhet: TalkBack (se «Ikke bekreftet» i `PROJECT_STATE.md`), og placeholder-fargen i inputfeltene er plattformens standard (ikke regnet ut).
+**Mønsteret (F8 steg 3, 2026-10-22):** alle komponenter og skjermer bruker temaet, og det gamle `colors`-objektet er fjernet. En komponent har `const styles = useThemedStyles(createStyles)` og en `function createStyles(colors: Colors)` nederst i filen. Trenger den fargen direkte (ikonfarge, `placeholderTextColor`, `RefreshControl`), bruker den `useTheme()` i tillegg. Oppdateringsindikatoren i Oversikt er en egen `RefreshControl` i aksent- og flatefarge, så den ikke er en hvit skive i mørk modus. `Spinner` er lasteindikatoren i aksentfarge. Skillelinjer og plakatplassholdere bruker `line`, som er svak i mørk modus (bare dekor). `src/theme.test.ts` sjekker at begge paletter har minst 4,5:1 for tekstparene appen bruker, og 3:1 for kanten på inputfelt (`muted` mot `bg`). `expo-system-ui` er installert fordi Expo skriver at Android i en development build ellers ignorerer `userInterfaceStyle`; temaet virker i Expo Go (bekreftet av brukeren 2026-10-22), men i en build er det ikke bekreftet, og komponentene har ingen automatiske tester.
+
+**Tilgjengelighet (F7 steg 2, 2026-10-22).** Kontrasten ble regnet ut for den gamle, blå paletten (F7); D-026 har tallene for den nye. Reglene gjelder fortsatt: `muted` og `accent` i lys modus er så vidt over 4,5:1 (AA for vanlig tekst) og skal ikke lysnes. `line` er for svak til å vise hvor et felt er (3:1 kreves for kanten på et skjemafelt), så inputfeltene (søk og innlogging) bruker `muted` som kantfarge; `line` er bare til dekor (avgrensning, plakatplassholder). Knapper (`Button`) er minst 48 dp høye, og `TvmazeCredit` har `hitSlop` på 16 (innenfor paddingen rundt, så den ikke når andre trykkflater). Tittelen i `ShowInfo` og seksjonstitlene i Oversikt har `accessibilityRole="header"`. Skriften skalerer med systemet (ingen `allowFontScaling={false}`). Ikke prøvd på en enhet: TalkBack (se «Ikke bekreftet» i `PROJECT_STATE.md`), og placeholder-fargen i inputfeltene er `muted` (6,27:1 i lys og 7,56:1 i mørk modus mot `bg`).
 
 ## Dataflyt (TanStack Query)
 

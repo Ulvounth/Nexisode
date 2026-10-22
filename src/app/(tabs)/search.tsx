@@ -3,10 +3,13 @@ import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { ShowSearchResults } from '@/components/ShowSearchResults';
-import { colors, spacing } from '@/theme';
+import { spacing, type Colors } from '@/theme';
+import { useTheme, useThemedStyles } from '@/useTheme';
 
 export default function SearchScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
   const [text, setText] = useState('');
   // Only the submitted term is searched; typing alone makes no calls.
   const [submitted, setSubmitted] = useState('');
@@ -18,7 +21,7 @@ export default function SearchScreen() {
         onChangeText={setText}
         onSubmitEditing={() => setSubmitted(text.trim())}
         placeholder="Søk etter serie"
-        placeholderTextColor={colors.textMuted}
+        placeholderTextColor={colors.muted}
         accessibilityLabel="Søk etter serie"
         returnKeyType="search"
         autoCorrect={false}
@@ -38,19 +41,21 @@ export default function SearchScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  input: {
-    margin: spacing.md,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderWidth: 1,
-    // The edge is all that shows where the field is, so it needs 3:1 contrast.
-    borderColor: colors.textMuted,
-    borderRadius: 8,
-    color: colors.text,
-  },
-});
+function createStyles(colors: Colors) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.bg,
+    },
+    input: {
+      margin: spacing.md,
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.md,
+      borderWidth: 1,
+      // The edge is all that shows where the field is, so it needs 3:1 contrast.
+      borderColor: colors.muted,
+      borderRadius: 8,
+      color: colors.text,
+    },
+  });
+}

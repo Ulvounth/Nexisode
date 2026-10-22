@@ -3,7 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { Episode } from '@/domain/episode';
 import { nextToWatch } from '@/domain/watched';
-import { colors, spacing } from '@/theme';
+import { spacing, type Colors } from '@/theme';
+import { useThemedStyles } from '@/useTheme';
 
 import { Button } from './Button';
 import { errorMessage } from './errorMessage';
@@ -23,6 +24,8 @@ type Props = {
  * Shows nothing when there is nothing to say, like `NextAiring`.
  */
 export function NextToWatch({ episodes, watching }: Props) {
+  const styles = useThemedStyles(createStyles);
+
   switch (watching.status) {
     case 'unavailable':
       return null;
@@ -58,6 +61,7 @@ type ReadyProps = {
 
 /** Split out so the hook runs only when the list of watched episodes is there. */
 function ReadyNextToWatch({ episodes, watching }: ReadyProps) {
+  const styles = useThemedStyles(createStyles);
   // A long show has thousands of episodes, and the parent renders again each time
   // a season is opened or closed, so the ones not watched are picked out only
   // when the episodes or the watched ones change. What is left starts with the
@@ -99,6 +103,8 @@ function ReadyNextToWatch({ episodes, watching }: ReadyProps) {
 }
 
 function ErrorText({ error }: { error: unknown }) {
+  const styles = useThemedStyles(createStyles);
+
   return (
     <Text accessibilityRole="alert" style={styles.error}>
       {errorMessage(error)}
@@ -106,31 +112,33 @@ function ErrorText({ error }: { error: unknown }) {
   );
 }
 
-const styles = StyleSheet.create({
-  status: {
-    gap: spacing.sm,
-  },
-  card: {
-    gap: 2,
-    padding: spacing.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    borderRadius: 8,
-  },
-  label: {
-    color: colors.textMuted,
-    fontSize: 13,
-  },
-  episode: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  hint: {
-    color: colors.textMuted,
-    fontSize: 13,
-  },
-  error: {
-    color: colors.error,
-  },
-});
+function createStyles(colors: Colors) {
+  return StyleSheet.create({
+    status: {
+      gap: spacing.sm,
+    },
+    card: {
+      gap: 2,
+      padding: spacing.md,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.line,
+      borderRadius: 8,
+    },
+    label: {
+      color: colors.muted,
+      fontSize: 13,
+    },
+    episode: {
+      color: colors.text,
+      fontSize: 16,
+      fontWeight: '600',
+    },
+    hint: {
+      color: colors.muted,
+      fontSize: 13,
+    },
+    error: {
+      color: colors.error,
+    },
+  });
+}

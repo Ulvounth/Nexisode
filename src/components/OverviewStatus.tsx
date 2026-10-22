@@ -1,9 +1,11 @@
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, spacing } from '@/theme';
+import { spacing, type Colors } from '@/theme';
+import { useThemedStyles } from '@/useTheme';
 
 import { Button } from './Button';
 import { errorMessage } from './errorMessage';
+import { Spinner } from './Spinner';
 
 type Props = {
   /** The number of followed shows. */
@@ -35,6 +37,7 @@ export function OverviewStatus({
   refreshError = null,
   onRetry,
 }: Props) {
+  const styles = useThemedStyles(createStyles);
   // A show that has neither arrived nor failed is still loading.
   const loading = total - loaded - errors.length;
   const failed = errors.length > 0 || refreshError !== null;
@@ -46,7 +49,7 @@ export function OverviewStatus({
     <View style={styles.container}>
       {loading > 0 ? (
         <View style={styles.progress}>
-          <ActivityIndicator color={colors.primary} />
+          <Spinner />
           {/* Counts the shows that arrived, not those that failed, so the
               number agrees with the error line below. */}
           <Text style={styles.text}>
@@ -77,26 +80,28 @@ export function OverviewStatus({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-  },
-  progress: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  text: {
-    color: colors.textMuted,
-  },
-  error: {
-    color: colors.error,
-  },
-  // The button is as wide as its text, not as the banner.
-  retry: {
-    alignSelf: 'flex-start',
-  },
-});
+function createStyles(colors: Colors) {
+  return StyleSheet.create({
+    container: {
+      gap: spacing.sm,
+      padding: spacing.md,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.line,
+    },
+    progress: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    text: {
+      color: colors.muted,
+    },
+    error: {
+      color: colors.error,
+    },
+    // The button is as wide as its text, not as the banner.
+    retry: {
+      alignSelf: 'flex-start',
+    },
+  });
+}

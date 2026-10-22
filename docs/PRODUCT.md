@@ -17,7 +17,7 @@ Kjerneløkken: **finn serie → følg → se hva som er nytt eller kommer → ma
 ## Målgruppe
 
 - **Nå:** utvikleren selv (personlig bruk).
-- **På sikt:** offentlig app i App Store og Google Play, primært for norske brukere som ser serier på flere tjenester.
+- **På sikt:** offentlig app i App Store og Google Play, først og fremst for norske brukere som ser serier på flere tjenester. Brukeren vil ha appen internasjonal etter hvert (2026-10-22): språk og navn planlegges for det i F8 (`ROADMAP.md`).
 - MVP-en bygges som personlig app. Valg som ville blokkert en offentlig lansering unngås, men lanseringskrav (se «Før offentlig publisering» i `ROADMAP.md`) løses først når de blir aktuelle.
 - Plattformer: Android og iOS. Daglig testing skjer mest på Android. Windows har ingen iOS-simulator, så iOS testes på fysisk enhet hvis tilgjengelig.
 
@@ -52,7 +52,7 @@ Målet er den kompakte kjerneløkken over, for én innlogget bruker:
 - Sosial eller anonym innlogging.
 - Registrering i appen. Innlogging bruker e-post og passord, og kontoen opprettes i Supabase-dashboardet (D-019). Registrering, e-postbekreftelse og passordreset kommer før offentlig publisering.
 - Kontosletting og personvernerklæring. Dette er krav *før offentlig publisering*, men tabellene lages slik at sletting blir enkel (f.eks. `on delete cascade`).
-- Offline-modus, mørk modus og temavalg, flere språk.
+- Offline-modus og manuelt temavalg. Mørk modus som følger telefonen (D-026) og flere språk er planlagt i F8, etter MVP-en.
 - Statistikk, anbefalinger, sosiale funksjoner, import fra Trakt eller TV Time.
 - Webversjon.
 
@@ -100,7 +100,7 @@ Avgjort med brukeren 2026-10-21. Hvordan det lagres: D-023 i `DECISIONS.md`. Byg
 
 Ikke avgjort. Avgjøres før fasen som trenger svaret, og flyttes da til denne filen som fast beslutning eller til `DECISIONS.md`.
 
-- Antakelse: tekstene i appen er på norsk.
+- Tekstene i appen er norske i dag. Appen skal bli internasjonal etter hvert (avgjort 2026-10-22), med engelsk som grunnspråk og norsk som oversettelse (F8 steg 4). Innholdet fra TVmaze (beskrivelser, episodenavn) er engelsk uansett.
 - Antakelse: søk og seriedetaljer krever ikke innlogging; «Følg» og alt som lagres gjør det.
 
 ## Senere ideer (ikke MVP-krav)
@@ -111,4 +111,4 @@ Hvert punkt krever en eksplisitt beslutning før det planlegges i detalj.
 - «Nytt siden sist»-dashboard.
 - Norsk strømmetilgjengelighet via en ekstra datakilde (f.eks. TMDB watch providers).
 - Synk av TVmaze-data til Supabase (for varsler og raskere spørringer).
-- Mørk modus og temavalg.
+- Manuelt temavalg (lys eller mørk uavhengig av telefonen). Mørk modus som følger telefonen er planlagt i F8 (D-026).
