@@ -2,7 +2,7 @@
 
 Viktige arkitektur- og produktbeslutninger som fremtidige sesjoner må kjenne til. Trivielle kodevalg logges ikke.
 
-Sist oppdatert: 2026-10-22 (D-026: designretning «rolig» med lys og mørk modus og logo 1)
+Sist oppdatert: 2026-10-22 (D-027: eget typet språklag og `expo-localization`)
 
 ## Format
 
@@ -391,3 +391,23 @@ Anbefalingene er forslag, ikke avgjort.
   - Feilfargen i mørk modus (`#F87171`) og logofargen er mine valg som brukeren ikke har kommentert.
   - Mockupen ligger bare i en privat side utenfor repoet. Verdiene over er det som gjelder; siden er et visuelt referansepunkt.
 - **Alternativer vurdert:** A (myke kort, indigo; tydelige seksjoner, men tyngre med kort rundt alt), B hele veien (oransje, uskarp plakat bak seriehodet; mest TV-følelse, men en hardkodet bakgrunn å vedlikeholde og mer komplisert), manuell lys og mørk bryter (krever lagring og en innstillingsskjerm), og logo 2 (episodeliste) og logo 3 (kalender med avspillingstrekant).
+
+## D-027: Språk: et eget typet språklag med engelsk som grunnspråk, og `expo-localization`
+
+- **Status:** Besluttet 2026-10-22 (F8 steg 4). Brukeren svarte «gå for det du anbefaler» og «greit ja» på at `expo-localization` installeres. Ikke bygget ennå.
+- **Kontekst:** Appen skal bli internasjonal (`PRODUCT.md`). I dag er ca. 70 norske tekster skrevet direkte i omtrent 33 filer, og flere bygges utenfor React (`errorMessage`, `formatAiring`, `formatEpisode`, `showStatusLabel`, `followButtonTitle`, seksjonstitlene i Oversikt). Datoene er norske: `formatDate` bygger «DD.MM.YYYY» for hånd uten `Date` (så tidssoner ikke flytter dagen), ukedagene står i en liste, og «kl.» er hardkodet. Expos guide anbefaler `expo-localization` for telefonens språk og en egen pakke for oversettelser (eksempelet bruker `i18n-js`). Den sier at Android ikke nullstiller appen når systemspråket byttes, og at `Intl` finnes på alle plattformer med Hermes.
+- **Beslutning:**
+  - **Eget tynt språklag:** én ordbok per språk som typede objekter, `en` som grunnspråk og `nb` som oversettelse. `nb` må ha alle nøkler fra `en`, ellers feiler kompileringen. `t('nøkkel', verdier)` kan kalles fra vanlige funksjoner, ikke bare fra komponenter. Flertall via `Intl.PluralRules`.
+  - **Én ny pakke:** `expo-localization`, som leser telefonens språkliste. Ingen oversettelsespakke.
+  - **Språk:** første støttede språk i telefonens liste, ellers engelsk. `nb`, `nn` og `no` gir norsk. Språket leses på nytt når appen kommer tilbake i forgrunnen (`useOnAppActive`, D-024).
+  - **Datoer og klokkeslett** med `Intl` på språk og region fra telefonen. Det tidssonesikre grepet i `formatDate` beholdes: det bygges ikke en `Date` av en ren dato i lokal tid.
+  - **To omganger:** 4a er språklaget, datoformatene og tekstene som bygges utenfor React, med tester og de eksisterende testene som sjekker norske tekster oppdatert. 4b er tekstene i komponentene og skjermene.
+  - **Utenfor:** manuell språkvelger i appen, flere språk enn engelsk og norsk, og oversettelse av innhold fra TVmaze (beskrivelser, episodenavn og sjangre står på originalspråket).
+- **Begrunnelse:** To språk og ca. 70 tekster er lite nok til at et eget lag er kort å lese og vedlikeholde (omtrent 60 linjer pluss tester), i tråd med `CLAUDE.md` om få pakker og enkle løsninger. Typene fanger manglende oversettelser, noe `i18n-js` og `i18next` ikke gjør uten ekstra oppsett. `Intl.PluralRules` følger språkets egne flertallsregler. Alle kall er `t('nøkkel', verdier)`, så et bytte til en pakke senere er mekanisk.
+- **Konsekvenser:**
+  - Vi vedlikeholder lagret selv, og får ingen verktøy for oversettere (f.eks. eksport av ordbøker i et vanlig format). Hvor mange språk det kan vokse til før en pakke lønner seg, er ikke avgjort.
+  - Datoformatet og ukedagene blir de `Intl` gir. På norsk gir det liten forbokstav på ukedagene; om vi beholder stor forbokstav avgjøres i 4a. At `Intl` virker som forventet i Hermes i denne appen, er ikke prøvd.
+  - `app.json` kan trenge plugin-konfigurasjon for `expo-localization` (`supportedLocales`), for at iOS skal rapportere språkene riktig og for språkvalg per app. Det sjekkes mot gjeldende dokumentasjon i 4a og er ikke antatt her.
+  - Testene må sette språk eksplisitt, siden Jest ikke har en telefon.
+  - Brukeren har ikke sett eller godkjent de engelske tekstene. Claude skriver dem, og de er forslag.
+- **Alternativer vurdert:** `i18n-js` (Expos eksempel; flertall og innsetting ferdig, men tekstnøkler uten typesjekk og enklere flertallsregler), `i18next` med `react-i18next` (de facto-standard, men tre pakker for to språk), og å la tekstene stå norske (utelukker det internasjonale målet).
