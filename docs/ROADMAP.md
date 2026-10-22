@@ -23,7 +23,7 @@ Sist oppdatert: 2026-10-22 (F6 ferdig, MVP-en er komplett, F7 startet)
 
 | Fase | Innhold | Ferdig når | Status |
 |---|---|---|---|
-| **F7** | Robusthet og finpuss: feiltilstander, ytelse i lister, ikon og splash-skjerm, tilgjengelighet | Appen er klar for daglig personlig bruk | Pågår (startet 2026-10-22): steg 1, klokka leses på nytt når appen kommer tilbake i forgrunnen (D-024), er bygget, men ikke håndtestet. Resten er ikke avtalt |
+| **F7** | Robusthet og finpuss: feiltilstander, ytelse i lister, ikon og splash-skjerm, tilgjengelighet | Appen er klar for daglig personlig bruk | Pågår (startet 2026-10-22): steg 1, klokka leses på nytt når appen kommer tilbake i forgrunnen (D-024), og steg 2, tilgjengelighet (kontrast, trykkflater, overskrifter), er bygget, men ikke håndtestet. Resten er ikke avtalt |
 
 ## Senere ideer
 

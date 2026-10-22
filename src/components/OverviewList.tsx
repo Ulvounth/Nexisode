@@ -46,7 +46,9 @@ export function OverviewList({
         />
       )}
       renderSectionHeader={({ section }) => (
-        <Text style={styles.sectionTitle}>{section.title}</Text>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>
+          {section.title}
+        </Text>
       )}
       ListHeaderComponent={header}
       ListEmptyComponent={empty}

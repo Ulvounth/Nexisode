@@ -48,7 +48,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    // The edge is all that shows where the field is, so it needs 3:1 contrast.
+    borderColor: colors.textMuted,
     borderRadius: 8,
     color: colors.text,
   },

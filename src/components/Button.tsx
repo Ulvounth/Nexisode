@@ -25,10 +25,13 @@ export function Button({ title, onPress, disabled = false }: Props) {
 
 const styles = StyleSheet.create({
   button: {
+    // The touch target Android recommends; the padding alone gives about 35.
+    minHeight: 48,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
     borderRadius: 8,
     alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: colors.primary,
   },
   disabled: {

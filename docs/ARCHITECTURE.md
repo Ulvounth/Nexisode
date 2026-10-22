@@ -2,7 +2,7 @@
 
 Beskriver arkitekturen som faktisk eksisterer. Spekulativ arkitektur hører ikke hjemme her; besluttet retning står i `DECISIONS.md`, planlagt arbeid i `ROADMAP.md`.
 
-Sist oppdatert: 2026-10-22 (F7 steg 1: klokka leses på nytt når appen kommer tilbake, D-024)
+Sist oppdatert: 2026-10-22 (F7 steg 2: tilgjengelighet, kontrast, trykkflater og overskrifter)
 
 ## Status
 
@@ -75,6 +75,8 @@ eslint.config.js              Flat config: eslint-config-expo og Prettier
 ## Tema
 
 `src/theme.ts` eksporterer `colors` (med `error` for feiltekst under skjemaer) og `spacing` som konstanter. Det finnes ingen provider eller kontekst, og bare light-tema (mørk modus er utenfor MVP).
+
+**Tilgjengelighet (F7 steg 2, 2026-10-22).** Kontrasten mot hvit er regnet ut for temaets farger: `text` 18,9:1, `error` 6,5:1, `textMuted` 4,83:1, `primary` 4,55:1 (også med hvit tekst på) og `border` 1,24:1. `textMuted` og `primary` er så vidt over 4,5:1 (AA for vanlig tekst), så de skal ikke lysnes. `border` er for svak til å vise hvor et felt er (3:1 kreves for kanten på et skjemafelt), så inputfeltene (søk og innlogging) bruker `textMuted` som kantfarge; `border` er bare til dekor (kort, avgrensning, plakatplassholder). Knapper (`Button`) er minst 48 dp høye, og `TvmazeCredit` har `hitSlop` på 16 (innenfor paddingen rundt, så den ikke når andre trykkflater). Tittelen i `ShowInfo` og seksjonstitlene i Oversikt har `accessibilityRole="header"`. Skriften skalerer med systemet (ingen `allowFontScaling={false}`). Ikke prøvd på en enhet: TalkBack (se «Ikke bekreftet» i `PROJECT_STATE.md`), og placeholder-fargen i inputfeltene er plattformens standard (ikke regnet ut).
 
 ## Dataflyt (TanStack Query)
 

@@ -32,7 +32,9 @@ export function ShowInfo({ show, children }: Props) {
           <View style={styles.poster} />
         )}
         <View style={styles.texts}>
-          <Text style={styles.name}>{show.name}</Text>
+          <Text accessibilityRole="header" style={styles.name}>
+            {show.name}
+          </Text>
           {/* Index keys are safe: the list is rebuilt from props and never reordered,
               and the texts are not guaranteed to be unique. */}
           {facts.map((fact, index) => (
