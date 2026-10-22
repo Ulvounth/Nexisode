@@ -1,0 +1,174 @@
+import { dayEpisode, localTime, makeEpisode, timedEpisode } from './fixtures';
+import { episodeIdsThrough, nextToWatch } from './watched';
+
+// These tests build their times on the device's clock (`localTime`), so they give
+// the same answer in every time zone. What counts as published in each zone is
+// tested in `airing.test.ts` and `timeZones.*`.
+
+const now = localTime('2026-10-22', '12:00');
+
+/** Three episodes that are out, then one tomorrow and one with no date. */
+function sampleEpisodes() {
+  return [
+    dayEpisode(1, '2026-10-01'),
+    dayEpisode(2, '2026-10-08'),
+    timedEpisode(3, '2026-10-15', '20:00'),
+    dayEpisode(4, '2026-10-23'),
+    makeEpisode(5),
+  ];
+}
+
+describe('nextToWatch', () => {
+  it('is the first published episode when nothing is watched', () => {
+    expect(nextToWatch(sampleEpisodes(), new Set(), now)?.id).toBe(1);
+  });
+
+  it('skips the episodes that are watched', () => {
+    expect(nextToWatch(sampleEpisodes(), new Set([1]), now)?.id).toBe(2);
+    expect(nextToWatch(sampleEpisodes(), new Set([1, 2]), now)?.id).toBe(3);
+  });
+
+  it('is the first unwatched episode when one was skipped', () => {
+    expect(nextToWatch(sampleEpisodes(), new Set([1, 3]), now)?.id).toBe(2);
+  });
+
+  it('goes back when an earlier episode is unwatched', () => {
+    expect(nextToWatch(sampleEpisodes(), new Set([1, 2, 3]), now)).toBeNull();
+    expect(nextToWatch(sampleEpisodes(), new Set([2, 3]), now)?.id).toBe(1);
+  });
+
+  it('is null when every published episode is watched', () => {
+    expect(nextToWatch(sampleEpisodes(), new Set([1, 2, 3]), now)).toBeNull();
+  });
+
+  it('never points at an episode that is not out or has no date', () => {
+    const notOut = [dayEpisode(1, '2026-10-23'), makeEpisode(2)];
+
+    expect(nextToWatch(notOut, new Set(), now)).toBeNull();
+  });
+
+  it('passes over an episode with no date in the middle of the list', () => {
+    const episodes = [
+      dayEpisode(1, '2026-10-01'),
+      makeEpisode(2),
+      dayEpisode(3, '2026-10-15'),
+    ];
+
+    expect(nextToWatch(episodes, new Set([1]), now)?.id).toBe(3);
+  });
+
+  it('follows the order of the list, not the airing times', () => {
+    const episodes = [dayEpisode(1, '2026-10-15'), dayEpisode(2, '2026-10-01')];
+
+    expect(nextToWatch(episodes, new Set(), now)?.id).toBe(1);
+    expect(nextToWatch(episodes, new Set([1]), now)?.id).toBe(2);
+  });
+
+  it('counts an episode as out from its moment on, and not before', () => {
+    const episodes = [timedEpisode(1, '2026-10-22', '12:00')];
+
+    expect(
+      nextToWatch(episodes, new Set(), localTime('2026-10-22', '11:59')),
+    ).toBeNull();
+    expect(nextToWatch(episodes, new Set(), now)?.id).toBe(1);
+  });
+
+  it('counts an episode with only a day as out from the start of that day', () => {
+    const episodes = [dayEpisode(1, '2026-10-22')];
+
+    expect(
+      nextToWatch(episodes, new Set(), localTime('2026-10-21', '23:59')),
+    ).toBeNull();
+    expect(
+      nextToWatch(episodes, new Set(), localTime('2026-10-22', '00:00'))?.id,
+    ).toBe(1);
+  });
+
+  it('ignores watched IDs that are not among the episodes', () => {
+    expect(nextToWatch(sampleEpisodes(), new Set([99, 1]), now)?.id).toBe(2);
+  });
+
+  it('is null for a show with no episodes', () => {
+    expect(nextToWatch([], new Set(), now)).toBeNull();
+  });
+
+  it('does not change what it is given', () => {
+    const episodes = sampleEpisodes();
+    const watched = new Set([1]);
+
+    nextToWatch(episodes, watched, now);
+
+    expect(episodes.map((episode) => episode.id)).toEqual([1, 2, 3, 4, 5]);
+    expect([...watched]).toEqual([1]);
+  });
+
+  it('throws for an Invalid Date, also with no episodes', () => {
+    expect(() => nextToWatch([], new Set(), new Date(NaN))).toThrow(RangeError);
+    expect(() =>
+      nextToWatch(sampleEpisodes(), new Set(), new Date(NaN)),
+    ).toThrow(RangeError);
+  });
+});
+
+describe('episodeIdsThrough', () => {
+  it('gives the published episodes from the start up to and including the one chosen', () => {
+    expect(episodeIdsThrough(sampleEpisodes(), 2, now)).toEqual([1, 2]);
+    expect(episodeIdsThrough(sampleEpisodes(), 3, now)).toEqual([1, 2, 3]);
+  });
+
+  it('gives just the first episode when the first is chosen', () => {
+    expect(episodeIdsThrough(sampleEpisodes(), 1, now)).toEqual([1]);
+  });
+
+  it('stops at the chosen episode even when later ones are out', () => {
+    expect(episodeIdsThrough(sampleEpisodes(), 1, now)).not.toContain(3);
+  });
+
+  it('leaves out episodes that are not out or have no date', () => {
+    const episodes = [
+      dayEpisode(1, '2026-10-01'),
+      makeEpisode(2),
+      dayEpisode(3, '2026-10-23'),
+      dayEpisode(4, '2026-10-15'),
+    ];
+
+    expect(episodeIdsThrough(episodes, 4, now)).toEqual([1, 4]);
+  });
+
+  it('gives nothing when the chosen episode is not out or has no date', () => {
+    expect(episodeIdsThrough(sampleEpisodes(), 4, now)).toEqual([]);
+    expect(episodeIdsThrough(sampleEpisodes(), 5, now)).toEqual([]);
+  });
+
+  it('gives nothing when the chosen episode is not in the list', () => {
+    expect(episodeIdsThrough(sampleEpisodes(), 99, now)).toEqual([]);
+    expect(episodeIdsThrough([], 1, now)).toEqual([]);
+  });
+
+  it('counts an episode as out from its moment on, and not before', () => {
+    const episodes = [
+      dayEpisode(1, '2026-10-01'),
+      timedEpisode(2, '2026-10-22', '12:00'),
+    ];
+
+    expect(
+      episodeIdsThrough(episodes, 2, localTime('2026-10-22', '11:59')),
+    ).toEqual([]);
+    expect(episodeIdsThrough(episodes, 2, now)).toEqual([1, 2]);
+  });
+
+  it('does not change what it is given', () => {
+    const episodes = sampleEpisodes();
+
+    episodeIdsThrough(episodes, 3, now);
+
+    expect(episodes.map((episode) => episode.id)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('throws for an Invalid Date, also with no episodes', () => {
+    expect(() => episodeIdsThrough([], 1, new Date(NaN))).toThrow(RangeError);
+    expect(() => episodeIdsThrough(sampleEpisodes(), 1, new Date(NaN))).toThrow(
+      RangeError,
+    );
+  });
+});
