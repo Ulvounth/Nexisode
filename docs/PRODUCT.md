@@ -2,7 +2,7 @@
 
 Source of truth for hva EpisodeHub er og skal være. Hvordan det bygges: `ARCHITECTURE.md`. Når: `ROADMAP.md`. Hvorfor: `DECISIONS.md`.
 
-Sist oppdatert: 2026-10-20 (publisert-markering og oppdatering i episodeoversikten)
+Sist oppdatert: 2026-10-21 (regler for sette episoder og *Neste å se*, D-023)
 
 ## Problem
 
@@ -26,7 +26,7 @@ Kjerneløkken: **finn serie → følg → se hva som er nytt eller kommer → ma
 | Begrep | Betydning |
 |---|---|
 | **Ny episode** | Episode som er publisert ifølge TVmaze: `airstamp` har passert, eller, for en episode uten klokkeslett, `airdate` er i dag eller tidligere (se «Episodeoversikten»). Dette er originalpublisering, ikke nødvendigvis når episoden dukker opp hos en norsk tjeneste. |
-| **Neste å se** | Første episode i en serie som brukeren ikke har markert som sett. |
+| **Neste å se** | Første publiserte episode i en serie som brukeren ikke har markert som sett (se «Sette episoder»). |
 | **Neste sending** | Neste episode som skal publiseres. Finnes ikke alltid (serien er avsluttet, eller TVmaze har ingen dato). |
 | **Originalt på** | Nettverket eller strømmetjenesten TVmaze oppgir for serien (`network` / `webChannel`). Dette er originalplattformen, ikke nødvendigvis hvor serien ligger i Norge. |
 
@@ -79,6 +79,17 @@ Avgjort med brukeren 2026-10-19. Hvordan det hentes og regnes ut: D-021 i `DECIS
 - ***Neste sending*** i seriedetaljer er den første episoden som ikke er publisert ennå, med dag og eventuelt klokkeslett på brukerens egen klokke («I dag kl. 20:00», «I morgen», «Fredag 23.10.2026»). Finnes ingen, vises ingenting.
 - **Spesialepisoder** er ikke med (D-015). Kan vurderes senere.
 
+## Sette episoder
+
+Avgjort med brukeren 2026-10-21. Hvordan det lagres: D-023 i `DECISIONS.md`. Bygges i F6.
+
+- **Markering** skjer i episodelisten i seriedetaljer: en episode markeres som sett eller usett. «Marker alt til og med denne som sett» markerer alle publiserte episoder fra starten av serien og til og med den valgte, så man kan hoppe inn midt i en serie.
+- **Bare publiserte episoder** kan markeres (samme regel for «publisert» som i oversikten). Episoder som ikke er ute, eller som mangler dato, kan ikke markeres.
+- ***Neste å se*** er første publiserte episode i TVmazes rekkefølge som ikke er markert som sett. Finnes ingen (man er à jour), har serien ingen *Neste å se*, og *Neste sending* sier hva som kommer.
+- ***Neste å se*** vises i seriedetaljer, ved siden av *Neste sending*. Den vises ikke i Oversikt eller Mine serier, og det er ikke mulig å markere fra oversikten (utenfor F6; kan vurderes senere).
+- **Historikken beholdes** når man slutter å følge en serie. Følger man serien igjen, er fremdriften der.
+- **Krever innlogging.** Ikke avgjort: om episoder kan markeres i serier man ikke følger (D-023).
+
 ## Kjente begrensninger i dataene
 
 - TVmaze oppgir originalplattformen. En lisensiert serie (f.eks. en ABC-serie som ligger på Disney+ i Norge) vises med originalplattformen, ikke den norske. Norsk tilgjengelighet krever en annen datakilde (se «Senere ideer»).
@@ -87,9 +98,9 @@ Avgjort med brukeren 2026-10-19. Hvordan det hentes og regnes ut: D-021 i `DECIS
 
 ## Åpne produktspørsmål og antakelser
 
-Ikke avgjort. Avgjøres før fasen som trenger svaret (F6), og flyttes da til denne filen som fast beslutning eller til `DECISIONS.md`.
+Ikke avgjort. Avgjøres før fasen som trenger svaret, og flyttes da til denne filen som fast beslutning eller til `DECISIONS.md`.
 
-- Skal *Neste å se* bare peke på publiserte episoder? Forslag: ja. Er man à jour, vises *Neste sending* i stedet.
+- Kan episoder markeres som sett i serier man ikke følger, og vises *Neste å se* da? Avgjøres i F6 (D-023).
 - Antakelse: tekstene i appen er på norsk.
 - Antakelse: søk og seriedetaljer krever ikke innlogging; «Følg» og alt som lagres gjør det.
 
