@@ -2,7 +2,7 @@
 
 Source of truth for hva EpisodeHub er og skal være. Hvordan det bygges: `ARCHITECTURE.md`. Når: `ROADMAP.md`. Hvorfor: `DECISIONS.md`.
 
-Sist oppdatert: 2026-10-21 (regler for sette episoder og *Neste å se*, D-023)
+Sist oppdatert: 2026-10-22 (sette episoder: markering krever innlogging, ikke at man følger, D-023)
 
 ## Problem
 
@@ -83,12 +83,12 @@ Avgjort med brukeren 2026-10-19. Hvordan det hentes og regnes ut: D-021 i `DECIS
 
 Avgjort med brukeren 2026-10-21. Hvordan det lagres: D-023 i `DECISIONS.md`. Bygges i F6.
 
-- **Markering** skjer i episodelisten i seriedetaljer: en episode markeres som sett eller usett. «Marker alt til og med denne som sett» markerer alle publiserte episoder fra starten av serien og til og med den valgte, så man kan hoppe inn midt i en serie.
+- **Markering** skjer i episodelisten i seriedetaljer: en sirkel på hver publiserte episode markerer den som sett eller usett. «Marker alt til og med denne som sett» gjøres ved å holde inne på en episode; appen spør først, og markerer så alle publiserte episoder fra starten av serien og til og med den valgte, så man kan hoppe inn midt i en serie. Bevegelsene og teksten er et forslag (2026-10-22), ikke avklart på forhånd.
 - **Bare publiserte episoder** kan markeres (samme regel for «publisert» som i oversikten). Episoder som ikke er ute, eller som mangler dato, kan ikke markeres.
 - ***Neste å se*** er første publiserte episode i TVmazes rekkefølge som ikke er markert som sett. Finnes ingen (man er à jour), har serien ingen *Neste å se*, og *Neste sending* sier hva som kommer.
 - ***Neste å se*** vises i seriedetaljer, ved siden av *Neste sending*. Den vises ikke i Oversikt eller Mine serier, og det er ikke mulig å markere fra oversikten (utenfor F6; kan vurderes senere).
 - **Historikken beholdes** når man slutter å følge en serie. Følger man serien igjen, er fremdriften der.
-- **Krever innlogging.** Ikke avgjort: om episoder kan markeres i serier man ikke følger (D-023).
+- **Krever innlogging, ikke at man følger serien** (avgjort 2026-10-22, D-023). En innlogget bruker kan markere episoder i alle serier, og *Neste å se* vises for alle. Utlogget vises ingen markering, bare «Logg inn for å markere episoder som sett.».
 
 ## Kjente begrensninger i dataene
 
@@ -100,7 +100,6 @@ Avgjort med brukeren 2026-10-21. Hvordan det lagres: D-023 i `DECISIONS.md`. Byg
 
 Ikke avgjort. Avgjøres før fasen som trenger svaret, og flyttes da til denne filen som fast beslutning eller til `DECISIONS.md`.
 
-- Kan episoder markeres som sett i serier man ikke følger, og vises *Neste å se* da? Avgjøres i F6 (D-023).
 - Antakelse: tekstene i appen er på norsk.
 - Antakelse: søk og seriedetaljer krever ikke innlogging; «Følg» og alt som lagres gjør det.
 

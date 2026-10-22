@@ -13,8 +13,11 @@ import { EpisodeRow } from './EpisodeRow';
 import { ErrorState } from './ErrorState';
 import { FollowButton } from './FollowButton';
 import { NextAiring } from './NextAiring';
+import { NextToWatch } from './NextToWatch';
+import { rowMarking } from './rowMarking';
 import { SeasonHeader } from './SeasonHeader';
 import { ShowInfo } from './ShowInfo';
+import type { Watching } from './watching';
 
 type EpisodeSection = {
   key: string;
@@ -27,6 +30,8 @@ type EpisodeSection = {
 
 type Props = {
   show: Show;
+  /** The user's progress in the show, and so which episodes can be marked. */
+  watching: Watching;
 };
 
 /**
@@ -35,8 +40,11 @@ type Props = {
  * ScrollView loses virtualization, which long-running shows need (thousands
  * of episodes).
  */
-export function ShowEpisodeList({ show }: Props) {
+export function ShowEpisodeList({ show, watching }: Props) {
   const { data, error, isError, isPending, refetch } = useShowEpisodes(show.id);
+  // Read on every render, like in `NextAiring`: whether an episode is out is
+  // what lets a row be marked.
+  const now = new Date();
   // Seasons the user has opened or closed. A season without an entry here is
   // open only if it is the newest.
   const [toggled, setToggled] = useState<Record<number, boolean>>({});
@@ -68,7 +76,14 @@ export function ShowEpisodeList({ show }: Props) {
     <SectionList
       sections={sections}
       keyExtractor={(episode) => String(episode.id)}
-      renderItem={({ item }) => <EpisodeRow episode={item} />}
+      renderItem={({ item }) => (
+        <EpisodeRow
+          episode={item}
+          marking={rowMarking(item, data ?? [], watching, now)}
+        />
+      )}
+      // The rows are drawn from `watching`, which is not an item of the list.
+      extraData={watching}
       renderSectionHeader={({ section }) => (
         <SeasonHeader
           season={section.season}
@@ -87,6 +102,7 @@ export function ShowEpisodeList({ show }: Props) {
       ListHeaderComponent={
         <ShowInfo show={show}>
           <FollowButton showId={show.id} />
+          <NextToWatch episodes={data} watching={watching} />
           <NextAiring episodes={data} />
         </ShowInfo>
       }

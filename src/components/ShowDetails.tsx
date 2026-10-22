@@ -7,7 +7,7 @@ import { colors } from '@/theme';
 import { canRetry } from './canRetry';
 import { CenteredMessage } from './CenteredMessage';
 import { ErrorState } from './ErrorState';
-import { ShowEpisodeList } from './ShowEpisodeList';
+import { WatchingEpisodeList } from './WatchingEpisodeList';
 
 type Props = {
   showId: number;
@@ -25,7 +25,7 @@ export function ShowDetails({ showId }: Props) {
       <>
         <Stack.Screen options={{ title: data.name }} />
         {/* The key resets which seasons are open when the screen shows another show. */}
-        <ShowEpisodeList key={data.id} show={data} />
+        <WatchingEpisodeList key={data.id} show={data} />
       </>
     );
   }

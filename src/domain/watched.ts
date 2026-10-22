@@ -4,9 +4,11 @@ import type { Episode } from './episode';
 
 /**
  * Whether the episode is out at `now`, which is what it takes to be marked as
- * watched (D-023). An episode with no usable date is never out.
+ * watched (D-023). An episode with no usable date is never out. Throws a
+ * RangeError for an Invalid Date as `now`, also for an episode with no date.
  */
-function isPublishedEpisode(episode: Episode, now: Date): boolean {
+export function isPublishedEpisode(episode: Episode, now: Date): boolean {
+  assertValidInstant(now);
   const airing = airingOf(episode);
   return airing !== null && isPublished(airing, now);
 }

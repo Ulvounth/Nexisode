@@ -1,5 +1,10 @@
 import { dayEpisode, localTime, makeEpisode, timedEpisode } from './fixtures';
-import { applyWatchedChange, episodeIdsThrough, nextToWatch } from './watched';
+import {
+  applyWatchedChange,
+  episodeIdsThrough,
+  isPublishedEpisode,
+  nextToWatch,
+} from './watched';
 
 // These tests build their times on the device's clock (`localTime`), so they give
 // the same answer in every time zone. What counts as published in each zone is
@@ -219,5 +224,34 @@ describe('applyWatchedChange', () => {
 
     expect(applyWatchedChange([], ids, true)).toEqual(ids);
     expect(applyWatchedChange(ids, ids, false)).toEqual([]);
+  });
+});
+
+describe('isPublishedEpisode', () => {
+  it('is true for an episode that is out', () => {
+    expect(isPublishedEpisode(dayEpisode(1, '2026-10-01'), now)).toBe(true);
+    expect(
+      isPublishedEpisode(timedEpisode(1, '2026-10-22', '12:00'), now),
+    ).toBe(true);
+  });
+
+  it('is false for an episode that is not out yet', () => {
+    expect(isPublishedEpisode(dayEpisode(1, '2026-10-23'), now)).toBe(false);
+    expect(
+      isPublishedEpisode(timedEpisode(1, '2026-10-22', '12:01'), now),
+    ).toBe(false);
+  });
+
+  it('is false for an episode with no date', () => {
+    expect(isPublishedEpisode(makeEpisode(1), now)).toBe(false);
+  });
+
+  it('throws for an Invalid Date, also for an episode with no date', () => {
+    expect(() => isPublishedEpisode(makeEpisode(1), new Date(NaN))).toThrow(
+      RangeError,
+    );
+    expect(() =>
+      isPublishedEpisode(dayEpisode(1, '2026-10-01'), new Date(NaN)),
+    ).toThrow(RangeError);
   });
 });
