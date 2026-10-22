@@ -61,3 +61,22 @@ export function episodeIdsThrough(
   }
   return [];
 }
+
+/**
+ * The watched episode IDs of a show after `episodeIds` were marked as watched
+ * (`watched` true) or as not watched. `ids` is the list as the database gives it,
+ * ascending and without repeats, and so is the result. A new list: the input is
+ * not changed. Marking an episode that is already in the list, or unmarking one
+ * that is not, changes nothing.
+ */
+export function applyWatchedChange(
+  ids: readonly number[],
+  episodeIds: readonly number[],
+  watched: boolean,
+): number[] {
+  if (watched) {
+    return [...new Set([...ids, ...episodeIds])].sort((a, b) => a - b);
+  }
+  const unmarked = new Set(episodeIds);
+  return ids.filter((id) => !unmarked.has(id));
+}

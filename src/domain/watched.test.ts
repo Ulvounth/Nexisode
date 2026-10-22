@@ -1,5 +1,5 @@
 import { dayEpisode, localTime, makeEpisode, timedEpisode } from './fixtures';
-import { episodeIdsThrough, nextToWatch } from './watched';
+import { applyWatchedChange, episodeIdsThrough, nextToWatch } from './watched';
 
 // These tests build their times on the device's clock (`localTime`), so they give
 // the same answer in every time zone. What counts as published in each zone is
@@ -170,5 +170,54 @@ describe('episodeIdsThrough', () => {
     expect(() => episodeIdsThrough(sampleEpisodes(), 1, new Date(NaN))).toThrow(
       RangeError,
     );
+  });
+});
+
+describe('applyWatchedChange', () => {
+  it('adds the marked episodes, keeping the list ascending', () => {
+    expect(applyWatchedChange([1, 5, 9], [7, 3], true)).toEqual([
+      1, 3, 5, 7, 9,
+    ]);
+  });
+
+  it('does not repeat an episode that is marked again', () => {
+    expect(applyWatchedChange([1, 5, 9], [5, 9, 12], true)).toEqual([
+      1, 5, 9, 12,
+    ]);
+    expect(applyWatchedChange([1, 5], [5, 5], true)).toEqual([1, 5]);
+  });
+
+  it('starts a list from nothing', () => {
+    expect(applyWatchedChange([], [4, 2], true)).toEqual([2, 4]);
+  });
+
+  it('leaves the list as it was when nothing is marked', () => {
+    expect(applyWatchedChange([1, 5], [], true)).toEqual([1, 5]);
+  });
+
+  it('takes out the unmarked episodes', () => {
+    expect(applyWatchedChange([1, 3, 5, 7], [3, 7], false)).toEqual([1, 5]);
+  });
+
+  it('ignores an unmarked episode that is not in the list', () => {
+    expect(applyWatchedChange([1, 5], [3], false)).toEqual([1, 5]);
+    expect(applyWatchedChange([], [3], false)).toEqual([]);
+  });
+
+  it('gives a new list and does not change the one it is given', () => {
+    const ids = [1, 5];
+    const marked = applyWatchedChange(ids, [3], true);
+    const unmarked = applyWatchedChange(ids, [], false);
+
+    expect(ids).toEqual([1, 5]);
+    expect(marked).not.toBe(ids);
+    expect(unmarked).not.toBe(ids);
+  });
+
+  it('copes with a list of several thousand episodes', () => {
+    const ids = Array.from({ length: 9500 }, (_, i) => i + 1);
+
+    expect(applyWatchedChange([], ids, true)).toEqual(ids);
+    expect(applyWatchedChange(ids, ids, false)).toEqual([]);
   });
 });

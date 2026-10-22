@@ -2,7 +2,7 @@
 
 Viktige arkitektur- og produktbeslutninger som fremtidige sesjoner må kjenne til. Trivielle kodevalg logges ikke.
 
-Sist oppdatert: 2026-10-21 (D-023: sette episoder)
+Sist oppdatert: 2026-10-22 (D-023: markeringen venter på databasen)
 
 ## Format
 
@@ -306,7 +306,7 @@ Anbefalingene er forslag, ikke avgjort.
 
 ## D-023: Sette episoder lagres som én rad per episode, historikken beholdes, og bare publiserte episoder kan markeres
 
-- **Status:** Besluttet 2026-10-21. Tre av valgene er svar fra brukeren (*Neste å se*, hvor den vises, og historikken); resten er forslag brukeren så før beslutningen og ikke innvendte mot. Det som ikke er avgjort, står sist under Konsekvenser.
+- **Status:** Besluttet 2026-10-21. Tre av valgene er svar fra brukeren (*Neste å se*, hvor den vises, og historikken); resten er forslag brukeren så før beslutningen og ikke innvendte mot. Det som ikke er avgjort, står sist under Konsekvenser. Valget om at markeringen venter på databasen ble tatt med brukeren 2026-10-22 (F6 steg 5).
 - **Kontekst:** F6 er første fase der brukeren skriver episodedata. Det åpne produktspørsmålet i `PRODUCT.md` (skal *Neste å se* bare peke på publiserte episoder?) måtte avgjøres, og skjemaet måtte velges. Supabase gir høyst 1000 rader per spørring (se `followedShows.ts`), og en lang serie kan ha tusenvis av episoder (D-017).
 - **Beslutning:**
   - ***Neste å se*** er første episode i serien, i TVmazes rekkefølge, som er publisert og ikke markert som sett. Finnes ingen, har serien ingen *Neste å se*, og *Neste sending* sier hva som kommer. (Brukerens svar.)
@@ -315,11 +315,13 @@ Anbefalingene er forslag, ikke avgjort.
   - **Historikken beholdes** når brukeren slutter å følge en serie: ingen fremmednøkkel mot `followed_shows`. Følger man serien igjen, er fremdriften der. Den slettes med kontoen. (Brukerens svar.)
   - **Én rad per sett episode.** «Marker til og med denne» setter inn alle publiserte episoder fra starten av listen og til og med denne i én innsetting som ignorerer de som allerede er sett. Usett er sletting av én rad.
   - **Bare publiserte episoder kan markeres** (`airingOf` gir en dato og `isPublished` er sann, som i F5). «Til og med denne» tar bare med publiserte episoder.
+  - **Markeringen venter på databasen** (avgjort med brukeren 2026-10-22): cachen og skjermen endres først når databasen har bekreftet, som «Følg» (D-020), ikke optimistisk. Feiler kallet, er alt som før og en feilmelding vises, så det er ingenting å rulle tilbake. Query-nøkkelen har bruker-id og serie-id.
   - **Datalaget henter i sider** (høyst 1000 per spørring) og gir bare episode-ID-er, som `listFollowedShowIds`. Listen hentes per serie (`listWatchedEpisodeIds(showId)`), ikke for hele brukeren, siden seriedetaljer er eneste sted som trenger den i F6 (valgt i steg 3). Skal Oversikt vise *Neste å se* senere, trengs en ny funksjon.
 - **Begrunnelse:** Én rad per episode kan uttrykke at man hoppet over en episode og at én episode settes tilbake til usett, og skjemaet er det samme mønsteret som `followed_shows`. Et «sett til og med»-punkt per serie er enklere å lagre, men kan ikke gjøre noen av delene. `tvmaze_show_id` er ikke nødvendig for appen (episode-ID-er er unike hos TVmaze), men uten den kan man ikke spørre eller slette per serie i SQL, og den kan ikke fylles inn i etterkant uten å hente alle seriene fra TVmaze. Bare publiserte episoder fordi en framtidig episode ikke kan være sett, og fordi *Neste å se* ellers ville pekt på noe som ikke finnes ennå. Å beholde historikken unngår at et utilsiktet trykk på «Slutt å følge» sletter fremdriften.
 - **Konsekvenser:**
   - «Til og med denne» på en lang serie gir mange rader i én innsetting (opptil flere tusen for de lengste såpeseriene). Akseptert for personlig bruk; måles ikke på forhånd.
   - Klienten sender begge ID-ene, og databasen sjekker ikke at episoden hører til serien. Feil verdi rammer bare brukerens egne rader.
   - Rader for serier brukeren ikke lenger følger, blir liggende. Ingenting i appen leser dem før serien følges igjen.
-  - **Ikke avgjort, tas med brukeren i steg 5 og 6:** om en markering skal oppdatere skjermen med en gang og rulle tilbake ved feil, eller vente på databasen som «Følg» (D-020); og om episoder kan markeres i serier brukeren ikke følger, og om *Neste å se* da vises der.
-  - Alternativer vurdert: et «sett til og med»-punkt per serie (en rad per serie, men ingen hopp over episoder og ingen usett per episode), fremmednøkkel mot `followed_shows` med cascade (ryddig, men sletter fremdriften), og bare `tvmaze_episode_id` uten serie-ID (smalere rad, men kan ikke fylles ut senere).
+  - Hvert trykk venter på nettverket. «Til og med denne» på en lang serie er én forespørsel med opptil flere tusen rader og kan ta merkbar tid (ikke målt). Merkes det for tregt i håndtesten, er alternativet å oppdatere med en gang og hente lista på nytt fra databasen ved feil; det er mer kode, og en markering kan da hoppe tilbake først etter lang tid uten nett. Byttet gjøres i Query-laget (`setWatchedOptions`), ikke i skjermene.
+  - **Ikke avgjort, tas med brukeren i steg 6:** om episoder kan markeres i serier brukeren ikke følger, og om *Neste å se* da vises der.
+  - Alternativer vurdert: å oppdatere med en gang og rulle tilbake ved feil (raskere å krysse av mange episoder, men mer kode og en markering som kan hoppe tilbake etter lang tid uten nett), et «sett til og med»-punkt per serie (en rad per serie, men ingen hopp over episoder og ingen usett per episode), fremmednøkkel mot `followed_shows` med cascade (ryddig, men sletter fremdriften), og bare `tvmaze_episode_id` uten serie-ID (smalere rad, men kan ikke fylles ut senere).
