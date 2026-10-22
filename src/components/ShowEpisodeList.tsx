@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, SectionList, StyleSheet, View } from 'react-native';
 
 import type { Episode } from '@/domain/episode';
@@ -17,6 +17,7 @@ import { NextToWatch } from './NextToWatch';
 import { rowMarking } from './rowMarking';
 import { SeasonHeader } from './SeasonHeader';
 import { ShowInfo } from './ShowInfo';
+import { useOnAppActive } from './useOnAppActive';
 import type { Watching } from './watching';
 
 type EpisodeSection = {
@@ -45,6 +46,14 @@ export function ShowEpisodeList({ show, watching }: Props) {
   // Read on every render, like in `NextAiring`: whether an episode is out is
   // what lets a row be marked.
   const now = new Date();
+  // Rendering again is not enough when the app comes back after a while: the
+  // list draws a row again only when `extraData` changes, so the rows would keep
+  // what the clock said before (D-024). The header reads the clock on its own
+  // render, so it follows when this component renders.
+  const [returns, setReturns] = useState(0);
+  useOnAppActive(useCallback(() => setReturns((count) => count + 1), []));
+  // One object, so the rows are not drawn again by a render that changes neither.
+  const rowsData = useMemo(() => ({ watching, returns }), [watching, returns]);
   // Seasons the user has opened or closed. A season without an entry here is
   // open only if it is the newest.
   const [toggled, setToggled] = useState<Record<number, boolean>>({});
@@ -82,8 +91,9 @@ export function ShowEpisodeList({ show, watching }: Props) {
           marking={rowMarking(item, data ?? [], watching, now)}
         />
       )}
-      // The rows are drawn from `watching`, which is not an item of the list.
-      extraData={watching}
+      // The rows are drawn from `watching` and the clock, which are not items of
+      // the list.
+      extraData={rowsData}
       renderSectionHeader={({ section }) => (
         <SeasonHeader
           season={section.season}

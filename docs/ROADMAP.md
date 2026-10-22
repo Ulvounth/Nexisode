@@ -4,7 +4,7 @@ Planlagte faser og funksjoner.
 
 **Et roadmap-punkt er ikke tillatelse til å implementere det.** Implementer bare når brukeren eksplisitt ber om det. Faser kan omprioriteres. Detaljert nåstatus står i `PROJECT_STATE.md`; her står bare grov status per fase.
 
-Sist oppdatert: 2026-10-21 (F5 ferdig, F6 startet)
+Sist oppdatert: 2026-10-22 (F6 ferdig, MVP-en er komplett, F7 startet)
 
 ## Nåværende MVP (F0a–F6)
 
@@ -17,13 +17,13 @@ Sist oppdatert: 2026-10-21 (F5 ferdig, F6 startet)
 | **F3** | Supabase: CLI, EU-prosjekt, `.env` / `.env.example`, klient, innlogging (e-post og passord, D-019) og utlogging, vedvarende økt | Innlogging og utlogging virker, og det ligger ingen hemmeligheter i klienten | Ferdig 2026-10-17 (prøvd på Android i Expo Go) |
 | **F4** | Tabell for fulgte serier med RLS, følge og slutte å følge, «Mine serier» | RLS er verifisert: en bruker ser og skriver bare egne rader | Ferdig 2026-10-19 (RLS på databasenivå verifisert 2026-10-17 og 2026-10-19; gjennom appen og API-et med to brukere rapportert bestått av brukeren, uten detaljer) |
 | **F5** | Episodeoversikt: *I dag*, *Neste 7 dager*, *Nylig publisert*, og *Neste sending* i seriedetaljer (utsatt fra F2, D-017) | Datologikken er testet for tidssoner, manglende klokkeslett og strømmeslipp | Ferdig 2026-10-21 (D-021, D-022): rate-begrenser, datologikk, *Neste sending* i seriedetaljer, hooken og Oversikt-skjermen (visning, «Prøv igjen», dra-for-å-oppdatere, oppfriskning ved fokus og «publisert» i *I dag*). Prøvd på Android i Expo Go av brukeren (rapport uten detaljer: «fin»). Måling av første lasting med mange serier ble droppet av brukeren |
-| **F6** | Tabell for sette episoder med RLS, markering (også «til og med denne»), *Neste å se* | **MVP-en er komplett** | Pågår (startet 2026-10-21): valgene er tatt (D-023), resten er ikke bygget |
+| **F6** | Tabell for sette episoder med RLS, markering (også «til og med denne»), *Neste å se* | **MVP-en er komplett** | Ferdig 2026-10-22 (D-023): tabell med RLS (verifisert på databasenivå), datalaget, ren logikk, Query-laget og UI i seriedetaljer (sirkel per publiserte episode, «hold inne» for «til og med denne», *Neste å se*). Prøvd på Android i Expo Go av brukeren («alt fungerer og sirkelen er bra», uten detaljer per punkt). Rettelsene etter kodegjennomgangen (feilmelding som `Alert`, «Allerede markert») og en lang serie er rapportert prøvd samme dag («alt fungerer») |
 
 ## Nær fremtid (etter MVP)
 
 | Fase | Innhold | Ferdig når | Status |
 |---|---|---|---|
-| **F7** | Robusthet og finpuss: feiltilstander, ytelse i lister, ikon og splash-skjerm, tilgjengelighet | Appen er klar for daglig personlig bruk | Ikke startet |
+| **F7** | Robusthet og finpuss: feiltilstander, ytelse i lister, ikon og splash-skjerm, tilgjengelighet | Appen er klar for daglig personlig bruk | Pågår (startet 2026-10-22): steg 1, klokka leses på nytt når appen kommer tilbake i forgrunnen (D-024), er bygget, men ikke håndtestet. Resten er ikke avtalt |
 
 ## Senere ideer
 

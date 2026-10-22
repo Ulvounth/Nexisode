@@ -2,7 +2,7 @@
 
 Viktige arkitektur- og produktbeslutninger som fremtidige sesjoner må kjenne til. Trivielle kodevalg logges ikke.
 
-Sist oppdatert: 2026-10-22 (D-023: markeringen venter på databasen, og krever innlogging, ikke at man følger)
+Sist oppdatert: 2026-10-22 (D-024: klokka leses på nytt når appen kommer tilbake i forgrunnen)
 
 ## Format
 
@@ -294,13 +294,13 @@ Anbefalingene er forslag, ikke avgjort.
   - **Dra-for-å-oppdatere** henter på nytt det som er foreldet: det som har feilet eller er eldre enn `staleTime` (en time). **«Prøv igjen»** henter bare det som står i feil. Begge er ett `refetchQueries` med en `predicate` over spørringene til de fulgte seriene. En henting som allerede pågår, avbrytes ikke (`cancelRefetch: false`). Lista over fulgte serier (Supabase) hentes ikke av dette; den hentes når oversikten monteres og endres av appen selv.
   - **En oppdatering som feiler på serier som har data, meldes.** Oversikten legger data foran feil (`ARCHITECTURE.md`), så uten dette ville en mislykket oppdatering sett ut som en vellykket en. Hentefunksjonene returnerer feilene fra spørringene de selv ba om, og oversikten viser «Kunne ikke oppdatere …» med «Prøv igjen».
   - **Dra ned virker i alle tilstander,** også når det ikke er noe å liste. Tilstandene uten rader ligger inni lista (`ListEmptyComponent`).
-  - Fokus kobles ikke til Query. I stedet leser `FollowedOverview` klokka på nytt når skjermen får fokus (`useFocusEffect` fra `expo-router`, ingen ny pakke), men bare hvis forrige lesing er et minutt gammel eller på en annen dag, og når dagen har skiftet ved en rendering, og bygger oversikten på nytt for den. `focusManager` og `onlineManager` settes fortsatt ikke opp (D-016). `AppState` (appen kommer tilbake i forgrunnen) er ikke med.
+  - Fokus kobles ikke til Query. I stedet leser `FollowedOverview` klokka på nytt når skjermen får fokus (`useFocusEffect` fra `expo-router`, ingen ny pakke), men bare hvis forrige lesing er et minutt gammel eller på en annen dag, og når dagen har skiftet ved en rendering, og bygger oversikten på nytt for den. `focusManager` og `onlineManager` settes fortsatt ikke opp (D-016). `AppState` (appen kommer tilbake i forgrunnen) var ikke med; D-024 la det til.
   - Rader i *I dag* får « · publisert» når alle episodene i raden er ute (`isPublishedToday`), med klokka fra samme lesing. Rader i de to andre seksjonene har ingen markering, siden seksjonen sier det.
 - **Begrunnelse:** En tvunget henting innenfor timen gir samme data fra TVmaze, men koster to kall per serie gjennom begrenseren (60 kall, ca. 30 sekunder for 30 serier) og får skjermen til å se ut som den laster for ingenting. «Det som er gammelt eller feilet» er det brukeren faktisk ber om ved å dra ned. «Prøv igjen» er for noen få serier brukeren venter på, og skal ikke stå bak alle gamle serier i køen (første utkast lot de to gjøre det samme; code review viste at en fane som har stått åpen i over en time da ville køet opp til 60 kall foran de få som feilet). «Alle episodene» og ikke «den første» fordi en dobbeltepisode eller en sesongslipp med flere klokkeslett ellers påstår mer enn det som er sant. Å koble fokus til Query ville hentet alt som er gammelt hver gang man bytter fane, og er en større endring enn problemet krever. Klokka er det som gjør oversikten foreldet (dag, «I dag», «publisert»), ikke dataene, og den kan leses på nytt uten nett.
 - **Konsekvenser:**
   - Dra-for-å-oppdatere innenfor timen gjør ingenting synlig (indikatoren går av med en gang), siden alt er ferskt. Det er ment.
   - Meldingen «Kunne ikke oppdatere» står til neste henting starter. Skulle serien bli hentet på nytt av noe annet i mellomtiden, står meldingen igjen til da. Det er akseptert.
-  - En skjerm som står urørt over midnatt eller forbi klokkeslettet til en episode, viser gammel dag eller mangler « · publisert» til noe får den til å rendre. Fokus er navigasjonens: å komme tilbake fra en annen app gir ikke fokus. Vurderes i F7 sammen med minutt-tikket for *Neste sending* (`AppState`).
+  - En skjerm som står urørt over midnatt eller forbi klokkeslettet til en episode, viser gammel dag eller mangler « · publisert» til noe får den til å rendre. Fokus er navigasjonens: å komme tilbake fra en annen app gir ikke fokus. Vurderes i F7 sammen med minutt-tikket for *Neste sending* (`AppState` er gjort i D-024; minutt-tikket er ikke bygget).
   - En episode som slippes mens appen står åpen, dukker opp først når TVmaze-dataene er over en time gamle og noe henter dem på nytt (dra-for-å-oppdatere eller ny montering).
   - Alternativer vurdert: tvungen henting av alt (flest kall, ingen nytte innenfor TVmazes cache), å koble `focusManager` til navigasjonens fokus (global endring for en skjerm), `AppState` nå (flere flater å teste, kan vente til F7), og å merke *I dag*-rader ved å dempe de publiserte (utseende i stedet for tekst; ordlyd og utseende er brukerens valg, og teksten er enklest å bytte).
 
@@ -323,6 +323,24 @@ Anbefalingene er forslag, ikke avgjort.
   - «Til og med denne» på en lang serie gir mange rader i én innsetting (opptil flere tusen for de lengste såpeseriene). Akseptert for personlig bruk; måles ikke på forhånd.
   - Klienten sender begge ID-ene, og databasen sjekker ikke at episoden hører til serien. Feil verdi rammer bare brukerens egne rader.
   - Rader for serier brukeren ikke lenger følger, blir liggende. Appen leser dem når serien åpnes i seriedetaljer, også uten at serien følges (se over).
-  - Bevegelsene i seriedetaljer er mitt forslag, ikke avklart på forhånd: trykk på sirkelen markerer eller setter tilbake én episode, og hold inne på en episode markerer alle til og med den, etter en bekreftelse. De kan byttes uten å røre lagrings- og Query-laget.
-  - Hvert trykk venter på nettverket. «Til og med denne» på en lang serie er én forespørsel med opptil flere tusen rader og kan ta merkbar tid (ikke målt). Merkes det for tregt i håndtesten, er alternativet å oppdatere med en gang og hente lista på nytt fra databasen ved feil; det er mer kode, og en markering kan da hoppe tilbake først etter lang tid uten nett. Byttet gjøres i Query-laget (`setWatchedOptions`), ikke i skjermene.
+  - Bevegelsene i seriedetaljer er mitt forslag, ikke avklart på forhånd: trykk på sirkelen markerer eller setter tilbake én episode, og hold inne på en episode markerer alle til og med den, etter en bekreftelse. De kan byttes uten å røre lagrings- og Query-laget. Brukeren prøvde dem i Expo Go 2026-10-22 («alt fungerer og sirkelen er bra»); «hold inne», bekreftelsen og ordlyden ble ikke kommentert.
+  - Hvert trykk venter på nettverket. «Til og med denne» på en lang serie er én forespørsel med opptil flere tusen rader og kan ta merkbar tid (ikke målt). Brukeren meldte ingen problemer med tregheten i håndtesten 2026-10-22 (tiden er fortsatt ikke målt; en lang serie er rapportert prøvd, uten detaljer). Merkes det for tregt, er alternativet å oppdatere med en gang og hente lista på nytt fra databasen ved feil; det er mer kode, og en markering kan da hoppe tilbake først etter lang tid uten nett. Byttet gjøres i Query-laget (`setWatchedOptions`), ikke i skjermene.
   - Alternativer vurdert: å oppdatere med en gang og rulle tilbake ved feil (raskere å krysse av mange episoder, men mer kode og en markering som kan hoppe tilbake etter lang tid uten nett), et «sett til og med»-punkt per serie (en rad per serie, men ingen hopp over episoder og ingen usett per episode), fremmednøkkel mot `followed_shows` med cascade (ryddig, men sletter fremdriften), og bare `tvmaze_episode_id` uten serie-ID (smalere rad, men kan ikke fylles ut senere).
+
+## D-024: Klokka leses på nytt når appen kommer tilbake i forgrunnen
+
+- **Status:** Besluttet 2026-10-22. Utvider D-022, som lot `AppState` vente til F7. Brukeren valgte dette som F7 steg 1, og omfanget («bare klokka») blant to alternativer.
+- **Kontekst:** Fokus er navigasjonens: en skjerm beholder fokus mens appen ligger i bakgrunnen. Står Oversikt eller seriedetaljer åpen over natten, viser de derfor gammel dag, gamle « · publisert»-merker og ingen sirkel på en episode som er kommet ut, til noe får skjermen til å rendre (D-022).
+- **Beslutning:**
+  - `useOnAppActive(callback)` (`src/components/`) kaller `callback` hver gang `AppState` blir `active`.
+  - `useNowOnFocus` (oversikten) leser klokka også da, med samme regel som ved fokus (`freshNow`: bare hvis forrige lesing er et minutt gammel eller på en annen dag).
+  - `ShowEpisodeList` teller returene i state og tar tallet med i `extraData` til listen, sammen med `watching` i ett memoisert objekt. Komponenten rendres da på nytt, så *Neste sending* og *Neste å se* (som leser klokka ved hver rendering) følger med, og radene tegnes på nytt med ny klokke.
+  - Dataene hentes **ikke** på nytt, og Querys `focusManager` kobles ikke til `AppState`. Dra-for-å-oppdatere gjelder som før.
+- **Begrunnelse:** Det er den vanligste daglige feilen (åpne appen om morgenen etter at den har stått natten over), og rettelsen trenger ingen ny pakke. `focusManager` er en global endring: alle foreldede spørringer ville hentes ved hver retur, D-016 satte det bevisst ikke opp, og det gir flere TVmaze-kall mot rate-begrenseren. Om det skal gjøres, er et eget valg.
+- **Konsekvenser:**
+  - Dataene kan fortsatt være over en time gamle etter retur: en episode som er lagt til hos TVmaze i mellomtiden, vises først etter dra-for-å-oppdatere. Det samme gjelder lista i Mine serier.
+  - Et minutt-tikk er ikke bygget: en skjerm som står urørt i forgrunnen forbi midnatt eller et sendetidspunkt, er fortsatt gammel til noe rendrer den.
+  - Hver retur rendrer `ShowEpisodeList` på nytt og tegner radene i vinduet på nytt (billig, ikke målt). Oversikten bygges på nytt bare når `freshNow` slipper det gjennom.
+  - Hooken og skjermene har ingen automatiske tester (ingen renderer); `freshNow` er testet.
+  - `AppState` brukes ellers bare i Supabase-klienten (auto-refresh av token).
+- **Alternativer vurdert:** å koble `focusManager` til `AppState` (se over), og et minutt-tikk (flere rendringer og et intervall som må stoppes i bakgrunnen, for en feil som sjelden treffer).
