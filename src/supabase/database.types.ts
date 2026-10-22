@@ -32,6 +32,27 @@ export type Database = {
         }
         Relationships: []
       }
+      watched_episodes: {
+        Row: {
+          created_at: string
+          tvmaze_episode_id: number
+          tvmaze_show_id: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          tvmaze_episode_id: number
+          tvmaze_show_id: number
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          tvmaze_episode_id?: number
+          tvmaze_show_id?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

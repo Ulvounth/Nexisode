@@ -2,7 +2,7 @@
 
 Beskriver arkitekturen som faktisk eksisterer. Spekulativ arkitektur hører ikke hjemme her; besluttet retning står i `DECISIONS.md`, planlagt arbeid i `ROADMAP.md`.
 
-Sist oppdatert: 2026-10-20 (Oversikt-skjermen: oppdatering, fokus og «publisert» etter code review av steg 5b, D-022)
+Sist oppdatert: 2026-10-21 (tabellen `watched_episodes` og datalaget for sette episoder, D-023)
 
 ## Status
 
@@ -209,9 +209,11 @@ Sesonger har ikke eget kall; UI grupperer episodene på `season`. *Neste sending
 All Supabase-kode ligger i `src/supabase/` (D-019). Resten av appen importerer bare fra `@/supabase` (`index.ts`). Foreløpig er det bare innloggingen som bruker den (se «Innlogging og utlogging»).
 
 ```text
-src/supabase/index.ts            Offentlig API: getSupabase, onUserChange, signIn, signOut, listFollowedShowIds, followShow, unfollowShow, SupabaseAuthError, SupabaseDataError
+src/supabase/index.ts            Offentlig API: getSupabase, onUserChange, signIn, signOut, listFollowedShowIds, followShow, unfollowShow, listWatchedEpisodeIds, markEpisodesWatched, markEpisodeUnwatched, SupabaseAuthError, SupabaseDataError
 src/supabase/auth.ts             onUserChange, signIn og signOut, med oversetting av Supabase-feil
 src/supabase/followedShows.ts    listFollowedShowIds, followShow og unfollowShow (se under)
+src/supabase/watchedEpisodes.ts  listWatchedEpisodeIds, markEpisodesWatched og markEpisodeUnwatched (se under)
+src/supabase/dataRequest.ts      execute og dataError: kjører ett kall og oversetter feil til SupabaseDataError, delt av de to datalagfilene
 src/supabase/errors.ts           SupabaseAuthError og SupabaseDataError, med hver sin kind-type
 src/supabase/client.ts           getSupabase: createClient<Database> med øktlagring og AppState-kobling
 src/supabase/config.ts           readSupabaseConfig: validerer URL og nøkkel
@@ -227,6 +229,13 @@ src/supabase/*.test.ts           Tester ved siden av koden de tester
 - `unfollowShow(id)` sletter på ID. RLS begrenser det til brukerens egne rader, så å slette noe som ikke finnes (eller en annen brukers rad) treffer 0 rader og er ikke en feil.
 - **Feil.** `kind` er `config` (klienten kunne ikke lages; årsaken logges), `not-signed-in` (42501 eller 401: ingen gyldig økt), `rate-limited` (429), `unavailable` (status 0, altså ingen forbindelse eller tidsavbrudd, eller 5xx) og `unknown`. `postgrest-js` returnerer feil i stedet for å kaste dem, og nettfeil kommer som status 0. Alt `supabase-js` likevel kaster, f.eks. at SecureStore feiler under lesing av økten, blir `unknown`. Meldingen er databasens eller nettets egen tekst; skjermene skal velge tekst ut fra `kind`.
 - **Testing.** `followedShows.test.ts` erstatter `getSupabase` med en kjede av mockfunksjoner og sjekker hva vi ber om (eksakt rad ved innsetting, sortering) og hvordan svarene blir til `kind`. Ekte RLS-oppførsel gjennom API-et er ikke testet i Jest; se «Database».
+
+**Sette episoder (`watchedEpisodes.ts`, D-023).** Tre funksjoner, alle mot `watched_episodes`. Som for fulgte serier tar og gir de bare TVmaze-ID-er, og avviser med `SupabaseDataError`. `kind` og oversettingen av feil er de samme (se over): `followedShows.ts` og denne filen deler `execute` og `dataError` i `dataRequest.ts`.
+
+- `listWatchedEpisodeIds(showId)` gir IDene til episodene i én serie som brukeren har markert, stigende. Listen er **per serie**, ikke for hele brukeren: i F6 er seriedetaljer eneste sted som trenger den. Den leses i sider på 1000 (Supabases grense per svar). Hver side spør etter IDene *etter den siste som ble sett* (`gt` og `limit`), ikke etter et radområde: kommer eller forsvinner en rad mellom to kall, flytter et område seg og hopper over eller gjentar en rad, mens «etter denne IDen» ikke gjør det. En side som er kortere enn 1000, er den siste; er den nøyaktig full, spørres det en gang til, og en tom side avslutter. Feiler en side, avvises hele kallet, så listen aldri er en halv sannhet. Antakelsen om at «max rows» er minst 1000 (standard) står i kommentaren: er den satt lavere, ser en full side kort ut og listen ender for tidlig. Brukeren bekreftet 2026-10-22 at innstillingen i det hostede prosjektet står på 1000.
+- `markEpisodesWatched(showId, episodeIds)` er én `upsert` med `onConflict: 'user_id,tvmaze_episode_id'` og `ignoreDuplicates: true`, som PostgREST gjør om til `INSERT … ON CONFLICT (user_id, tvmaze_episode_id) DO NOTHING`. Episoder som allerede er markert, hoppes over, så å markere igjen lykkes. Klienten sender bare `tvmaze_episode_id` og `tvmaze_show_id` per rad. supabase-js lister kolonnene fra nøklene i radene (`columns=`), så `user_id` er ikke med og databasens `default auth.uid()` brukes, som i `followShow`. `onConflict` må nevne begge nøkkelkolonnene selv om `user_id` ikke sendes: konflikten er på brukerens egen rad, så to brukere kan markere samme episode. Alle episodene går i ett kall, som databasen kjører som én setning: enten er alle markert eller ingen. En tom liste sender ingenting. Én innsetting på flere tusen rader (ca. 0,5 MB for 9 500 episoder) er ikke prøvd mot det ekte API-et.
+- `markEpisodeUnwatched(episodeId)` sletter på episode-ID. RLS begrenser det til brukerens egne rader, så å slette noe som ikke er markert (eller en annen brukers rad) treffer 0 rader og er ikke en feil.
+- **Testing.** `watchedEpisodes.test.ts` bruker samme kjede av mockfunksjoner som `followedShows.test.ts` og sjekker hva vi ber om (kjeden `eq`, `gt`, `order`, `limit`; eksakt rad og eksakte valg ved opplasting, så en ekstra `user_id` feiler testen), sidene (under, nøyaktig på og over grensen på 1000, og at en feil på en senere side avviser alt) og at hver funksjon går gjennom feiloversettingen. Tre feil ble lagt inn midlertidig og alle ble fanget (uten `ignoreDuplicates`, en neste side som starter forfra, og `user_id` sendt av klienten). Mot det ekte API-et er ingenting av dette prøvd; at databasen godtar `ON CONFLICT (user_id, tvmaze_episode_id) DO NOTHING` er prøvd i SQL (se «Database»).
 
 - **Miljøvariabler** (`.env`, aldri committet; `.env.example` har navnene): `EXPO_PUBLIC_SUPABASE_URL` og `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Begge er offentlige, siden `EXPO_PUBLIC_*` havner i app-bundelen. `client.ts` leser dem som `process.env.NAVN` (Expo inlines bare slike direkte oppslag) og sender dem til `readSupabaseConfig`. Den godtar bare en https-URL og en nøkkel som starter med `sb_publishable_`. Secret-nøkler, `service_role` og eldre `anon`-nøkler avvises med en feilmelding som ikke gjentar nøkkelen. Mangler `.env` eller er den feil, kaster `getSupabase()` en feil som sier hva som må rettes. Importen av `@/supabase` kaster ikke.
 - **Klienten** (`client.ts`). `getSupabase()` lager klienten ved første kall og husker den. En feil huskes ikke, så neste kall sjekker miljøet på nytt. Skjermer og hooks skal kalle den inne i en funksjon eller effekt, ikke på modulnivå, slik at en feil blir en feiltilstand og ikke en krasj mens appen lastes (alle ruter lastes ved oppstart i produksjon). Klienten bruker `autoRefreshToken`, `persistSession` og `detectSessionInUrl: false` (en native app har ingen URL å lese økten fra). En `AppState`-lytter starter og stopper tokenfornyelsen når appen går til og fra forgrunnen, slik Supabase anbefaler for React Native. Lytteren legges til én gang sammen med klienten, og fornyelsen stoppes med en gang hvis appen starter i `background`. Etter en Fast Refresh av `client.ts` i utvikling oppstår en ekstra klient og lytter; det skjer ikke i en bygget app. Typene finnes i `database.types.ts`, men klienten er ikke typet med dem ennå (`createClient<Database>` kommer med datalaget).
@@ -277,7 +286,7 @@ my-shows.tsx -> useSession
 
 ## Database
 
-Skjema og RLS endres bare via migrasjoner i `supabase/migrations/` (D-006), anvendt med `npx supabase db push` mot det koblede prosjektet. Valgene bak tabellen står i D-020. Datalaget står under «Supabase-modulen».
+Skjema og RLS endres bare via migrasjoner i `supabase/migrations/` (D-006), anvendt med `npx supabase db push` mot det koblede prosjektet. Valgene bak tabellene står i D-020 (`followed_shows`) og D-023 (`watched_episodes`). Datalaget står under «Supabase-modulen».
 
 **`public.followed_shows`** (migrasjon `20261017154214_create_followed_shows.sql`): én rad per bruker og fulgt serie.
 
@@ -293,6 +302,23 @@ Primærnøkkelen er `(user_id, tvmaze_show_id)`, så en serie ikke kan følges t
 - **Bekreftet mot det hostede prosjektet (2026-10-17 og 2026-10-19):** RLS på, rettighetene og policyene over (lest fra katalogen), og at et kall uten innlogging gir 42501 på både GET og POST. En kryss-bruker-test med to brukere, kjørt som rollen `authenticated` med hver brukers `sub`-claim (ikke gjennom API-et, og rullet tilbake), viste at en bruker bare ser og sletter egne rader, ikke kan sette inn rader for en annen, og ikke kan oppdatere. Testen ligger ikke i repoet. Samme sjekk med ekte JWT gjennom API-et er ikke gjort ennå.
 - **Typer:** `src/supabase/database.types.ts` er generert med `npx supabase gen types typescript --linked --schema public` og redigeres aldri for hånd. Generer på nytt etter hver migrasjon. ESLint ignorerer filen.
 
+**`public.watched_episodes`** (migrasjon `20261021142113_create_watched_episodes.sql`, anvendt på det hostede prosjektet 2026-10-21): én rad per bruker og episode brukeren har markert som sett.
+
+| Kolonne | Type | Merknad |
+|---|---|---|
+| `user_id` | `uuid`, påkrevd | `default auth.uid()`, fremmednøkkel til `auth.users` med `on delete cascade` |
+| `tvmaze_episode_id` | `integer`, påkrevd | `check (tvmaze_episode_id > 0)` |
+| `tvmaze_show_id` | `integer`, påkrevd | `check (tvmaze_show_id > 0)` |
+| `created_at` | `timestamptz`, påkrevd | `default now()` |
+
+Primærnøkkelen er `(user_id, tvmaze_episode_id)`, så en episode ikke kan markeres to ganger av samme bruker, mens to brukere godt kan markere samme episode.
+
+- **Tilgang:** som `followed_shows`: RLS på, `authenticated` har `select`, `insert` og `delete` (ingen `update`), `anon` har ingenting, og de tre policyene er `to authenticated` med `(select auth.uid()) = user_id`. Klienten sender episode-ID og serie-ID; `user_id` settes av databasen.
+- **Ingen fremmednøkkel mot `followed_shows`:** historikken beholdes når brukeren slutter å følge serien, og slettes med kontoen (D-023). Databasen sjekker heller ikke at episoden hører til serien; en feil verdi rammer bare brukerens egne rader.
+- **Sider må sorteres på `tvmaze_episode_id`,** ikke `created_at`: alle rader fra én innsetting av mange episoder får samme `created_at`, og sider uten entydig sortering kan hoppe over eller gjenta rader.
+- **Verifisert mot det hostede prosjektet (2026-10-21):** typene er generert, og et testskript (19 sjekker, alle bestått; brukeren kjørte det i dashboardets SQL-editor) viste at RLS er på, at det er tre policyer bare for `authenticated` som sammenligner `auth.uid()` med `user_id`, at `anon` ikke har rettigheter og `authenticated` bare `select`, `insert` og `delete`, at en bruker bare ser og sletter egne rader og ikke kan sette inn rader for en annen (42501), at `update` er avvist (42501), at `check`-reglene gir 23514, og at `insert … on conflict (user_id, tvmaze_episode_id) do nothing` hopper over episoder som allerede er markert uten å støte på en annen brukers rad for samme episode. Skriptet laget to midlertidige brukere i en transaksjon som ble rullet tilbake, og kjørte som rollen `authenticated` eller `anon` med hver brukers `sub`-claim. Det gikk altså ikke gjennom API-et (PostgREST) med en ekte JWT, og skriptet ligger ikke i repoet. Hva PostgREST sender for en upsert som ignorerer duplikater, er ikke prøvd; det avgjøres i steg 3.
+- **Datalaget finnes** (se «Supabase-modulen»). Query-lag og skjermer finnes ikke ennå (F6 steg 5 og 6).
+
 ## Hva som skal beskrives her
 
 Hver rad fylles ut når tilsvarende kode faktisk finnes, i fasen som er oppgitt.
@@ -305,5 +331,5 @@ Hver rad fylles ut når tilsvarende kode faktisk finnes, i fasen som er oppgitt.
 | Dataflyt (TVmaze og Supabase til skjerm) | TVmaze til søk og seriedetaljer via TanStack Query finnes (se «Dataflyt»); Supabase-økten via `SessionProvider` og `useSession` finnes, og Mine serier bruker den (se «Innlogging og utlogging»); datalaget for fulgte serier finnes (se «Supabase-modulen»), er koblet til Query, «Følg»-knappen og lista i Mine serier (se «Fulgte serier»); episoder for oversikten via TanStack Query (se «Episoder for oversikten») | Utvides i F6 (sette episoder) |
 | Miljøvariabler og konfigurasjon | To variabler for Supabase, validert ved oppstart (se «Supabase-modulen») | Utvides ved behov |
 | Autentisering | Klient, øktlagring, innlogging og utlogging finnes og er prøvd på Android i Expo Go (se «Innlogging og utlogging») | Utvides ved registrering før offentlig publisering |
-| Database: tabeller, RLS-policyer, migrasjoner | `followed_shows` finnes (se «Database»); tabell for sette episoder kommer | Utvides i F6 |
-| API-grenser (hva klienten kan og ikke kan skrive) | Klienten skriver bare `followed_shows`, bare med ID-en, og RLS begrenser til egne rader (se «Database»); datalaget har ingen annen skrivevei | Utvides i F6 |
+| Database: tabeller, RLS-policyer, migrasjoner | `followed_shows` og `watched_episodes` finnes (se «Database»); RLS for `watched_episodes` er verifisert på databasenivå | Utvides i F6 |
+| API-grenser (hva klienten kan og ikke kan skrive) | Klienten skriver bare `followed_shows` (bare med ID-en) og `watched_episodes` (bare med episode- og serie-ID), og RLS begrenser til egne rader (se «Database»); datalaget har ingen annen skrivevei | Utvides i F6 |

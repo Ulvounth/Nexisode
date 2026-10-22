@@ -2,7 +2,7 @@
 // `getSupabase()` creates the client on first use and throws if the
 // environment is wrong (see config.ts). Importing this file does neither.
 // The auth functions fail with a `SupabaseAuthError`, the functions for
-// followed shows with a `SupabaseDataError`.
+// followed shows and watched episodes with a `SupabaseDataError`.
 
 export { onUserChange, signIn, signOut, type UserState } from './auth';
 export { getSupabase } from './client';
@@ -13,3 +13,8 @@ export {
   type SupabaseDataErrorKind,
 } from './errors';
 export { followShow, listFollowedShowIds, unfollowShow } from './followedShows';
+export {
+  listWatchedEpisodeIds,
+  markEpisodesWatched,
+  markEpisodeUnwatched,
+} from './watchedEpisodes';
