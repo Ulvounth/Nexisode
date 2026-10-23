@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Episode } from '@/domain/episode';
 import { t } from '@/i18n';
-import { spacing, type Colors } from '@/theme';
+import { fontSize, spacing, type Colors } from '@/theme';
 import { useTheme, useThemedStyles } from '@/useTheme';
 
 import { formatDate } from './formatDate';
@@ -81,7 +81,10 @@ function WatchedToggle({ episode, marking }: ToggleProps) {
             ? { ios: 'checkmark.circle.fill', android: 'check_circle' }
             : { ios: 'circle', android: 'radio_button_unchecked' }
         }
-        tintColor={marking.watched ? colors.accent : colors.muted}
+        // The ring of the next episode to watch stands out from the other unwatched.
+        tintColor={
+          marking.watched || marking.isNext ? colors.accent : colors.muted
+        }
         size={28}
       />
     </Pressable>
@@ -107,6 +110,7 @@ function createStyles(colors: Colors) {
     number: {
       width: 40,
       color: colors.muted,
+      fontSize: fontSize.secondary,
       fontVariant: ['tabular-nums'],
       textAlign: 'right',
     },
@@ -116,10 +120,11 @@ function createStyles(colors: Colors) {
     },
     name: {
       color: colors.text,
+      fontSize: fontSize.body,
     },
     date: {
       color: colors.muted,
-      fontSize: 13,
+      fontSize: fontSize.small,
     },
   });
 }

@@ -1,7 +1,11 @@
 import { Alert } from 'react-native';
 
 import type { Episode } from '@/domain/episode';
-import { episodeIdsThrough, isPublishedEpisode } from '@/domain/watched';
+import {
+  episodeIdsThrough,
+  isPublishedEpisode,
+  nextToWatch,
+} from '@/domain/watched';
 import { t, tCount } from '@/i18n';
 
 import { formatEpisode } from './formatEpisodes';
@@ -10,6 +14,8 @@ import type { Watching } from './watching';
 /** What an episode row needs to let the user mark that episode. */
 export type RowMarking = {
   watched: boolean;
+  /** The first published episode that is not watched: what to watch next. */
+  isNext: boolean;
   /** True while a change is being saved. */
   disabled: boolean;
   onToggle: () => void;
@@ -34,9 +40,14 @@ export function rowMarking(
 
   const { watchedIds, saving, mark, unmark } = watching;
   const watched = watchedIds.has(episode.id);
+  // Stops at the first episode that is not watched, which is at or before this
+  // one, so it is cheap for the few rows that are drawn at a time.
+  const isNext =
+    !watched && nextToWatch(episodes, watchedIds, now)?.id === episode.id;
 
   return {
     watched,
+    isNext,
     disabled: saving,
     onToggle: () => {
       if (watched) {

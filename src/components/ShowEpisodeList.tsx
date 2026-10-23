@@ -6,7 +6,7 @@ import { groupBySeason } from '@/domain/seasons';
 import type { Show } from '@/domain/show';
 import { t } from '@/i18n';
 import { useShowEpisodes } from '@/query/useShowEpisodes';
-import type { Colors } from '@/theme';
+import { spacing, type Colors } from '@/theme';
 import { useThemedStyles } from '@/useTheme';
 
 import { canRetry } from './canRetry';
@@ -16,12 +16,16 @@ import { ErrorState } from './ErrorState';
 import { FollowButton } from './FollowButton';
 import { NextAiring } from './NextAiring';
 import { NextToWatch } from './NextToWatch';
+import { ProgressPanel } from './ProgressPanel';
 import { rowMarking } from './rowMarking';
 import { SeasonHeader } from './SeasonHeader';
 import { ShowInfo } from './ShowInfo';
 import { Spinner } from './Spinner';
+import { useNextAiring } from './useNextAiring';
+import { useNextToWatch } from './useNextToWatch';
 import { useOnAppActive } from './useOnAppActive';
 import type { Watching } from './watching';
+import { WatchingStatus } from './WatchingStatus';
 
 type EpisodeSection = {
   key: string;
@@ -47,9 +51,11 @@ type Props = {
 export function ShowEpisodeList({ show, watching }: Props) {
   const styles = useThemedStyles(createStyles);
   const { data, error, isError, isPending, refetch } = useShowEpisodes(show.id);
-  // Read on every render, like in `NextAiring`: whether an episode is out is
-  // what lets a row be marked.
+  // Read on every render: whether an episode is out is what lets a row be marked,
+  // and what is next to watch and next to air.
   const now = new Date();
+  const nextToWatch = useNextToWatch(data, watching, now);
+  const nextAiring = useNextAiring(data, now);
   // Rendering again is not enough when the app comes back after a while: the
   // list draws a row again only when `extraData` changes, so the rows would keep
   // what the clock said before (D-024). The header reads the clock on its own
@@ -113,11 +119,17 @@ export function ShowEpisodeList({ show, watching }: Props) {
       )}
       // Sticky headers are on by default on iOS only; off keeps both the same.
       stickySectionHeadersEnabled={false}
+      ItemSeparatorComponent={RowSeparator}
       ListHeaderComponent={
         <ShowInfo show={show}>
           <FollowButton showId={show.id} />
-          <NextToWatch episodes={data} watching={watching} />
-          <NextAiring episodes={data} />
+          {nextToWatch || nextAiring ? (
+            <ProgressPanel>
+              {nextToWatch ? <NextToWatch episode={nextToWatch} /> : null}
+              {nextAiring ? <NextAiring next={nextAiring} now={now} /> : null}
+            </ProgressPanel>
+          ) : null}
+          <WatchingStatus watching={watching} next={nextToWatch} />
         </ShowInfo>
       }
       ListEmptyComponent={
@@ -174,6 +186,13 @@ function EpisodesStatus({
   return <View style={styles.status}>{content}</View>;
 }
 
+/** A hairline between the episodes of a season, inset like the rows. */
+function RowSeparator() {
+  const styles = useThemedStyles(createStyles);
+
+  return <View style={styles.separator} />;
+}
+
 function createStyles(colors: Colors) {
   return StyleSheet.create({
     list: {
@@ -181,6 +200,11 @@ function createStyles(colors: Colors) {
     },
     status: {
       minHeight: 160,
+    },
+    separator: {
+      height: StyleSheet.hairlineWidth,
+      marginHorizontal: spacing.md,
+      backgroundColor: colors.line,
     },
   });
 }

@@ -88,6 +88,26 @@ describe('rowMarking', () => {
     expect(rowMarking(second, episodes, watching, now)?.watched).toBe(true);
   });
 
+  it('marks only the first episode that is out and not watched as the next', () => {
+    const none = ready();
+    expect(rowMarking(first, episodes, none, now)?.isNext).toBe(true);
+    expect(rowMarking(second, episodes, none, now)?.isNext).toBe(false);
+
+    // The watched ones are skipped, also when one in the middle is not watched.
+    const some = ready({ watchedIds: new Set([1, 3]) });
+    expect(rowMarking(first, episodes, some, now)?.isNext).toBe(false);
+    expect(rowMarking(second, episodes, some, now)?.isNext).toBe(true);
+    expect(rowMarking(third, episodes, some, now)?.isNext).toBe(false);
+  });
+
+  it('has no next episode when every episode that is out is watched', () => {
+    const all = ready({ watchedIds: new Set([1, 2, 3]) });
+
+    for (const episode of [first, second, third]) {
+      expect(rowMarking(episode, episodes, all, now)?.isNext).toBe(false);
+    }
+  });
+
   it('is disabled while a change is being saved', () => {
     expect(rowMarking(first, episodes, ready(), now)?.disabled).toBe(false);
     expect(

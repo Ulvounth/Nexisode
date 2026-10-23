@@ -49,3 +49,20 @@ export const spacing = {
   md: 16,
   lg: 24,
 } as const;
+
+/** Corner radii (D-026): posters in details, buttons, and panels. */
+export const radius = {
+  sm: 8,
+  md: 10,
+  lg: 12,
+} as const;
+
+/** The type scale in px (D-026). The system font scales these with the phone. */
+export const fontSize = {
+  label: 12,
+  small: 13,
+  secondary: 14,
+  body: 15,
+  rowTitle: 17,
+  title: 20,
+} as const;

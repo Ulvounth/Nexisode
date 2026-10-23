@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { spacing, type Colors } from '@/theme';
+import { radius, spacing, type Colors } from '@/theme';
 import { useThemedStyles } from '@/useTheme';
 
 type Props = {
@@ -33,7 +33,7 @@ function createStyles(colors: Colors) {
       minHeight: 48,
       paddingVertical: spacing.sm,
       paddingHorizontal: spacing.md,
-      borderRadius: 8,
+      borderRadius: radius.md,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: colors.accent,

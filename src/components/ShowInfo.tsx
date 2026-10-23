@@ -3,7 +3,7 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 
 import type { Show } from '@/domain/show';
 import { t } from '@/i18n';
-import { spacing, type Colors } from '@/theme';
+import { fontSize, radius, spacing, type Colors } from '@/theme';
 import { useThemedStyles } from '@/useTheme';
 
 import { formatDate } from './formatDate';
@@ -70,9 +70,9 @@ function createStyles(colors: Colors) {
     },
     // Also the placeholder when a show has no image.
     poster: {
-      width: 105,
-      height: 150,
-      borderRadius: 4,
+      width: 84,
+      height: 120,
+      borderRadius: radius.sm,
       backgroundColor: colors.line,
     },
     texts: {
@@ -81,14 +81,16 @@ function createStyles(colors: Colors) {
     },
     name: {
       color: colors.text,
-      fontSize: 20,
+      fontSize: fontSize.title,
       fontWeight: '700',
     },
     fact: {
       color: colors.muted,
+      fontSize: fontSize.secondary,
     },
     summary: {
       color: colors.text,
+      fontSize: fontSize.body,
       lineHeight: 22,
     },
   });
