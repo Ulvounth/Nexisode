@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { OverviewRow } from '@/domain/overview';
 import { t } from '@/i18n';
-import { spacing, type Colors } from '@/theme';
+import { fontSize, spacing, type Colors } from '@/theme';
 import { useThemedStyles } from '@/useTheme';
 
 import { formatAiring } from './formatAiring';
@@ -68,11 +68,12 @@ function createStyles(colors: Colors) {
     },
     name: {
       color: colors.text,
-      fontSize: 16,
+      fontSize: fontSize.rowTitle,
       fontWeight: '600',
     },
     when: {
       color: colors.accent,
+      fontSize: fontSize.secondary,
       fontWeight: '600',
     },
     published: {
@@ -81,6 +82,7 @@ function createStyles(colors: Colors) {
     },
     episodes: {
       color: colors.muted,
+      fontSize: fontSize.secondary,
     },
   });
 }

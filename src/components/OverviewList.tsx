@@ -1,11 +1,12 @@
 import type { ReactElement } from 'react';
 import { RefreshControl, SectionList, StyleSheet, Text } from 'react-native';
 
-import { spacing, type Colors } from '@/theme';
+import { fontSize, spacing, type Colors } from '@/theme';
 import { useTheme, useThemedStyles } from '@/useTheme';
 
 import { OverviewItem } from './OverviewItem';
 import type { OverviewSection } from './overviewSections';
+import { RowSeparator } from './RowSeparator';
 
 type Props = {
   sections: OverviewSection[];
@@ -49,6 +50,7 @@ export function OverviewList({
           onPress={() => onSelect(item.show.id)}
         />
       )}
+      ItemSeparatorComponent={RowSeparator}
       renderSectionHeader={({ section }) => (
         <Text accessibilityRole="header" style={styles.sectionTitle}>
           {section.title}
@@ -84,7 +86,7 @@ function createStyles(colors: Colors) {
       paddingHorizontal: spacing.md,
       backgroundColor: colors.bg,
       color: colors.text,
-      fontSize: 18,
+      fontSize: fontSize.title,
       fontWeight: '700',
     },
   });

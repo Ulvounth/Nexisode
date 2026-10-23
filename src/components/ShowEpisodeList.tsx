@@ -6,7 +6,7 @@ import { groupBySeason } from '@/domain/seasons';
 import type { Show } from '@/domain/show';
 import { t } from '@/i18n';
 import { useShowEpisodes } from '@/query/useShowEpisodes';
-import { spacing, type Colors } from '@/theme';
+import type { Colors } from '@/theme';
 import { useThemedStyles } from '@/useTheme';
 
 import { canRetry } from './canRetry';
@@ -17,6 +17,7 @@ import { FollowButton } from './FollowButton';
 import { NextAiring } from './NextAiring';
 import { NextToWatch } from './NextToWatch';
 import { ProgressPanel } from './ProgressPanel';
+import { RowSeparator } from './RowSeparator';
 import { rowMarking } from './rowMarking';
 import { SeasonHeader } from './SeasonHeader';
 import { ShowInfo } from './ShowInfo';
@@ -193,13 +194,6 @@ function EpisodesStatus({
   return <View style={styles.status}>{content}</View>;
 }
 
-/** A hairline between the episodes of a season, inset like the rows. */
-function RowSeparator() {
-  const styles = useThemedStyles(createStyles);
-
-  return <View style={styles.separator} />;
-}
-
 function createStyles(colors: Colors) {
   return StyleSheet.create({
     list: {
@@ -207,11 +201,6 @@ function createStyles(colors: Colors) {
     },
     status: {
       minHeight: 160,
-    },
-    separator: {
-      height: StyleSheet.hairlineWidth,
-      marginHorizontal: spacing.md,
-      backgroundColor: colors.line,
     },
   });
 }

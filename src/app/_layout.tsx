@@ -7,7 +7,7 @@ import { useEffect, useMemo } from 'react';
 import { SessionProvider } from '@/auth/SessionProvider';
 import { useOnAppActive } from '@/components/useOnAppActive';
 import { refreshLanguage, t, useLocale } from '@/i18n';
-import { createNavigationTheme } from '@/navigationTheme';
+import { createNavigationTheme, headerOptions } from '@/navigationTheme';
 import { createQueryClient } from '@/query/queryClient';
 import { useTheme } from '@/useTheme';
 
@@ -36,7 +36,7 @@ export default function RootLayout() {
       <SessionProvider>
         <ThemeProvider value={navigationTheme}>
           <StatusBar style="auto" />
-          <Stack key={locale}>
+          <Stack key={locale} screenOptions={headerOptions}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen
               name="show/[id]"

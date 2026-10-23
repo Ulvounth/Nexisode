@@ -3,16 +3,19 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { ColorValue } from 'react-native';
 
 import { t } from '@/i18n';
+import { headerOptions } from '@/navigationTheme';
+import { fontSize } from '@/theme';
 import { useTheme } from '@/useTheme';
+
+const TAB_ICON_SIZE = 24;
 
 type TabIconProps = {
   name: SymbolViewProps['name'];
   color: ColorValue;
-  size: number;
 };
 
-function TabIcon({ name, color, size }: TabIconProps) {
-  return <SymbolView name={name} tintColor={color} size={size} />;
+function TabIcon({ name, color }: TabIconProps) {
+  return <SymbolView name={name} tintColor={color} size={TAB_ICON_SIZE} />;
 }
 
 export default function TabsLayout() {
@@ -21,19 +24,22 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
+        ...headerOptions,
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.muted,
+        // The height is left to the navigator, which adds the safe area at the
+        // bottom (gesture navigation) to it.
+        tabBarLabelStyle: { fontSize: fontSize.label, fontWeight: '600' },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
           title: t('tabs.overview'),
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color }) => (
             <TabIcon
               name={{ ios: 'calendar', android: 'calendar_month' }}
               color={color}
-              size={size}
             />
           ),
         }}
@@ -42,11 +48,10 @@ export default function TabsLayout() {
         name="search"
         options={{
           title: t('tabs.search'),
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color }) => (
             <TabIcon
               name={{ ios: 'magnifyingglass', android: 'search' }}
               color={color}
-              size={size}
             />
           ),
         }}
@@ -55,12 +60,8 @@ export default function TabsLayout() {
         name="my-shows"
         options={{
           title: t('tabs.my-shows'),
-          tabBarIcon: ({ color, size }) => (
-            <TabIcon
-              name={{ ios: 'tv', android: 'tv' }}
-              color={color}
-              size={size}
-            />
+          tabBarIcon: ({ color }) => (
+            <TabIcon name={{ ios: 'tv', android: 'tv' }} color={color} />
           ),
         }}
       />

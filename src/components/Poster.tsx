@@ -1,6 +1,6 @@
 import { Image, StyleSheet, View } from 'react-native';
 
-import type { Colors } from '@/theme';
+import { radius, type Colors } from '@/theme';
 import { useThemedStyles } from '@/useTheme';
 
 type Props = {
@@ -26,9 +26,9 @@ function createStyles(colors: Colors) {
   return StyleSheet.create({
     // Also the placeholder when there is no image.
     poster: {
-      width: 56,
-      height: 80,
-      borderRadius: 4,
+      width: 52,
+      height: 74,
+      borderRadius: radius.md,
       backgroundColor: colors.line,
     },
   });
