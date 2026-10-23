@@ -57,7 +57,8 @@ src/theme.test.ts             Smoke-test av testoppsettet (Jest og aliaset @/) o
 supabase/config.toml          Supabase CLI-konfigurasjon fra `supabase init`
 supabase/migrations/          Migrasjoner (D-006); se «Database»
 .env.example                  Miljøvariabler uten verdier; `.env` er ikke i repoet
-assets/                       Appikoner, referert fra app.json
+assets/                       Appikoner og splash (PNG), referert fra app.json
+assets/source/                SVG-kildene til PNG-ene (se «Ikon og splash»)
 app.json                      Expo-konfigurasjon (scheme, plugins, typedRoutes)
 tsconfig.json                 strict, noUncheckedIndexedAccess, aliaset @/* og jest-typer
 package.json                  Scripts og Jest-konfigurasjon (preset jest-expo)
@@ -85,6 +86,14 @@ eslint.config.js              Flat config: eslint-config-expo og Prettier
 **Mønsteret (F8 steg 3, 2026-10-22):** alle komponenter og skjermer bruker temaet, og det gamle `colors`-objektet er fjernet. En komponent har `const styles = useThemedStyles(createStyles)` og en `function createStyles(colors: Colors)` nederst i filen. Trenger den fargen direkte (ikonfarge, `placeholderTextColor`, `RefreshControl`), bruker den `useTheme()` i tillegg. Oppdateringsindikatoren i Oversikt er en egen `RefreshControl` i aksent- og flatefarge, så den ikke er en hvit skive i mørk modus. `Spinner` er lasteindikatoren i aksentfarge. Skillelinjer og plakatplassholdere bruker `line`, som er svak i mørk modus (bare dekor). `src/theme.test.ts` sjekker at begge paletter har minst 4,5:1 for tekstparene appen bruker, og 3:1 for kanten på inputfelt (`muted` mot `bg`). `expo-system-ui` er installert fordi Expo skriver at Android i en development build ellers ignorerer `userInterfaceStyle`; temaet virker i Expo Go (bekreftet av brukeren 2026-10-22), men i en build er det ikke bekreftet, og komponentene har ingen automatiske tester.
 
 **Tilgjengelighet (F7 steg 2, 2026-10-22).** Kontrasten ble regnet ut for den gamle, blå paletten (F7); D-026 har tallene for den nye. Reglene gjelder fortsatt: `muted` og `accent` i lys modus er så vidt over 4,5:1 (AA for vanlig tekst) og skal ikke lysnes. `line` er for svak til å vise hvor et felt er (3:1 kreves for kanten på et skjemafelt), så inputfeltene (søk og innlogging) bruker `muted` som kantfarge; `line` er bare til dekor (avgrensning, plakatplassholder). Knapper (`Button`) er minst 48 dp høye, og `TvmazeCredit` har `hitSlop` på 16 (innenfor paddingen rundt, så den ikke når andre trykkflater). Tittelen i `ShowInfo` og seksjonstitlene i Oversikt har `accessibilityRole="header"`. Skriften skalerer med systemet (ingen `allowFontScaling={false}`). Ikke prøvd på en enhet: TalkBack (se «Ikke bekreftet» i `PROJECT_STATE.md`), og placeholder-fargen i inputfeltene er `muted` (6,27:1 i lys og 7,56:1 i mørk modus mot `bg`).
+
+## Ikon og splash
+
+Logo 1 (D-026) finnes som fem SVG-filer i `assets/source/`, alle på en 1024×1024-flate med symbolet plassert midt på: `icon.svg` (hvit logo på `#0F766E`, 60 % av flaten), `android-foreground.svg` og `android-monochrome.svg` (hvit logo, gjennomsiktig bunn, 54 % av flaten, så ringen ligger innenfor sikkerhetssonen på 61 % i Android adaptive icon) og `splash-light.svg` (`#0F766E`) og `splash-dark.svg` (`#5EEAD4`), begge 64 % av flaten på gjennomsiktig bunn. PNG-ene i `assets/` (`icon.png`, `android-icon-foreground.png`, `android-icon-monochrome.png`, `splash-icon.png`, `splash-icon-dark.png`) er laget av dem og committet; Expo godtar bare PNG. `icon.png` har ingen alfakanal (iOS og App Store krever en helt fylt flate). `app.json`: `icon`; `android.adaptiveIcon` med `backgroundColor` `#0F766E` (ingen bakgrunnsbilde), forgrunn og monokrom; og pluginen `expo-splash-screen` (`imageWidth` 200, hvit bakgrunn i lys og `#0B1211` i mørk modus, med `dark`).
+
+**Slik lages PNG-ene på nytt** (ingen pakke i repoet): installer `sharp` i en mappe utenfor repoet (`npm install sharp`), og kjør for hver fil `sharp('<svg>').resize(1024, 1024).png().toFile('<png>')`; for `icon.png` med `.removeAlpha()` før `.png()`. Kildefil til resultatfil: `icon.svg` → `icon.png`, `android-foreground.svg` → `android-icon-foreground.png`, `android-monochrome.svg` → `android-icon-monochrome.png`, `splash-light.svg` → `splash-icon.png`, `splash-dark.svg` → `splash-icon-dark.png`. Endres logoen eller fargene, endres SVG-ene og PNG-ene lages på nytt. Nytt visningsnavn (D-025) endrer ikke ikonet, siden logoen er et symbol uten tekst.
+
+Ikon, adaptive icon og splash vises ikke i Expo Go (siden SDK 52 viser Expo Go appikonet i stedet for splash), så de ses først i en build (F9). Ikonene er sett av Claude i en forhåndsvisning laget utenfor repoet (rund Android-maske, mørk og lys splash).
 
 ## Språk
 

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <!-- Splash image for dark mode, on the dark background set in app.json. -->
+  <g transform="translate(512 512) scale(11.11) translate(-50 -50)" color="#5EEAD4">
+    <circle cx="50" cy="50" r="26" stroke="currentColor" stroke-width="7" opacity="0.35"/>
+    <circle cx="50" cy="50" r="26" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-dasharray="114 50" transform="rotate(-90 50 50)"/>
+    <path d="M45 38L63 50L45 62Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+</svg>

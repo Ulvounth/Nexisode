@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <!-- Logo 1 (D-026), small enough to sit inside the adaptive icon's safe zone (the middle 61%). -->
+  <g transform="translate(512 512) scale(9.37) translate(-50 -50)" color="#FFFFFF">
+    <circle cx="50" cy="50" r="26" stroke="currentColor" stroke-width="7" opacity="0.35"/>
+    <circle cx="50" cy="50" r="26" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-dasharray="114 50" transform="rotate(-90 50 50)"/>
+    <path d="M45 38L63 50L45 62Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+</svg>
