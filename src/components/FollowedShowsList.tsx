@@ -7,6 +7,7 @@ import { canRetry } from './canRetry';
 import { CenteredMessage } from './CenteredMessage';
 import { ErrorState } from './ErrorState';
 import { FollowedShowRow } from './FollowedShowRow';
+import { RowSeparator } from './RowSeparator';
 import { Spinner } from './Spinner';
 
 type Props = {
@@ -47,6 +48,7 @@ export function FollowedShowsList({ userId, onSelect }: Props) {
       renderItem={({ item }) => (
         <FollowedShowRow showId={item} onPress={() => onSelect(item)} />
       )}
+      ItemSeparatorComponent={RowSeparator}
       // Every row calls TVmaze. The TVmaze module queues the calls to stay
       // under the rate limit (D-021), so a row can wait a few seconds for its
       // turn. A row only exists while it is near the screen, so a small window

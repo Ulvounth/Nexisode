@@ -4,7 +4,7 @@ import { StyleSheet, TextInput, View } from 'react-native';
 
 import { ShowSearchResults } from '@/components/ShowSearchResults';
 import { t } from '@/i18n';
-import { spacing, type Colors } from '@/theme';
+import { fontSize, radius, spacing, type Colors } from '@/theme';
 import { useTheme, useThemedStyles } from '@/useTheme';
 
 export default function SearchScreen() {
@@ -50,13 +50,16 @@ function createStyles(colors: Colors) {
     },
     input: {
       margin: spacing.md,
+      // As tall as a `Button`.
+      minHeight: 48,
       paddingVertical: spacing.sm,
       paddingHorizontal: spacing.md,
       borderWidth: 1,
       // The edge is all that shows where the field is, so it needs 3:1 contrast.
       borderColor: colors.muted,
-      borderRadius: 8,
+      borderRadius: radius.md,
       color: colors.text,
+      fontSize: fontSize.body,
     },
   });
 }

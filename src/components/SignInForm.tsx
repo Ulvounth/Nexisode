@@ -9,7 +9,7 @@ import {
 
 import { t } from '@/i18n';
 import { signIn } from '@/supabase';
-import { spacing, type Colors } from '@/theme';
+import { fontSize, radius, spacing, type Colors } from '@/theme';
 import { useTheme, useThemedStyles } from '@/useTheme';
 
 import { Button } from './Button';
@@ -126,16 +126,20 @@ function createStyles(colors: Colors) {
     },
     intro: {
       color: colors.text,
+      fontSize: fontSize.body,
       textAlign: 'center',
     },
     input: {
+      // As tall as a `Button`.
+      minHeight: 48,
       paddingVertical: spacing.sm,
       paddingHorizontal: spacing.md,
       borderWidth: 1,
       // The edge is all that shows where the field is, so it needs 3:1 contrast.
       borderColor: colors.muted,
-      borderRadius: 8,
+      borderRadius: radius.md,
       color: colors.text,
+      fontSize: fontSize.body,
     },
     error: {
       color: colors.error,

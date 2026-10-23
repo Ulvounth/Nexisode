@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { User } from '@/domain/user';
 import { t } from '@/i18n';
 import { signOut } from '@/supabase';
-import { spacing, type Colors } from '@/theme';
+import { fontSize, spacing, type Colors } from '@/theme';
 import { useThemedStyles } from '@/useTheme';
 
 import { Button } from './Button';
@@ -76,10 +76,11 @@ function createStyles(colors: Colors) {
     },
     label: {
       color: colors.muted,
-      fontSize: 12,
+      fontSize: fontSize.label,
     },
     email: {
       color: colors.text,
+      fontSize: fontSize.body,
     },
     error: {
       color: colors.error,

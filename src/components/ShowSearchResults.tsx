@@ -6,6 +6,7 @@ import { useShowSearch } from '@/query/useShowSearch';
 
 import { CenteredMessage } from './CenteredMessage';
 import { ErrorState } from './ErrorState';
+import { RowSeparator } from './RowSeparator';
 import { ShowListItem } from './ShowListItem';
 import { Spinner } from './Spinner';
 
@@ -50,6 +51,7 @@ export function ShowSearchResults({ query, onSelect }: Props) {
       renderItem={({ item }) => (
         <ShowListItem show={item} onPress={() => onSelect(item)} />
       )}
+      ItemSeparatorComponent={RowSeparator}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
     />

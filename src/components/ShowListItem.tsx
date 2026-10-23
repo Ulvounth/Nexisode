@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Show } from '@/domain/show';
-import { spacing, type Colors } from '@/theme';
+import { fontSize, spacing, type Colors } from '@/theme';
 import { useThemedStyles } from '@/useTheme';
 
 import { Poster } from './Poster';
@@ -58,11 +58,12 @@ function createStyles(colors: Colors) {
     },
     name: {
       color: colors.text,
-      fontSize: 16,
+      fontSize: fontSize.rowTitle,
       fontWeight: '600',
     },
     meta: {
       color: colors.muted,
+      fontSize: fontSize.secondary,
     },
   });
 }
