@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import type { Show } from '@/domain/show';
+import { t } from '@/i18n';
 import { spacing, type Colors } from '@/theme';
 import { useThemedStyles } from '@/useTheme';
 
@@ -19,9 +20,13 @@ export function ShowInfo({ show, children }: Props) {
   const styles = useThemedStyles(createStyles);
   const facts = [
     showStatusLabel(show.status),
-    show.premiered ? `Premiere ${formatDate(show.premiered)}` : null,
-    show.ended ? `Sluttet ${formatDate(show.ended)}` : null,
-    show.originalPlatform ? `Originalt på ${show.originalPlatform.name}` : null,
+    show.premiered
+      ? t('show.premiered', { date: formatDate(show.premiered) })
+      : null,
+    show.ended ? t('show.ended', { date: formatDate(show.ended) }) : null,
+    show.originalPlatform
+      ? t('show.original-platform', { platform: show.originalPlatform.name })
+      : null,
     show.genres.length > 0 ? show.genres.join(', ') : null,
   ].filter((fact): fact is string => fact !== null);
 

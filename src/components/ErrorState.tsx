@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
+import { t } from '@/i18n';
 import { spacing } from '@/theme';
 
 import { Button } from './Button';
@@ -17,7 +18,7 @@ export function ErrorState({ error, onRetry }: Props) {
     <CenteredMessage text={errorMessage(error)}>
       {onRetry ? (
         <View style={styles.retry}>
-          <Button title="Prøv igjen" onPress={onRetry} />
+          <Button title={t('common.retry')} onPress={onRetry} />
         </View>
       ) : null}
     </CenteredMessage>

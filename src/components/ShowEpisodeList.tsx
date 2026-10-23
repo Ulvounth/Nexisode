@@ -4,6 +4,7 @@ import { SectionList, StyleSheet, View } from 'react-native';
 import type { Episode } from '@/domain/episode';
 import { groupBySeason } from '@/domain/seasons';
 import type { Show } from '@/domain/show';
+import { t } from '@/i18n';
 import { useShowEpisodes } from '@/query/useShowEpisodes';
 import type { Colors } from '@/theme';
 import { useThemedStyles } from '@/useTheme';
@@ -159,12 +160,12 @@ function EpisodesStatus({
     );
   } else if (isPending) {
     content = (
-      <CenteredMessage text="Henter episoder …">
+      <CenteredMessage text={t('episodes.loading')}>
         <Spinner />
       </CenteredMessage>
     );
   } else {
-    content = <CenteredMessage text="Ingen episoder registrert ennå." />;
+    content = <CenteredMessage text={t('episodes.empty')} />;
   }
 
   // CenteredMessage fills the space it is given; in a list there is none, so

@@ -29,6 +29,85 @@ export const en = {
   'status.to-be-determined': 'To be determined',
   'status.unknown': 'Unknown',
 
+  'airing.next': 'Next airing',
+
+  'tabs.overview': 'Overview',
+  'tabs.search': 'Search',
+  'tabs.my-shows': 'My shows',
+
+  'common.retry': 'Try again',
+  'common.loading': 'Loading …',
+  'session.loading': 'Loading sign-in …',
+
+  'show.title': 'Show',
+  'show.not-found': 'Could not find the show.',
+  'show.loading': 'Loading show …',
+  'show.premiered': 'Premiered {date}',
+  'show.ended': 'Ended {date}',
+  'show.original-platform': 'Originally on {platform}',
+  'show.credit': 'Data from TVmaze',
+  'show.credit-failed': 'Could not open the link',
+
+  'episodes.loading': 'Loading episodes …',
+  'episodes.empty': 'No episodes yet.',
+  'episode.date-not-set': 'Date not set',
+  'episode.mark-label': 'Mark as watched: {episode}',
+  'episode.mark-hint':
+    'Press and hold to mark all up to and including this one',
+
+  'watching.sign-in': 'Sign in to mark episodes as watched.',
+  'watching.loading': 'Loading what you have watched …',
+  'watching.next': 'Next to watch',
+  'watching.help':
+    'Press the circle to mark an episode as watched. Press and hold an episode to mark all up to and including it.',
+  'watching.saving': 'Saving …',
+  'watching.save-failed': 'Could not save',
+
+  'marking.already-title': 'Already marked',
+  'marking.already-message':
+    'All published episodes up to and including {episode} are already marked as watched.',
+  'marking.confirm-title': 'Mark as watched?',
+  'marking.confirm-message.one':
+    'Marks {count} new episode as watched, from the start up to and including {episode}.',
+  'marking.confirm-message.other':
+    'Marks {count} new episodes as watched, from the start up to and including {episode}.',
+  'marking.cancel': 'Cancel',
+  'marking.confirm': 'Mark',
+
+  'follow.sign-in': 'Sign in to follow',
+
+  'followed.loading': 'Loading the shows you follow …',
+  'followed.empty':
+    'You do not follow any shows yet. Find a show under Search and press “Follow”.',
+
+  'overview.signed-out':
+    'Sign in to see what is new and what is coming from the shows you follow.',
+  'overview.go-to-my-shows': 'Go to My shows',
+  'overview.empty':
+    'No episodes in the past or next 7 days for the shows you follow.',
+  'overview.progress': 'Loading shows … {loaded} of {total}',
+  'overview.load-failed': 'Could not load {failed} of {total} shows. {message}',
+  'overview.refresh-failed':
+    'Could not update. {message} The overview shows what was fetched last time.',
+  'overview.published': 'published',
+
+  'search.placeholder': 'Search for a show',
+  'search.prompt': 'Search for a show by name.',
+  'search.searching': 'Searching …',
+  'search.empty': 'No shows found for “{query}”.',
+
+  'account.signed-in-as': 'Signed in as',
+  'account.unknown-email': 'unknown email',
+  'account.sign-out': 'Sign out',
+  'account.signing-out': 'Signing out …',
+
+  'sign-in.intro': 'Sign in to follow shows.',
+  'sign-in.email': 'Email',
+  'sign-in.password': 'Password',
+  'sign-in.fill-in': 'Enter email and password.',
+  'sign-in.submit': 'Sign in',
+  'sign-in.submitting': 'Signing in …',
+
   'error.generic': 'Something went wrong. Try again.',
   'error.tvmaze.not-found': 'Could not find what you were looking for.',
   'error.tvmaze.rate-limited':

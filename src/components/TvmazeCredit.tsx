@@ -1,5 +1,6 @@
 import { Alert, Linking, Pressable, StyleSheet, Text } from 'react-native';
 
+import { t } from '@/i18n';
 import { type Colors, spacing } from '@/theme';
 import { useThemedStyles } from '@/useTheme';
 
@@ -22,11 +23,11 @@ export function TvmazeCredit({ url }: Props) {
         // `url` comes from TVmaze and is not checked beyond being non-empty, so
         // opening it can fail (no app can handle it). Tell the user.
         Linking.openURL(url).catch(() => {
-          Alert.alert('Kunne ikke åpne lenken');
+          Alert.alert(t('show.credit-failed'));
         });
       }}
     >
-      <Text style={styles.link}>Data fra TVmaze</Text>
+      <Text style={styles.link}>{t('show.credit')}</Text>
     </Pressable>
   );
 }

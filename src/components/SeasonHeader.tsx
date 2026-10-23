@@ -1,6 +1,7 @@
 import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { t, tCount } from '@/i18n';
 import { spacing, type Colors } from '@/theme';
 import { useTheme, useThemedStyles } from '@/useTheme';
 
@@ -37,9 +38,9 @@ export function SeasonHeader({
         size={20}
       />
       <View style={styles.texts}>
-        <Text style={styles.title}>Sesong {season}</Text>
+        <Text style={styles.title}>{t('season.label', { season })}</Text>
         <Text style={styles.count}>
-          {episodeCount} {episodeCount === 1 ? 'episode' : 'episoder'}
+          {tCount('episode.count', episodeCount)}
         </Text>
       </View>
     </Pressable>

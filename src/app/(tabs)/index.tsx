@@ -7,6 +7,7 @@ import { CenteredMessage } from '@/components/CenteredMessage';
 import { EpisodeOverview } from '@/components/EpisodeOverview';
 import { ErrorState } from '@/components/ErrorState';
 import { Spinner } from '@/components/Spinner';
+import { t } from '@/i18n';
 import { spacing, type Colors } from '@/theme';
 import { useThemedStyles } from '@/useTheme';
 
@@ -19,7 +20,7 @@ function renderSession(
   switch (session.status) {
     case 'loading':
       return (
-        <CenteredMessage text="Henter innlogging …">
+        <CenteredMessage text={t('session.loading')}>
           <Spinner />
         </CenteredMessage>
       );
@@ -28,9 +29,9 @@ function renderSession(
       return <ErrorState error={session.error} />;
     case 'signed-out':
       return (
-        <CenteredMessage text="Logg inn for å se hva som er nytt og hva som kommer av serier du følger.">
+        <CenteredMessage text={t('overview.signed-out')}>
           <View style={styles.signIn}>
-            <Button title="Gå til Mine serier" onPress={onSignIn} />
+            <Button title={t('overview.go-to-my-shows')} onPress={onSignIn} />
           </View>
         </CenteredMessage>
       );

@@ -7,6 +7,7 @@ import {
   type TextInputInstance,
 } from 'react-native';
 
+import { t } from '@/i18n';
 import { signIn } from '@/supabase';
 import { spacing, type Colors } from '@/theme';
 import { useTheme, useThemedStyles } from '@/useTheme';
@@ -40,7 +41,7 @@ export function SignInForm() {
     // The button is greyed out when a field is empty, but the keyboard's «go»
     // key is not, so it needs an answer too.
     if (!filledIn) {
-      setErrorText('Fyll inn e-post og passord.');
+      setErrorText(t('sign-in.fill-in'));
       return;
     }
     inFlight.current = true;
@@ -69,13 +70,13 @@ export function SignInForm() {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.intro}>Logg inn for å følge serier.</Text>
+      <Text style={styles.intro}>{t('sign-in.intro')}</Text>
       <TextInput
         value={email}
         onChangeText={edit(setEmail)}
-        placeholder="E-post"
+        placeholder={t('sign-in.email')}
         placeholderTextColor={colors.muted}
-        accessibilityLabel="E-post"
+        accessibilityLabel={t('sign-in.email')}
         keyboardType="email-address"
         autoCapitalize="none"
         autoComplete="email"
@@ -89,9 +90,9 @@ export function SignInForm() {
         ref={passwordInput}
         value={password}
         onChangeText={edit(setPassword)}
-        placeholder="Passord"
+        placeholder={t('sign-in.password')}
         placeholderTextColor={colors.muted}
-        accessibilityLabel="Passord"
+        accessibilityLabel={t('sign-in.password')}
         secureTextEntry
         autoCapitalize="none"
         autoComplete="current-password"
@@ -107,7 +108,7 @@ export function SignInForm() {
         </Text>
       ) : null}
       <Button
-        title={submitting ? 'Logger inn …' : 'Logg inn'}
+        title={t(submitting ? 'sign-in.submitting' : 'sign-in.submit')}
         onPress={() => void submit()}
         disabled={!filledIn || submitting}
       />

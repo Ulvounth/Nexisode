@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { OverviewRow } from '@/domain/overview';
+import { t } from '@/i18n';
 import { spacing, type Colors } from '@/theme';
 import { useThemedStyles } from '@/useTheme';
 
@@ -38,7 +39,7 @@ export function OverviewItem({ row, now, onPress }: Props) {
         <Text style={styles.when}>
           {formatAiring(row.airing, now)}
           {isPublishedToday(row, now) ? (
-            <Text style={styles.published}> · publisert</Text>
+            <Text style={styles.published}> · {t('overview.published')}</Text>
           ) : null}
         </Text>
         <Text style={styles.episodes} numberOfLines={2}>

@@ -1,6 +1,7 @@
 import { FlatList } from 'react-native';
 
 import type { Show } from '@/domain/show';
+import { t } from '@/i18n';
 import { useShowSearch } from '@/query/useShowSearch';
 
 import { CenteredMessage } from './CenteredMessage';
@@ -28,18 +29,18 @@ export function ShowSearchResults({ query, onSelect }: Props) {
 
     // A blank query is disabled, so it stays pending without fetching.
     if (fetchStatus === 'idle') {
-      return <CenteredMessage text="Søk etter en serie på navn." />;
+      return <CenteredMessage text={t('search.prompt')} />;
     }
 
     return (
-      <CenteredMessage text="Søker …">
+      <CenteredMessage text={t('search.searching')}>
         <Spinner />
       </CenteredMessage>
     );
   }
 
   if (data.length === 0) {
-    return <CenteredMessage text={`Ingen serier funnet for «${query}».`} />;
+    return <CenteredMessage text={t('search.empty', { query })} />;
   }
 
   return (

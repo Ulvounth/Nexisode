@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { ColorValue } from 'react-native';
 
+import { t } from '@/i18n';
 import { useTheme } from '@/useTheme';
 
 type TabIconProps = {
@@ -27,7 +28,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Oversikt',
+          title: t('tabs.overview'),
           tabBarIcon: ({ color, size }) => (
             <TabIcon
               name={{ ios: 'calendar', android: 'calendar_month' }}
@@ -40,7 +41,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="search"
         options={{
-          title: 'Søk',
+          title: t('tabs.search'),
           tabBarIcon: ({ color, size }) => (
             <TabIcon
               name={{ ios: 'magnifyingglass', android: 'search' }}
@@ -53,7 +54,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="my-shows"
         options={{
-          title: 'Mine serier',
+          title: t('tabs.my-shows'),
           tabBarIcon: ({ color, size }) => (
             <TabIcon
               name={{ ios: 'tv', android: 'tv' }}

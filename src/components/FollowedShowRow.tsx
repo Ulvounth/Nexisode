@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { t } from '@/i18n';
 import { useShow } from '@/query/useShow';
 import { spacing, type Colors } from '@/theme';
 import { useThemedStyles } from '@/useTheme';
@@ -36,7 +37,7 @@ export function FollowedShowRow({ showId, onPress }: Props) {
         <Poster imageUrl={null} />
         <Text style={styles.message}>{errorMessage(error)}</Text>
         {canRetry(error) ? (
-          <Button title="Prøv igjen" onPress={() => void refetch()} />
+          <Button title={t('common.retry')} onPress={() => void refetch()} />
         ) : null}
       </View>
     );
@@ -45,7 +46,7 @@ export function FollowedShowRow({ showId, onPress }: Props) {
   return (
     <View style={styles.row}>
       <Poster imageUrl={null} />
-      <Text style={styles.message}>Henter serie …</Text>
+      <Text style={styles.message}>{t('show.loading')}</Text>
     </View>
   );
 }

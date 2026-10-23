@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { findNextAiring, unpublishedEpisodes } from '@/domain/airing';
 import type { Episode } from '@/domain/episode';
+import { t } from '@/i18n';
 import { spacing, type Colors } from '@/theme';
 import { useThemedStyles } from '@/useTheme';
 
@@ -42,7 +43,7 @@ export function NextAiring({ episodes }: Props) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Neste sending</Text>
+      <Text style={styles.label}>{t('airing.next')}</Text>
       <Text style={styles.when}>{formatAiring(next.airing, now)}</Text>
       <Text style={styles.episode} numberOfLines={2}>
         {formatEpisode(next.episode)}

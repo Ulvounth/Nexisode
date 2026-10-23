@@ -41,8 +41,7 @@ function spyOnAlert() {
 let alertSpy: ReturnType<typeof spyOnAlert>;
 
 beforeEach(() => {
-  // The dialog texts are Norwegian until they move to the language layer (4b),
-  // and the episode names in them follow the language.
+  // The tests read Norwegian dialogs; the English ones have their own test.
   setDeviceLocales(['nb-NO']);
   mark.mockClear();
   unmark.mockClear();
@@ -167,6 +166,33 @@ describe('rowMarking', () => {
       rowMarking(second, episodes, ready(), now)?.onMarkThrough();
 
       expect(alertSpy.mock.lastCall?.[1]).toContain('Sesong 1, episode 2');
+    });
+
+    it('is written in English when the phone is in English', () => {
+      setDeviceLocales(['en-US']);
+
+      rowMarking(third, episodes, ready(), now)?.onMarkThrough();
+      expect(alertSpy.mock.lastCall?.[0]).toBe('Mark as watched?');
+      expect(alertSpy.mock.lastCall?.[1]).toContain('3 new episodes');
+      expect(alertSpy.mock.lastCall?.[1]).toContain('Season 1, episode 3');
+      pressDialogButton('Mark');
+      expect(mark).toHaveBeenCalledWith([1, 2, 3]);
+
+      rowMarking(
+        third,
+        episodes,
+        ready({ watchedIds: new Set([1, 3]) }),
+        now,
+      )?.onMarkThrough();
+      expect(alertSpy.mock.lastCall?.[1]).toContain('1 new episode ');
+
+      rowMarking(
+        third,
+        episodes,
+        ready({ watchedIds: new Set([1, 2, 3]) }),
+        now,
+      )?.onMarkThrough();
+      expect(alertSpy.mock.lastCall?.[0]).toBe('Already marked');
     });
 
     it('shows no dialog for an episode that is not in the list', () => {

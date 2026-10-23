@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { useFollowedShowIds } from '@/query/useFollowedShowIds';
 
 import { canRetry } from './canRetry';
@@ -30,16 +31,14 @@ export function EpisodeOverview({ userId, onSelect }: Props) {
       );
     }
     return (
-      <CenteredMessage text="Henter serier du følger …">
+      <CenteredMessage text={t('followed.loading')}>
         <Spinner />
       </CenteredMessage>
     );
   }
 
   if (data.length === 0) {
-    return (
-      <CenteredMessage text="Du følger ingen serier ennå. Finn en serie under Søk og trykk «Følg»." />
-    );
+    return <CenteredMessage text={t('followed.empty')} />;
   }
 
   return <FollowedOverview showIds={data} onSelect={onSelect} />;

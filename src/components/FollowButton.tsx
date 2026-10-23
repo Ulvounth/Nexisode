@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useSession } from '@/auth/useSession';
+import { t } from '@/i18n';
 import { useFollowedShowIds } from '@/query/useFollowedShowIds';
 import { useSetFollowed } from '@/query/useSetFollowed';
 import { spacing, type Colors } from '@/theme';
@@ -28,13 +29,15 @@ export function FollowButton({ showId }: Props) {
 
   switch (session.status) {
     case 'loading':
-      return <Button title="Henter …" disabled onPress={doNothing} />;
+      return (
+        <Button title={t('common.loading')} disabled onPress={doNothing} />
+      );
     case 'error':
       return <ErrorText error={session.error} />;
     case 'signed-out':
       return (
         <Button
-          title="Logg inn for å følge"
+          title={t('follow.sign-in')}
           // `navigate` goes back to the tabs already on the stack instead of
           // putting a second set of tabs on top of this screen.
           onPress={() => router.navigate('/my-shows')}
@@ -65,14 +68,14 @@ function SignedInFollowButton({ showId, userId }: SignedInProps) {
           <ErrorText error={followed.error} />
           {canRetry(followed.error) ? (
             <Button
-              title="Prøv igjen"
+              title={t('common.retry')}
               onPress={() => void followed.refetch()}
             />
           ) : null}
         </View>
       );
     }
-    return <Button title="Henter …" disabled onPress={doNothing} />;
+    return <Button title={t('common.loading')} disabled onPress={doNothing} />;
   }
 
   const isFollowed = followed.data.includes(showId);

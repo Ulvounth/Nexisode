@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { Episode } from '@/domain/episode';
 import { nextToWatch } from '@/domain/watched';
+import { t } from '@/i18n';
 import { spacing, type Colors } from '@/theme';
 import { useThemedStyles } from '@/useTheme';
 
@@ -30,19 +31,15 @@ export function NextToWatch({ episodes, watching }: Props) {
     case 'unavailable':
       return null;
     case 'signed-out':
-      return (
-        <Text style={styles.hint}>
-          Logg inn for å markere episoder som sett.
-        </Text>
-      );
+      return <Text style={styles.hint}>{t('watching.sign-in')}</Text>;
     case 'loading':
-      return <Text style={styles.hint}>Henter hva du har sett …</Text>;
+      return <Text style={styles.hint}>{t('watching.loading')}</Text>;
     case 'error':
       return (
         <View style={styles.status}>
           <ErrorText error={watching.error} />
           {watching.onRetry ? (
-            <Button title="Prøv igjen" onPress={watching.onRetry} />
+            <Button title={t('common.retry')} onPress={watching.onRetry} />
           ) : null}
         </View>
       );
@@ -85,19 +82,18 @@ function ReadyNextToWatch({ episodes, watching }: ReadyProps) {
     <View style={styles.status}>
       {next ? (
         <View style={styles.card}>
-          <Text style={styles.label}>Neste å se</Text>
+          <Text style={styles.label}>{t('watching.next')}</Text>
           <Text style={styles.episode} numberOfLines={2}>
             {formatEpisode(next)}
           </Text>
           {watching.watchedIds.size === 0 ? (
-            <Text style={styles.hint}>
-              Trykk på sirkelen for å markere en episode som sett. Hold inne på
-              en episode for å markere alle til og med den.
-            </Text>
+            <Text style={styles.hint}>{t('watching.help')}</Text>
           ) : null}
         </View>
       ) : null}
-      {watching.saving ? <Text style={styles.hint}>Lagrer …</Text> : null}
+      {watching.saving ? (
+        <Text style={styles.hint}>{t('watching.saving')}</Text>
+      ) : null}
     </View>
   );
 }

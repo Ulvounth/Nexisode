@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { t } from '@/i18n';
 import { spacing, type Colors } from '@/theme';
 import { useThemedStyles } from '@/useTheme';
 
@@ -53,7 +54,7 @@ export function OverviewStatus({
           {/* Counts the shows that arrived, not those that failed, so the
               number agrees with the error line below. */}
           <Text style={styles.text}>
-            Henter serier … {loaded} av {total}
+            {t('overview.progress', { loaded, total })}
           </Text>
         </View>
       ) : null}
@@ -61,19 +62,23 @@ export function OverviewStatus({
         // The text of the first error stands for all: they are usually the same
         // (no connection, or TVmaze is slow).
         <Text style={[styles.text, styles.error]}>
-          Kunne ikke hente {errors.length} av {total} serier.{' '}
-          {errorMessage(errors[0])}
+          {t('overview.load-failed', {
+            failed: errors.length,
+            total,
+            message: errorMessage(errors[0]),
+          })}
         </Text>
       ) : null}
       {refreshError !== null ? (
         <Text style={[styles.text, styles.error]}>
-          Kunne ikke oppdatere. {errorMessage(refreshError)} Oversikten viser
-          det som ble hentet sist.
+          {t('overview.refresh-failed', {
+            message: errorMessage(refreshError),
+          })}
         </Text>
       ) : null}
       {failed && onRetry ? (
         <View style={styles.retry}>
-          <Button title="Prøv igjen" onPress={onRetry} />
+          <Button title={t('common.retry')} onPress={onRetry} />
         </View>
       ) : null}
     </View>

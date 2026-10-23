@@ -2,6 +2,7 @@ import { Alert } from 'react-native';
 
 import type { Episode } from '@/domain/episode';
 import { episodeIdsThrough, isPublishedEpisode } from '@/domain/watched';
+import { t, tCount } from '@/i18n';
 
 import { formatEpisode } from './formatEpisodes';
 import type { Watching } from './watching';
@@ -55,19 +56,20 @@ export function rowMarking(
       // also those already marked: marking them again changes nothing (D-023),
       // and it does not depend on the list here being up to date.
       const unmarked = ids.filter((id) => !watchedIds.has(id)).length;
+      const name = formatEpisode(episode);
       if (unmarked === 0) {
         Alert.alert(
-          'Allerede markert',
-          `Alle publiserte episoder til og med ${formatEpisode(episode)} er allerede markert som sett.`,
+          t('marking.already-title'),
+          t('marking.already-message', { episode: name }),
         );
         return;
       }
       Alert.alert(
-        'Marker som sett?',
-        `Markerer ${unmarked} ${unmarked === 1 ? 'ny episode' : 'nye episoder'} som sett, fra starten og til og med ${formatEpisode(episode)}.`,
+        t('marking.confirm-title'),
+        tCount('marking.confirm-message', unmarked, { episode: name }),
         [
-          { text: 'Avbryt', style: 'cancel' },
-          { text: 'Marker', onPress: () => mark(ids) },
+          { text: t('marking.cancel'), style: 'cancel' },
+          { text: t('marking.confirm'), onPress: () => mark(ids) },
         ],
       );
     },

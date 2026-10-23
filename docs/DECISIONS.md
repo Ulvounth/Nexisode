@@ -2,7 +2,7 @@
 
 Viktige arkitektur- og produktbeslutninger som fremtidige sesjoner må kjenne til. Trivielle kodevalg logges ikke.
 
-Sist oppdatert: 2026-10-22 (D-027: eget typet språklag og `expo-localization`; 4a bygget)
+Sist oppdatert: 2026-10-23 (D-027: eget typet språklag og `expo-localization`; 4a og 4b bygget)
 
 ## Format
 
@@ -394,7 +394,7 @@ Anbefalingene er forslag, ikke avgjort.
 
 ## D-027: Språk: et eget typet språklag med engelsk som grunnspråk, og `expo-localization`
 
-- **Status:** Besluttet 2026-10-22 (F8 steg 4). Brukeren svarte «gå for det du anbefaler» og «greit ja» på at `expo-localization` installeres. 4a er bygget 2026-10-22 (språklaget, datoene og tekstene utenfor React; se «Språk» i `ARCHITECTURE.md`); 4b er ikke startet.
+- **Status:** Besluttet 2026-10-22 (F8 steg 4). Brukeren svarte «gå for det du anbefaler» og «greit ja» på at `expo-localization` installeres. 4a er bygget 2026-10-22 (språklaget, datoene og tekstene utenfor React; se «Språk» i `ARCHITECTURE.md`); 4b er bygget 2026-10-23 (tekstene i komponentene og skjermene, ca. 60 tekster i 27 filer; Claude skrev de engelske tekstene, og de er forslag).
 - **Kontekst:** Appen skal bli internasjonal (`PRODUCT.md`). I dag er ca. 70 norske tekster skrevet direkte i omtrent 33 filer, og flere bygges utenfor React (`errorMessage`, `formatAiring`, `formatEpisode`, `showStatusLabel`, `followButtonTitle`, seksjonstitlene i Oversikt). Datoene er norske: `formatDate` bygger «DD.MM.YYYY» for hånd uten `Date` (så tidssoner ikke flytter dagen), ukedagene står i en liste, og «kl.» er hardkodet. Expos guide anbefaler `expo-localization` for telefonens språk og en egen pakke for oversettelser (eksempelet bruker `i18n-js`). Den sier at Android ikke nullstiller appen når systemspråket byttes, og at `Intl` finnes på alle plattformer med Hermes.
 - **Beslutning:**
   - **Eget tynt språklag:** én ordbok per språk som typede objekter, `en` som grunnspråk og `nb` som oversettelse. `nb` må ha alle nøkler fra `en`, ellers feiler kompileringen. `t('nøkkel', verdier)` kan kalles fra vanlige funksjoner, ikke bare fra komponenter. Flertall via `Intl.PluralRules`.

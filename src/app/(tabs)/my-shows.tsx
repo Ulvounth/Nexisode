@@ -8,6 +8,7 @@ import { ErrorState } from '@/components/ErrorState';
 import { FollowedShowsList } from '@/components/FollowedShowsList';
 import { SignInForm } from '@/components/SignInForm';
 import { Spinner } from '@/components/Spinner';
+import { t } from '@/i18n';
 import type { Colors } from '@/theme';
 import { useThemedStyles } from '@/useTheme';
 
@@ -18,7 +19,7 @@ function renderSession(
   switch (session.status) {
     case 'loading':
       return (
-        <CenteredMessage text="Henter innlogging …">
+        <CenteredMessage text={t('session.loading')}>
           <Spinner />
         </CenteredMessage>
       );

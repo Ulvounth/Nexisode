@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { User } from '@/domain/user';
+import { t } from '@/i18n';
 import { signOut } from '@/supabase';
 import { spacing, type Colors } from '@/theme';
 import { useThemedStyles } from '@/useTheme';
@@ -37,13 +38,13 @@ export function AccountBar({ user }: Props) {
     <View style={styles.container}>
       <View style={styles.row}>
         <View style={styles.who}>
-          <Text style={styles.label}>Innlogget som</Text>
+          <Text style={styles.label}>{t('account.signed-in-as')}</Text>
           <Text style={styles.email} numberOfLines={1}>
-            {user.email ?? 'ukjent e-post'}
+            {user.email ?? t('account.unknown-email')}
           </Text>
         </View>
         <Button
-          title={signingOut ? 'Logger ut …' : 'Logg ut'}
+          title={t(signingOut ? 'account.signing-out' : 'account.sign-out')}
           onPress={() => void submit()}
           disabled={signingOut}
         />

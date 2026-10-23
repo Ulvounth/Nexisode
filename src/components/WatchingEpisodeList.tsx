@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 
 import { useSession } from '@/auth/useSession';
 import type { Show } from '@/domain/show';
+import { t } from '@/i18n';
 import { useSetWatched } from '@/query/useSetWatched';
 import { useWatchedEpisodeIds } from '@/query/useWatchedEpisodeIds';
 
@@ -47,7 +48,7 @@ type SignedInProps = {
  * when a change fails, and the header is out of sight there.
  */
 function reportSaveFailure(error: Error) {
-  Alert.alert('Kunne ikke lagre', errorMessage(error));
+  Alert.alert(t('watching.save-failed'), errorMessage(error));
 }
 
 /** Split out so the hooks run only for a signed-in user. */

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { ShowSearchResults } from '@/components/ShowSearchResults';
+import { t } from '@/i18n';
 import { spacing, type Colors } from '@/theme';
 import { useTheme, useThemedStyles } from '@/useTheme';
 
@@ -20,9 +21,9 @@ export default function SearchScreen() {
         value={text}
         onChangeText={setText}
         onSubmitEditing={() => setSubmitted(text.trim())}
-        placeholder="Søk etter serie"
+        placeholder={t('search.placeholder')}
         placeholderTextColor={colors.muted}
-        accessibilityLabel="Søk etter serie"
+        accessibilityLabel={t('search.placeholder')}
         returnKeyType="search"
         autoCorrect={false}
         clearButtonMode="while-editing"

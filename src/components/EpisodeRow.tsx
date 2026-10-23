@@ -2,6 +2,7 @@ import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Episode } from '@/domain/episode';
+import { t } from '@/i18n';
 import { spacing, type Colors } from '@/theme';
 import { useTheme, useThemedStyles } from '@/useTheme';
 
@@ -35,7 +36,9 @@ export function EpisodeRow({ episode, marking }: Props) {
           {episode.name}
         </Text>
         <Text style={styles.date}>
-          {episode.airdate ? formatDate(episode.airdate) : 'Dato ikke satt'}
+          {episode.airdate
+            ? formatDate(episode.airdate)
+            : t('episode.date-not-set')}
         </Text>
       </View>
       {marking ? <WatchedToggle episode={episode} marking={marking} /> : null}
@@ -56,12 +59,14 @@ function WatchedToggle({ episode, marking }: ToggleProps) {
     <Pressable
       accessibilityRole="checkbox"
       // Named after the action, since the checked state is read out after it.
-      accessibilityLabel={`Marker som sett: ${formatEpisode(episode)}`}
+      accessibilityLabel={t('episode.mark-label', {
+        episode: formatEpisode(episode),
+      })}
       accessibilityState={{
         checked: marking.watched,
         disabled: marking.disabled,
       }}
-      accessibilityHint="Hold inne for å markere alle til og med denne"
+      accessibilityHint={t('episode.mark-hint')}
       disabled={marking.disabled}
       onPress={marking.onToggle}
       // Also on the checkbox: a press on it does not reach the row.

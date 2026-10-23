@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import { t } from '@/i18n';
 import { useShow } from '@/query/useShow';
 
 import { canRetry } from './canRetry';
@@ -38,7 +39,7 @@ export function ShowDetails({ showId }: Props) {
   }
 
   return (
-    <CenteredMessage text="Henter serie …">
+    <CenteredMessage text={t('show.loading')}>
       <Spinner />
     </CenteredMessage>
   );

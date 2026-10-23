@@ -1,6 +1,7 @@
 import { type ReactElement, useMemo } from 'react';
 
 import { buildOverview } from '@/domain/overview';
+import { t } from '@/i18n';
 import { useFollowedEpisodes } from '@/query/useFollowedEpisodes';
 import { useRefreshFollowedEpisodes } from '@/query/useRefreshFollowedEpisodes';
 
@@ -54,9 +55,7 @@ export function FollowedOverview({ showIds, onSelect }: Props) {
   if (allFailed) {
     empty = <ErrorState error={errors[0]} onRetry={onRetry} />;
   } else if (loading <= 0 && sections.length === 0) {
-    empty = (
-      <CenteredMessage text="Ingen episoder de siste eller neste 7 dagene for serier du følger." />
-    );
+    empty = <CenteredMessage text={t('overview.empty')} />;
   }
 
   return (
