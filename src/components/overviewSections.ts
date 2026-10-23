@@ -1,4 +1,5 @@
 import type { Overview, OverviewRow } from '@/domain/overview';
+import { t } from '@/i18n';
 
 export interface OverviewSection {
   title: string;
@@ -11,9 +12,9 @@ export interface OverviewSection {
  */
 export function overviewSections(overview: Overview): OverviewSection[] {
   const sections: OverviewSection[] = [
-    { title: 'I dag', data: overview.today },
-    { title: 'Neste 7 dager', data: overview.upcoming },
-    { title: 'Nylig publisert', data: overview.recent },
+    { title: t('overview.today'), data: overview.today },
+    { title: t('overview.upcoming'), data: overview.upcoming },
+    { title: t('overview.recent'), data: overview.recent },
   ];
   return sections.filter((section) => section.data.length > 0);
 }

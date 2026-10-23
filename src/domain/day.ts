@@ -67,21 +67,6 @@ export function localDay(instant: Date): string {
 }
 
 /**
- * The day of the week of `day`: 0 is Sunday, like `Date.getDay`. The weekday of a
- * calendar day does not depend on any time zone. Throws a RangeError for a `day`
- * that is not a real calendar day.
- */
-export function dayOfWeek(day: string): number {
-  const parts = parseDay(day);
-  if (!parts) {
-    throw new RangeError(`Not a calendar day: ${day}`);
-  }
-  return new Date(
-    Date.UTC(parts.year, parts.month - 1, parts.date),
-  ).getUTCDay();
-}
-
-/**
  * `day` moved by `days` (negative goes back). Plain calendar arithmetic through
  * `Date.UTC`: no time zone and no daylight saving time, so every day counts as
  * one day. Throws a RangeError for a `day` that is not a real calendar day, for

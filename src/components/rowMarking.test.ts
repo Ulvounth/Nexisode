@@ -1,6 +1,7 @@
 import { Alert } from 'react-native';
 
 import { dayEpisode, localTime, makeEpisode } from '@/domain/fixtures';
+import { setDeviceLocales } from '@/i18n';
 
 import { rowMarking } from './rowMarking';
 import type { Watching, WatchingReady } from './watching';
@@ -40,6 +41,9 @@ function spyOnAlert() {
 let alertSpy: ReturnType<typeof spyOnAlert>;
 
 beforeEach(() => {
+  // The dialog texts are Norwegian until they move to the language layer (4b),
+  // and the episode names in them follow the language.
+  setDeviceLocales(['nb-NO']);
   mark.mockClear();
   unmark.mockClear();
   alertSpy = spyOnAlert();

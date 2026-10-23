@@ -1,4 +1,5 @@
 import type { ShowStatus } from '@/domain/show';
+import { t } from '@/i18n';
 
 /** User-facing text for a show's status. */
 export function showStatusLabel(status: ShowStatus): string {
@@ -6,14 +7,14 @@ export function showStatusLabel(status: ShowStatus): string {
   // text here.
   switch (status) {
     case 'running':
-      return 'Pågår';
+      return t('status.running');
     case 'ended':
-      return 'Avsluttet';
+      return t('status.ended');
     case 'in-development':
-      return 'Under utvikling';
+      return t('status.in-development');
     case 'to-be-determined':
-      return 'Ikke avgjort';
+      return t('status.to-be-determined');
     case 'unknown':
-      return 'Ukjent';
+      return t('status.unknown');
   }
 }

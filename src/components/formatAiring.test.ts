@@ -4,6 +4,7 @@
  */
 import { airingOf, type Airing } from '@/domain/airing';
 import { localTime, makeEpisode } from '@/domain/fixtures';
+import { setDeviceLocales } from '@/i18n';
 
 import { formatAiring } from './formatAiring';
 
@@ -21,8 +22,29 @@ function onDay(day: string): Airing {
   return { kind: 'day', day };
 }
 
+describe('formatAiring in English', () => {
+  const now = localTime('2026-10-20', '10:00');
+
+  beforeEach(() => setDeviceLocales(['en-US']));
+
+  it('says today, tomorrow, or the weekday and date, with the time', () => {
+    expect(formatAiring(at('2026-10-20', '20:00'), now)).toMatch(
+      /^Today at 8:00\sPM$/,
+    );
+    expect(formatAiring(at('2026-10-21', '20:00'), now)).toMatch(
+      /^Tomorrow at 8:00\sPM$/,
+    );
+    expect(formatAiring(at('2026-10-23', '20:00'), now)).toMatch(
+      /^Friday, 10\/23\/2026 at 8:00\sPM$/,
+    );
+    expect(formatAiring(onDay('2026-10-23'), now)).toBe('Friday, 10/23/2026');
+  });
+});
+
 describe('formatAiring', () => {
   const now = localTime('2026-10-20', '10:00');
+
+  beforeEach(() => setDeviceLocales(['nb-NO']));
 
   describe('an airing with a time of day', () => {
     it('says today, tomorrow, or the weekday and date, with the time', () => {
@@ -107,6 +129,8 @@ describe('formatAiring', () => {
 });
 
 describe('formatAiring on the clock of Oslo', () => {
+  beforeEach(() => setDeviceLocales(['nb-NO']));
+
   function atInstant(airstamp: string): Airing | null {
     return airingOf(
       makeEpisode(1, {

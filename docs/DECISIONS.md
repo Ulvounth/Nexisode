@@ -2,7 +2,7 @@
 
 Viktige arkitektur- og produktbeslutninger som fremtidige sesjoner må kjenne til. Trivielle kodevalg logges ikke.
 
-Sist oppdatert: 2026-10-22 (D-027: eget typet språklag og `expo-localization`)
+Sist oppdatert: 2026-10-22 (D-027: eget typet språklag og `expo-localization`; 4a bygget)
 
 ## Format
 
@@ -394,7 +394,7 @@ Anbefalingene er forslag, ikke avgjort.
 
 ## D-027: Språk: et eget typet språklag med engelsk som grunnspråk, og `expo-localization`
 
-- **Status:** Besluttet 2026-10-22 (F8 steg 4). Brukeren svarte «gå for det du anbefaler» og «greit ja» på at `expo-localization` installeres. Ikke bygget ennå.
+- **Status:** Besluttet 2026-10-22 (F8 steg 4). Brukeren svarte «gå for det du anbefaler» og «greit ja» på at `expo-localization` installeres. 4a er bygget 2026-10-22 (språklaget, datoene og tekstene utenfor React; se «Språk» i `ARCHITECTURE.md`); 4b er ikke startet.
 - **Kontekst:** Appen skal bli internasjonal (`PRODUCT.md`). I dag er ca. 70 norske tekster skrevet direkte i omtrent 33 filer, og flere bygges utenfor React (`errorMessage`, `formatAiring`, `formatEpisode`, `showStatusLabel`, `followButtonTitle`, seksjonstitlene i Oversikt). Datoene er norske: `formatDate` bygger «DD.MM.YYYY» for hånd uten `Date` (så tidssoner ikke flytter dagen), ukedagene står i en liste, og «kl.» er hardkodet. Expos guide anbefaler `expo-localization` for telefonens språk og en egen pakke for oversettelser (eksempelet bruker `i18n-js`). Den sier at Android ikke nullstiller appen når systemspråket byttes, og at `Intl` finnes på alle plattformer med Hermes.
 - **Beslutning:**
   - **Eget tynt språklag:** én ordbok per språk som typede objekter, `en` som grunnspråk og `nb` som oversettelse. `nb` må ha alle nøkler fra `en`, ellers feiler kompileringen. `t('nøkkel', verdier)` kan kalles fra vanlige funksjoner, ikke bare fra komponenter. Flertall via `Intl.PluralRules`.
@@ -406,8 +406,11 @@ Anbefalingene er forslag, ikke avgjort.
 - **Begrunnelse:** To språk og ca. 70 tekster er lite nok til at et eget lag er kort å lese og vedlikeholde (omtrent 60 linjer pluss tester), i tråd med `CLAUDE.md` om få pakker og enkle løsninger. Typene fanger manglende oversettelser, noe `i18n-js` og `i18next` ikke gjør uten ekstra oppsett. `Intl.PluralRules` følger språkets egne flertallsregler. Alle kall er `t('nøkkel', verdier)`, så et bytte til en pakke senere er mekanisk.
 - **Konsekvenser:**
   - Vi vedlikeholder lagret selv, og får ingen verktøy for oversettere (f.eks. eksport av ordbøker i et vanlig format). Hvor mange språk det kan vokse til før en pakke lønner seg, er ikke avgjort.
-  - Datoformatet og ukedagene blir de `Intl` gir. På norsk gir det liten forbokstav på ukedagene; om vi beholder stor forbokstav avgjøres i 4a. At `Intl` virker som forventet i Hermes i denne appen, er ikke prøvd.
-  - `app.json` kan trenge plugin-konfigurasjon for `expo-localization` (`supportedLocales`), for at iOS skal rapportere språkene riktig og for språkvalg per app. Det sjekkes mot gjeldende dokumentasjon i 4a og er ikke antatt her.
+  - Datoformatet og ukedagene blir de `Intl` gir. På norsk gir det liten forbokstav på ukedagene. **Avgjort i 4a (Claudes valg, ikke spurt om):** stor forbokstav beholdes, siden datoen står først i en linje (`Fredag 23.10.2026`). Klokkeslettet følger språkets klokke: `08:05` med null på 24-timersspråk (`hourCycle: 'h23'`) og `8:05 PM` på amerikansk engelsk (endret etter code review: først ble det `08:05 PM`). At `Intl` virker som forventet i Hermes i denne appen, er ikke prøvd; Node har full ICU, og testene sier ingenting om Android.
+  - `supportedLocales: ["en", "nb"]` er lagt til i pluginen i `app.json` (4a), etter pluginens kildekode: Android skriver `locales_config.xml` (språkvalg per app), og iOS får `CFBundleLocalizations`. Pluginen virker ikke i Expo Go, så det er ikke prøvd før F9.
+  - Hele treet bygges opp igjen når språket eller regionen skifter (`key` på `Stack` i rotlayouten), og navigasjonen nullstilles da. Det er det enkleste som også oppdaterer rader som er husket av listene; alternativet er at hver komponent abonnerer på språket selv.
+  - Språket leses via `AppState`, som besluttet, og i tillegg via `useLocales()` fra `expo-localization` (lagt til etter code review: Android kan endre språket uten at appen forlater forgrunnen). `Intl.PluralRules` er ikke kjent i Hermes; `tCount` faller tilbake til regelen for engelsk og norsk (1 er `one`, resten `other`), så et nytt språk med andre flertallsregler krever at fallbacken vurderes.
+  - `dayOfWeek` i `src/domain/day.ts` er fjernet med testene sine, siden ukedagen nå kommer fra `Intl`.
   - Testene må sette språk eksplisitt, siden Jest ikke har en telefon.
   - Brukeren har ikke sett eller godkjent de engelske tekstene. Claude skriver dem, og de er forslag.
 - **Alternativer vurdert:** `i18n-js` (Expos eksempel; flertall og innsetting ferdig, men tekstnøkler uten typesjekk og enklere flertallsregler), `i18next` med `react-i18next` (de facto-standard, men tre pakker for to språk), og å la tekstene stå norske (utelukker det internasjonale målet).

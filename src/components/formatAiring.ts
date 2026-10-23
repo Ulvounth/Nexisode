@@ -1,37 +1,15 @@
 import { type Airing, airingDay } from '@/domain/airing';
-import { addDays, dayOfWeek, localDay } from '@/domain/day';
+import { addDays, localDay } from '@/domain/day';
+import { t } from '@/i18n';
 
-import { formatDate } from './formatDate';
-
-/** Indexed by `dayOfWeek`, so Sunday comes first. */
-const WEEKDAYS = [
-  'Søndag',
-  'Mandag',
-  'Tirsdag',
-  'Onsdag',
-  'Torsdag',
-  'Fredag',
-  'Lørdag',
-];
-
-function formatTime(at: Date): string {
-  const hours = String(at.getHours()).padStart(2, '0');
-  const minutes = String(at.getMinutes()).padStart(2, '0');
-  return `${hours}:${minutes}`;
-}
-
-/** 'Fredag 23.10.2026', or just the date if the weekday cannot be found. */
-function formatDayWithWeekday(day: string): string {
-  const weekday = WEEKDAYS[dayOfWeek(day)];
-  return weekday === undefined
-    ? formatDate(day)
-    : `${weekday} ${formatDate(day)}`;
-}
+import { formatDateWithWeekday, formatTime } from './formatDate';
 
 /**
  * Text for when an episode is published, on the device's clock: 'I dag kl.
- * 20:00', 'I morgen kl. 20:00' or 'Fredag 23.10.2026 kl. 20:00'. An airing with
- * only a day has no 'kl.' part. Throws a RangeError for an Invalid Date as `now`.
+ * 20:00', 'I morgen kl. 20:00' or 'Fredag 23.10.2026 kl. 20:00' (in Norwegian;
+ * the words and the date follow the phone's language). An airing with only a day
+ * has no time part. Throws a RangeError for an Invalid Date as `now`, and for one
+ * as the time of the airing (`airingOf` never makes one).
  */
 export function formatAiring(airing: Airing, now: Date): string {
   const day = airingDay(airing);
@@ -39,14 +17,14 @@ export function formatAiring(airing: Airing, now: Date): string {
 
   let label: string;
   if (day === today) {
-    label = 'I dag';
+    label = t('airing.today');
   } else if (day === addDays(today, 1)) {
-    label = 'I morgen';
+    label = t('airing.tomorrow');
   } else {
-    label = formatDayWithWeekday(day);
+    label = formatDateWithWeekday(day);
   }
 
   return airing.kind === 'time'
-    ? `${label} kl. ${formatTime(airing.at)}`
+    ? t('airing.at', { day: label, time: formatTime(airing.at) })
     : label;
 }

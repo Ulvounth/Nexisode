@@ -4,9 +4,14 @@ import {
   SupabaseDataError,
   type SupabaseDataErrorKind,
 } from '@/supabase';
+import { setDeviceLocales } from '@/i18n';
 import { TvmazeError, type TvmazeErrorKind } from '@/tvmaze';
 
 import { errorMessage } from './errorMessage';
+
+// The checks below do not depend on the language, except where they name a
+// text, so they run in Norwegian. One test at the end checks English.
+beforeEach(() => setDeviceLocales(['nb-NO']));
 
 // The switch in errorMessage guarantees at compile time that every kind has a
 // text; this list lets the test check that the texts differ.
@@ -76,6 +81,32 @@ describe('errorMessage for sign-in errors', () => {
 
     expect(message).not.toContain('.env');
     expect(message).not.toContain('utviklingsserver');
+  });
+});
+
+describe('errorMessage in English', () => {
+  beforeEach(() => setDeviceLocales(['en-US']));
+
+  it('gives every kind of error a text in English too', () => {
+    const errors = [
+      ...kinds.map((kind) => new TvmazeError(kind, 'details')),
+      new SupabaseAuthError('invalid-credentials', 'details'),
+      new SupabaseAuthError('config', 'details'),
+      new SupabaseDataError('not-signed-in', 'details'),
+      new SupabaseDataError('unavailable', 'details'),
+    ];
+
+    expect(errorMessage(new Error('boom'))).toBe(
+      'Something went wrong. Try again.',
+    );
+    for (const error of errors) {
+      const message = errorMessage(error);
+      expect(message).toMatch(/^[A-Z]/);
+      expect(message).not.toContain('{');
+    }
+    expect(errorMessage(new SupabaseAuthError('invalid-credentials', ''))).toBe(
+      'Wrong email or password.',
+    );
   });
 });
 

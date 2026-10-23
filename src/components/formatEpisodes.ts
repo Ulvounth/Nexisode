@@ -1,8 +1,12 @@
 import type { Episode } from '@/domain/episode';
+import { t, tCount } from '@/i18n';
 
 /** 'Sesong 2, episode 5 · Name', or without the name if it is empty. */
 export function formatEpisode(episode: Episode): string {
-  const numbers = `Sesong ${episode.season}, episode ${episode.number}`;
+  const numbers = t('episode.numbers', {
+    season: episode.season,
+    number: episode.number,
+  });
   const name = episode.name.trim();
   return name === '' ? numbers : `${numbers} · ${name}`;
 }
@@ -19,8 +23,8 @@ export function formatEpisodeGroup(episodes: readonly Episode[]): string {
   if (episodes.length === 1) {
     return formatEpisode(first);
   }
-  const count = `${episodes.length} episoder`;
+  const count = tCount('episode.count', episodes.length);
   return episodes.every((episode) => episode.season === first.season)
-    ? `${count} · Sesong ${first.season}`
+    ? `${count} · ${t('season.label', { season: first.season })}`
     : count;
 }

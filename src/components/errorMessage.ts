@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { SupabaseAuthError, SupabaseDataError } from '@/supabase';
 import { TvmazeError } from '@/tvmaze';
 
@@ -13,26 +14,26 @@ export function errorMessage(error: unknown): string {
     return dataErrorMessage(error);
   }
   if (!(error instanceof TvmazeError)) {
-    return 'Noe gikk galt. Prøv igjen.';
+    return t('error.generic');
   }
 
   // No default branch: adding a TvmazeErrorKind fails to compile until it
   // gets a text here.
   switch (error.kind) {
     case 'not-found':
-      return 'Fant ikke det du lette etter.';
+      return t('error.tvmaze.not-found');
     case 'rate-limited':
-      return 'TVmaze har fått for mange forespørsler akkurat nå. Vent litt og prøv igjen.';
+      return t('error.tvmaze.rate-limited');
     case 'timeout':
-      return 'TVmaze svarer ikke. Prøv igjen om litt.';
+      return t('error.tvmaze.timeout');
     case 'network':
-      return 'Ingen forbindelse. Sjekk nettet og prøv igjen.';
+      return t('error.tvmaze.network');
     case 'server':
-      return 'TVmaze har problemer akkurat nå. Prøv igjen senere.';
+      return t('error.tvmaze.server');
     case 'invalid-response':
-      return 'Fikk uventede data fra TVmaze. Prøv igjen senere.';
+      return t('error.tvmaze.invalid-response');
     case 'aborted':
-      return 'Forespørselen ble avbrutt. Prøv igjen.';
+      return t('error.tvmaze.aborted');
   }
 }
 
@@ -40,15 +41,15 @@ function dataErrorMessage(error: SupabaseDataError): string {
   // No default branch, as above.
   switch (error.kind) {
     case 'config':
-      return 'Appen kunne ikke koble til tjenesten. Prøv å starte appen på nytt.';
+      return t('error.data.config');
     case 'not-signed-in':
-      return 'Du er ikke logget inn. Logg inn og prøv igjen.';
+      return t('error.data.not-signed-in');
     case 'rate-limited':
-      return 'For mange forespørsler. Vent litt og prøv igjen.';
+      return t('error.data.rate-limited');
     case 'unavailable':
-      return 'Får ikke kontakt med tjenesten. Sjekk nettet og prøv igjen.';
+      return t('error.data.unavailable');
     case 'unknown':
-      return 'Noe gikk galt. Prøv igjen.';
+      return t('error.generic');
   }
 }
 
@@ -56,16 +57,16 @@ function authErrorMessage(error: SupabaseAuthError): string {
   // No default branch, as above.
   switch (error.kind) {
     case 'config':
-      return 'Innloggingen kunne ikke startes. Prøv å starte appen på nytt.';
+      return t('error.auth.config');
     case 'invalid-credentials':
-      return 'Feil e-post eller passord.';
+      return t('error.auth.invalid-credentials');
     case 'email-not-confirmed':
-      return 'E-postadressen er ikke bekreftet.';
+      return t('error.auth.email-not-confirmed');
     case 'rate-limited':
-      return 'For mange forsøk. Vent litt og prøv igjen.';
+      return t('error.auth.rate-limited');
     case 'unavailable':
-      return 'Får ikke kontakt med innloggingstjenesten. Sjekk nettet og prøv igjen.';
+      return t('error.auth.unavailable');
     case 'unknown':
-      return 'Noe gikk galt. Prøv igjen.';
+      return t('error.generic');
   }
 }

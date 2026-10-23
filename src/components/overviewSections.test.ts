@@ -1,5 +1,6 @@
 import type { Overview, OverviewRow } from '@/domain/overview';
 import { makeEpisode, makeShow } from '@/domain/fixtures';
+import { setDeviceLocales } from '@/i18n';
 
 import { overviewSections } from './overviewSections';
 
@@ -14,6 +15,22 @@ function row(showId: number, day: string): OverviewRow {
 }
 
 describe('overviewSections', () => {
+  beforeEach(() => setDeviceLocales(['nb-NO']));
+
+  it('titles the sections in English when the phone is in English', () => {
+    setDeviceLocales(['en-GB']);
+    const overview: Overview = {
+      today: [row(1, '2026-10-20')],
+      upcoming: [row(2, '2026-10-21')],
+      recent: [row(3, '2026-10-19')],
+    };
+    expect(overviewSections(overview).map((s) => s.title)).toEqual([
+      'Today',
+      'Next 7 days',
+      'Recently released',
+    ]);
+  });
+
   it('gives the sections in the order today, next 7 days, recently published', () => {
     const overview: Overview = {
       today: [row(1, '2026-10-20')],
