@@ -63,7 +63,14 @@ export function ShowEpisodeList({ show, watching }: Props) {
   const [returns, setReturns] = useState(0);
   useOnAppActive(useCallback(() => setReturns((count) => count + 1), []));
   // One object, so the rows are not drawn again by a render that changes neither.
-  const rowsData = useMemo(() => ({ watching, returns }), [watching, returns]);
+  // The next episode to watch is in it because the ring of that row depends on
+  // the other episodes, so a refetch that changes which one is next must draw the
+  // rows again even when the row's own episode is unchanged.
+  const nextId = nextToWatch?.id ?? null;
+  const rowsData = useMemo(
+    () => ({ watching, returns, nextId }),
+    [watching, returns, nextId],
+  );
   // Seasons the user has opened or closed. A season without an entry here is
   // open only if it is the newest.
   const [toggled, setToggled] = useState<Record<number, boolean>>({});
