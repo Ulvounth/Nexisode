@@ -71,11 +71,19 @@ function mapStatus(status: string | null | undefined): ShowStatus {
 function mapOriginalPlatform(raw: RawShow): OriginalPlatform | null {
   const network = nonEmpty(raw.network?.name);
   if (network) {
-    return { kind: 'network', name: network };
+    return {
+      kind: 'network',
+      name: network,
+      countryCode: nonEmpty(raw.network?.country?.code),
+    };
   }
   const webChannel = nonEmpty(raw.webChannel?.name);
   if (webChannel) {
-    return { kind: 'webChannel', name: webChannel };
+    return {
+      kind: 'webChannel',
+      name: webChannel,
+      countryCode: nonEmpty(raw.webChannel?.country?.code),
+    };
   }
   return null;
 }

@@ -12,6 +12,7 @@ const rawImageSchema = z.object({
 
 const rawPlatformSchema = z.object({
   name: z.string().nullish(),
+  country: z.object({ code: z.string().nullish() }).nullish(),
 });
 
 export const rawShowSchema = z.object({

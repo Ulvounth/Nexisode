@@ -4,6 +4,8 @@ export type ShowStatus =
 export interface OriginalPlatform {
   kind: 'network' | 'webChannel';
   name: string;
+  /** ISO 3166-1 alpha-2 ('NO'). Null for a platform that has no country, like a global streaming service. */
+  countryCode: string | null;
 }
 
 export interface Show {

@@ -21,6 +21,10 @@ jest.mock('@/tvmaze', () => ({
   getShow: (...args: unknown[]) => mockGetShow(...args) as unknown,
   getShowEpisodes: (...args: unknown[]) =>
     mockGetShowEpisodes(...args) as unknown,
+  // The correction of the episodes is real; it does no requests.
+  correctWebAirstamps: jest.requireActual<
+    typeof import('@/tvmaze/webAirstamps')
+  >('@/tvmaze/webAirstamps').correctWebAirstamps,
 }));
 
 const MINUTE_MS = 60 * 1000;

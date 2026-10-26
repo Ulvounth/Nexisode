@@ -16,6 +16,7 @@ import {
 
 export { TvmazeError, type TvmazeErrorKind } from './errors';
 export type { RequestOptions } from './client';
+export { correctWebAirstamps } from './webAirstamps';
 
 /** Shows matching the query, most relevant first. No match gives an empty list. */
 export async function searchShows(

@@ -43,7 +43,11 @@ describe('TVmaze module', () => {
             'An example show about two jobs & one mystery.\n\nSecond paragraph.',
           imageUrl:
             'https://static.tvmaze.com/uploads/images/medium_portrait/1/1.jpg',
-          originalPlatform: { kind: 'webChannel', name: 'Example Stream' },
+          originalPlatform: {
+            kind: 'webChannel',
+            name: 'Example Stream',
+            countryCode: null,
+          },
           tvmazeUrl: 'https://www.tvmaze.com/shows/9001/example-show',
         },
       ]);

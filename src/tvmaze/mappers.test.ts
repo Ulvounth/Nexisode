@@ -95,13 +95,44 @@ describe('mapShow', () => {
       network: { name: 'HBO' },
       webChannel: { name: 'Max' },
     });
-    expect(both.originalPlatform).toEqual({ kind: 'network', name: 'HBO' });
+    expect(both.originalPlatform).toEqual({
+      kind: 'network',
+      name: 'HBO',
+      countryCode: null,
+    });
 
     const webOnly = mapShow({ ...minimal, webChannel: { name: 'Apple TV' } });
     expect(webOnly.originalPlatform).toEqual({
       kind: 'webChannel',
       name: 'Apple TV',
+      countryCode: null,
     });
+  });
+
+  it('keeps the country code of the platform, and treats a missing or empty one as null', () => {
+    const withCode = (code: string | null | undefined) =>
+      mapShow({
+        ...minimal,
+        webChannel: { name: 'FOD', country: { code } },
+      }).originalPlatform;
+
+    expect(withCode('JP')).toEqual({
+      kind: 'webChannel',
+      name: 'FOD',
+      countryCode: 'JP',
+    });
+    expect(withCode('')?.countryCode).toBeNull();
+    expect(withCode(null)?.countryCode).toBeNull();
+    expect(
+      mapShow({ ...minimal, webChannel: { name: 'Netflix', country: null } })
+        .originalPlatform?.countryCode,
+    ).toBeNull();
+    expect(
+      mapShow({
+        ...minimal,
+        network: { name: 'TV Tokyo', country: { code: 'JP' } },
+      }).originalPlatform,
+    ).toEqual({ kind: 'network', name: 'TV Tokyo', countryCode: 'JP' });
   });
 
   it('upgrades http image URLs to https', () => {

@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import { makeEpisode, makeShow } from '@/domain/fixtures';
+import type { Show } from '@/domain/show';
 import { TvmazeError } from '@/tvmaze/errors';
 
 import { createQueryClient } from './queryClient';
@@ -22,6 +23,10 @@ jest.mock('@/tvmaze', () => ({
   getShow: (...args: unknown[]) => mockGetShow(...args) as unknown,
   getShowEpisodes: (...args: unknown[]) =>
     mockGetShowEpisodes(...args) as unknown,
+  // The correction of the episodes is real; it does no requests.
+  correctWebAirstamps: jest.requireActual<
+    typeof import('@/tvmaze/webAirstamps')
+  >('@/tvmaze/webAirstamps').correctWebAirstamps,
 }));
 
 const pending: QueryOutcome = { data: undefined, error: null };
@@ -258,6 +263,85 @@ describe('the queries and the combination together', () => {
     expect(result.shows.map(({ show }) => show.id)).toEqual([1, 3]);
     expect(result.errors).toEqual([error]);
     expect(result.total).toBe(3);
+  });
+
+  describe('the airstamps TVmaze has put a day late (D-029)', () => {
+    // 03:00 in Oslo on 2026-10-23, with the airstamp a day late as TVmaze has it.
+    const late = makeEpisode(31, {
+      airdate: '2026-10-23',
+      airtime: '03:00',
+      airstamp: '2026-10-24T01:00:00+00:00',
+    });
+    const corrected = { ...late, airstamp: '2026-10-23T01:00:00.000Z' };
+    const web: Show = {
+      ...makeShow(3),
+      originalPlatform: {
+        kind: 'webChannel',
+        name: 'TV 2 Play',
+        countryCode: 'NO',
+      },
+    };
+    const network: Show = {
+      ...makeShow(4),
+      originalPlatform: { kind: 'network', name: 'TV 2', countryCode: 'NO' },
+    };
+
+    beforeEach(() => {
+      mockGetShow.mockImplementation((id: number) =>
+        Promise.resolve(id === 3 ? web : id === 4 ? network : makeShow(id)),
+      );
+      mockGetShowEpisodes.mockImplementation(() => Promise.resolve([late]));
+    });
+
+    it('are corrected for a streaming show, and not for a network show', async () => {
+      const result = await fetchAndCombine([3, 4]);
+
+      expect(result.shows).toEqual([
+        { show: web, episodes: [corrected] },
+        { show: network, episodes: [late] },
+      ]);
+    });
+
+    it('are corrected in the cache, so whoever reads it gets the corrected episodes', async () => {
+      await fetchAll([3]);
+
+      expect(client.getQueryData(showEpisodesOptions(3).queryKey)).toEqual([
+        corrected,
+      ]);
+    });
+
+    it('take the show from its own query, which is fetched once', async () => {
+      await fetchAll([3]);
+
+      expect(mockGetShow).toHaveBeenCalledTimes(1);
+      expect(mockGetShowEpisodes).toHaveBeenCalledTimes(1);
+    });
+
+    it('use the show that is already in the cache', async () => {
+      client.setQueryData(showOptions(3).queryKey, web);
+
+      await client.prefetchQuery(showEpisodesOptions(3));
+
+      expect(mockGetShow).not.toHaveBeenCalled();
+      expect(client.getQueryData(showEpisodesOptions(3).queryKey)).toEqual([
+        corrected,
+      ]);
+    });
+
+    it('fail the episodes of a show that cannot be fetched, without taking the others', async () => {
+      const error = new TvmazeError('server', 'no show', 500);
+      mockGetShow.mockImplementation((id: number) =>
+        id === 3 ? Promise.reject(error) : Promise.resolve(makeShow(id)),
+      );
+
+      const result = await fetchAndCombine([3, 5]);
+
+      expect(client.getQueryState(showEpisodesOptions(3).queryKey)?.error).toBe(
+        error,
+      );
+      expect(result.shows.map(({ show }) => show.id)).toEqual([5]);
+      expect(result.errors).toEqual([error]);
+    });
   });
 
   it('shares its cache with the details of a single show', async () => {
