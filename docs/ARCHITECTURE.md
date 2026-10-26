@@ -2,7 +2,7 @@
 
 Beskriver arkitekturen som faktisk eksisterer. Spekulativ arkitektur hører ikke hjemme her; besluttet retning står i `DECISIONS.md`, planlagt arbeid i `ROADMAP.md`.
 
-Sist oppdatert: 2026-10-23 (F8 steg 4b: tekstene i komponentene og skjermene ligger i språklaget `src/i18n/`)
+Sist oppdatert: 2026-10-23 (F9: nytt avsnitt «Bygg av APK»; tidligere F8 steg 4b: tekstene i komponentene og skjermene ligger i språklaget `src/i18n/`)
 
 ## Status
 
@@ -93,7 +93,11 @@ Logo 1 (D-026) finnes som fem SVG-filer i `assets/source/`, alle på en 1024×10
 
 **Slik lages PNG-ene på nytt** (ingen pakke i repoet): installer `sharp` i en mappe utenfor repoet (`npm install sharp`), og kjør for hver fil `sharp('<svg>').resize(1024, 1024).png().toFile('<png>')`; for `icon.png` med `.removeAlpha()` før `.png()`. Kildefil til resultatfil: `icon.svg` → `icon.png`, `android-foreground.svg` → `android-icon-foreground.png`, `android-monochrome.svg` → `android-icon-monochrome.png`, `splash-light.svg` → `splash-icon.png`, `splash-dark.svg` → `splash-icon-dark.png`. Endres logoen eller fargene, endres SVG-ene og PNG-ene lages på nytt. Nytt visningsnavn (D-025) endrer ikke ikonet, siden logoen er et symbol uten tekst.
 
-Ikon, adaptive icon og splash vises ikke i Expo Go (siden SDK 52 viser Expo Go appikonet i stedet for splash), så de ses først i en build (F9). Ikonene er sett av Claude i en forhåndsvisning laget utenfor repoet (rund Android-maske, mørk og lys splash).
+Ikon, adaptive icon og splash vises ikke i Expo Go (siden SDK 52 viser Expo Go appikonet i stedet for splash), så de ses først i en build. Ikonene er sett av Claude i en forhåndsvisning laget utenfor repoet (rund Android-maske, mørk og lys splash). Den første APK-en (2026-10-23, se «Bygg av APK») er installert på brukerens telefon, men brukeren har ikke rapportert hvordan ikon og splash ser ut.
+
+## Bygg av APK
+
+Appen bygges lokalt på Windows (D-028). Ingen native filer ligger i repoet: `android/` genereres av `npx expo prebuild --platform android --no-install` fra `app.json` og pluginene, og er i `.gitignore` (det samme gjelder `ios/`). Selve byggingen kjøres i `android/` med `.\gradlew.bat assembleRelease -PreactNativeArchitectures=arm64-v8a`. Kreves: JDK 17, Android SDK med plattform 36 og build-tools 36, `JAVA_HOME` og `ANDROID_HOME`, og en `ninja.exe` fra versjon 1.12 eller nyere i SDK-ens `cmake\3.22.1\bin` (se D-028 for lange stier). APK-en blir `android/app/build/outputs/apk/release/app-release.apk`, signert med malens debug-nøkkel, og installeres ved å kopiere filen til telefonen. Pakkenavn `no.andreasulvund.episodehub`, `minSdkVersion` 24, `targetSdkVersion` 36, kun `arm64-v8a`.
 
 ## Språk
 

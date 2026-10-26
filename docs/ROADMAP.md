@@ -4,7 +4,7 @@ Planlagte faser og funksjoner.
 
 **Et roadmap-punkt er ikke tillatelse til å implementere det.** Implementer bare når brukeren eksplisitt ber om det. Faser kan omprioriteres. Detaljert nåstatus står i `PROJECT_STATE.md`; her står bare grov status per fase.
 
-Sist oppdatert: 2026-10-23 (MVP-en er komplett, F7 lukket, F8 pågår (steg 5 ferdig), F9 planlagt)
+Sist oppdatert: 2026-10-23 (MVP-en er komplett, F7 lukket, F8 steg 1–8 bygget, F9 pågår: første APK installert)
 
 ## Nåværende MVP (F0a–F6)
 
@@ -25,7 +25,7 @@ Sist oppdatert: 2026-10-23 (MVP-en er komplett, F7 lukket, F8 pågår (steg 5 fe
 |---|---|---|---|
 | **F7** | Robusthet og tilgjengelighet: klokka ved retur til appen, kontrast, trykkflater og overskrifter. Resten av kandidatene (feiltilstander, ytelse i lister) tas som egne oppgaver når feil dukker opp. Ikon og splash er flyttet til F8, og «klar for daglig personlig bruk» til F9 | Steg 1 og 2 er håndtestet av brukeren | Lukket 2026-10-22 etter steg 1, klokka leses på nytt når appen kommer tilbake i forgrunnen (D-024), og steg 2, tilgjengelighet (kontrast, trykkflater, overskrifter). Begge er bygget og håndtestet av brukeren («testen gikk bra», uten detaljer), ikke kodegjennomgått |
 | **F8** | Identitet og design: navn og app-ID, designretning (mockup først), tema med lys og mørk modus som følger telefonen, språk (tekster ut av komponentene, engelsk og norsk), oppsettet skjerm for skjerm, logo, appikon og splash | Appen har navn, ikon og et enhetlig utseende i lys og mørk modus, godkjent av brukeren i Expo Go | Pågår: brukeren godkjente planen 2026-10-22. Steg 1 (navn og app-ID, D-025) og steg 2 (designretning og logo, D-026) er ferdige; steg 3 (tema med lys og mørk modus, 3a og 3b) er bygget og håndtestet av brukeren (2026-10-22); steg 4 (språk, D-027) er besluttet, og 4a (språklaget, datoene og tekstene utenfor React) er bygget og håndtestet av brukeren (2026-10-23); 4b (tekstene i komponentene og skjermene) er bygget og håndtestet av brukeren (2026-10-23); steg 5 (Seriedetaljer) er bygget og håndtestet av brukeren (2026-10-23); steg 6 (Oversikt og fanelinje) er bygget og håndtestet av brukeren (2026-10-23); steg 7 (Søk, Mine serier og innlogging) er neste |
-| **F9** | Egen build: EAS Build, APK på brukerens egen Android, en periode med daglig bruk | Appen er klar for daglig personlig bruk | Planlagt. Starter først når F8 er ferdig, siden ikon og splash bare kan kontrolleres i en build |
+| **F9** | Egen build: APK bygget lokalt (D-028) på brukerens egen Android, en periode med daglig bruk | Appen er klar for daglig personlig bruk | Pågår: første APK bygget og installert 2026-10-23, og brukeren sier «Det funker!» (uten detaljer per punkt). Perioden med daglig bruk har begynt; feil brukeren finner, tas som egne oppgaver |
 
 ### Steg i F8 og F9
 
@@ -37,7 +37,7 @@ Avtalt med brukeren 2026-10-22: «release» betyr først en APK på egen telefon
 4. **Språk** (steg 4, D-027 besluttet 2026-10-22; 4a bygget samme dag, 4b bygget 2026-10-23): tekstene flyttes ut av komponentene til språkfiler med engelsk som grunnspråk og norsk som oversettelse, språket følger telefonen, og datoer og flertall følger språket. Ligger før skjermomleggingen så de samme filene ikke åpnes to ganger. Valgt: et eget typet språklag og `expo-localization` som eneste nye pakke (brukeren sa ja). 4a er språklaget, datoformatene og tekstene som bygges utenfor React; 4b er komponentene og skjermene. Gjør ikke selve oversettelsen til flere språk enn engelsk og norsk.
 5. **Oppsettet skjerm for skjerm** (steg 5–7): Seriedetaljer, så Oversikt, så Søk, Mine serier og innlogging. Rekkefølgen kan endres.
 6. **Appikon og splash** (steg 8, bygget 2026-10-23): PNG-filer fra den valgte SVG-en (ikon, Android adaptive icon med monokrom variant, splash i lys og mørk). Brukerens valg: `sharp` kjørt én gang utenfor repoet (ingen pakke i repoet) og `expo-splash-screen` installert. Ikke sett i en build før F9.
-7. **F9, egen build:** EAS-konto og CLI, `eas.json` med en APK-profil (`distribution: "internal"`), EAS-miljøvariabler for de to offentlige Supabase-verdiene (`.env` følger ikke med bygget), bygg og installasjon, og så en periode med daglig bruk. Gratisnivået hos Expo har 15 Android-builds i måneden (ifølge Expos prisside 2026-10-22; sjekkes igjen). Butikkene (se «Før offentlig publisering») vurderes først etter F9.
+7. **F9, egen build** (D-028, første APK 2026-10-23): brukeren valgte lokalt bygg på Windows i stedet for EAS Build. Gjort: JDK 17, Android SDK 36 og miljøvariabler installert, `prebuild` og `gradlew assembleRelease` (kun `arm64-v8a`), APK kopiert til telefonen med USB. Ingen `eas.json` og ingen EAS-variabler (`.env` leses ved bygging). Gjenstår: en periode med daglig bruk. Ikke bekreftet av brukeren i detalj: ikon, adaptive icon (rund maske, temaikon), splash i lys og mørk, språkskifte med `key={locale}`, `Intl` i Hermes og temaet i en build. EAS Build er et åpent alternativ hvis det lokale oppsettet blir tungt å vedlikeholde. Butikkene (se «Før offentlig publisering») vurderes først etter F9.
 
 ## Senere ideer
 

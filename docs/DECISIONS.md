@@ -414,3 +414,22 @@ Anbefalingene er forslag, ikke avgjort.
   - Testene må sette språk eksplisitt, siden Jest ikke har en telefon.
   - Brukeren har ikke sett eller godkjent de engelske tekstene. Claude skriver dem, og de er forslag.
 - **Alternativer vurdert:** `i18n-js` (Expos eksempel; flertall og innsetting ferdig, men tekstnøkler uten typesjekk og enklere flertallsregler), `i18next` med `react-i18next` (de facto-standard, men tre pakker for to språk), og å la tekstene stå norske (utelukker det internasjonale målet).
+
+## D-028: APK bygges lokalt på brukerens Windows-maskin, ikke med EAS Build
+
+- **Status:** Besluttet 2026-10-23 (F9). Første APK bygget og installert samme dag; brukeren svarte «Det funker!» (uten detaljer per punkt).
+- **Kontekst:** F9 skulle gi en APK på brukerens egen telefon. `ROADMAP.md` antok EAS Build. Claude anbefalte EAS (ingen verktøy å installere), men spørsmålet var uklart formulert, og brukeren valgte «Lokalt med Android SDK». Etter en forklaring av forskjellen bekreftet brukeren valget («fortsetter lokalt»). Brukeren er logget inn hos Expo, men EAS brukes ikke.
+- **Beslutning:**
+  - **Verktøy** (installert 2026-10-23 med brukerens samtykke, også til Googles SDK-lisenser): Microsoft OpenJDK 17 (Expos dokumentasjon krever 17), Android command-line tools, plattform 36 med kilder og build-tools 36.0.0. `JAVA_HOME`, `ANDROID_HOME` og `platform-tools` i `Path` er satt for brukeren.
+  - **Kommandoer** (fra rotmappen): `npx expo prebuild --platform android --no-install` lager `android/` (ligger i `.gitignore`, så repoet får ingen native filer), og i `android/`: `.\gradlew.bat assembleRelease -PreactNativeArchitectures=arm64-v8a`. APK-en havner i `android/app/build/outputs/apk/release/app-release.apk` (29,1 MB). `npx expo run:android` brukes ikke uten koblet telefon, siden den da kan starte en emulator.
+  - **Bare `arm64-v8a`:** bygget er raskere og filen mindre. Telefoner med en annen arkitektur (eldre 32-bit eller x86) kan ikke bruke APK-en.
+  - **Signering:** Release-bygget fra Expo-malen signeres med malens debug-nøkkel (`android/app/debug.keystore`), godkjent som APK Signature Scheme v2. Det er greit for en privat APK, men ikke for butikk.
+  - **`ninja.exe` i SDK-ens cmake 3.22.1 er byttet** fra 1.10.2 til 1.13.2 (via `winget install Ninja-build.Ninja`; originalen ligger som `ninja.exe.bak`). Uten dette feilet bygget med «Filename longer than 260 characters» i `react-native-gesture-handler`-koden (stien var 335 tegn), selv om Windows har `LongPathsEnabled = 1`: ninja 1.10.2 støtter ikke lange stier. Å flytte prosjektet til en kortere mappe sparte bare ca. 26 av de ca. 76 tegnene som manglet.
+- **Begrunnelse:** Brukerens valg. Ingen kø og ingen byggekvote, og bygget kan gjentas uten konto. `EXPO_PUBLIC_*` leses fra `.env` ved bygging (`prebuild` skrev ut navnene, ikke verdiene), så det trengs ingen EAS-variabler.
+- **Konsekvenser:**
+  - Bygget avhenger av oppsettet på denne maskinen: JDK 17, SDK 36 og den utskiftede `ninja.exe`. Oppdateres eller installeres SDK-ens cmake på nytt, kan feilen med lange stier komme tilbake.
+  - Terminaler som var åpne før installasjonen, har ikke de nye miljøvariablene før brukeren logger ut og inn av Windows. Claude setter dem eksplisitt i hver byggekommando.
+  - Debug-nøkkelen i malen er trolig den samme hver gang `android/` genereres på nytt, slik at en ny APK kan installeres over den gamle, men det er **ikke verifisert**. Hvis Android nekter, må appen avinstalleres først; dataene ligger i Supabase.
+  - Hvert bygg er manuelt og tar noen minutter (første gang ca. 7 min før feilen, andre gang 2,5 min). `android/` kan slettes og lages på nytt med `prebuild`.
+  - Hermes-bundelen og `.env`-verdiene (publishable key) ligger i APK-en, som er meningen (se «Sikkerhet» i `CLAUDE.md`). APK-en skal ikke deles uten at det er avgjort.
+- **Alternativer vurdert:** EAS Build i skyen (anbefalt av Claude; enklere oppsett og bygg fra hvilken som helst maskin, men kø og en månedlig kvote på gratisnivået), og en egen keystore (ikke nødvendig for en privat APK; vurderes før deling eller butikk).
