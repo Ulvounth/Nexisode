@@ -2,7 +2,6 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { type SessionState, useSession } from '@/auth/useSession';
-import { AccountBar } from '@/components/AccountBar';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { ErrorState } from '@/components/ErrorState';
 import { FollowedShowsList } from '@/components/FollowedShowsList';
@@ -30,10 +29,7 @@ function renderSession(
       return <SignInForm />;
     case 'signed-in':
       return (
-        <>
-          <AccountBar user={session.user} />
-          <FollowedShowsList userId={session.user.id} onSelect={onSelectShow} />
-        </>
+        <FollowedShowsList userId={session.user.id} onSelect={onSelectShow} />
       );
   }
 }

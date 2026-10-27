@@ -18,6 +18,9 @@ export { TvmazeError, type TvmazeErrorKind } from './errors';
 export type { RequestOptions } from './client';
 export { correctWebAirstamps } from './webAirstamps';
 
+/** TVmaze's own site, for the credit its license requires (D-003). */
+export const TVMAZE_SITE_URL = 'https://www.tvmaze.com/';
+
 /** Shows matching the query, most relevant first. No match gives an empty list. */
 export async function searchShows(
   query: string,

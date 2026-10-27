@@ -34,6 +34,7 @@ export const nb: Record<MessageKey, string> = {
 
   'common.retry': 'Prøv igjen',
   'common.loading': 'Henter …',
+  'common.link-failed': 'Kunne ikke åpne lenken',
   'session.loading': 'Henter innlogging …',
 
   'show.title': 'Serie',
@@ -43,7 +44,6 @@ export const nb: Record<MessageKey, string> = {
   'show.ended': 'Sluttet {date}',
   'show.original-platform': 'Originalt på {platform}',
   'show.credit': 'Data fra TVmaze',
-  'show.credit-failed': 'Kunne ikke åpne lenken',
 
   'episodes.loading': 'Henter episoder …',
   'episodes.empty': 'Ingen episoder registrert ennå.',
@@ -97,6 +97,29 @@ export const nb: Record<MessageKey, string> = {
   'account.unknown-email': 'ukjent e-post',
   'account.sign-out': 'Logg ut',
   'account.signing-out': 'Logger ut …',
+
+  'settings.title': 'Innstillinger',
+  'settings.account': 'Konto',
+  'settings.signed-out': 'Du er ikke logget inn. Logg inn under Mine serier.',
+  'settings.go-to-my-shows': 'Gå til Mine serier',
+  'settings.delete-account': 'Slett konto',
+  'settings.deleting-account': 'Sletter …',
+  'settings.delete-title': 'Slette kontoen?',
+  'settings.delete-message':
+    'Kontoen din slettes for godt, sammen med fulgte serier og sette episoder. Dette kan ikke angres.',
+  'settings.delete-cancel': 'Avbryt',
+  'settings.delete-failed': 'Kunne ikke slette kontoen',
+  'settings.language': 'Språk',
+  'settings.language-row': 'Appens språk',
+  'settings.language-hint': 'Telefonens innstillinger',
+  'settings.open-failed': 'Kunne ikke åpne innstillingene',
+  'settings.about': 'Om appen',
+  'settings.version': 'Versjon',
+  'settings.privacy': 'Personvernerklæring',
+  'settings.terms': 'Vilkår',
+  'settings.licenses': 'Lisenser',
+  'settings.contact': 'Kontakt',
+  'settings.coming-soon': 'Kommer snart',
 
   'sign-in.intro': 'Logg inn for å følge serier.',
   'sign-in.email': 'E-post',

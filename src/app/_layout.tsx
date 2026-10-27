@@ -42,6 +42,10 @@ export default function RootLayout() {
               name="show/[id]"
               options={{ title: t('show.title') }}
             />
+            <Stack.Screen
+              name="settings"
+              options={{ title: t('settings.title') }}
+            />
           </Stack>
         </ThemeProvider>
       </SessionProvider>

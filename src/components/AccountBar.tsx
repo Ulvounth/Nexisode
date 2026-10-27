@@ -14,7 +14,7 @@ type Props = {
   user: User;
 };
 
-/** Who is signed in, with a sign-out button. */
+/** Who is signed in, with a sign-out button. A row in the settings. */
 export function AccountBar({ user }: Props) {
   const styles = useThemedStyles(createStyles);
   const [signingOut, setSigningOut] = useState(false);
@@ -63,8 +63,6 @@ function createStyles(colors: Colors) {
     container: {
       padding: spacing.md,
       gap: spacing.sm,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.line,
     },
     row: {
       flexDirection: 'row',

@@ -37,6 +37,7 @@ export const en = {
 
   'common.retry': 'Try again',
   'common.loading': 'Loading …',
+  'common.link-failed': 'Could not open the link',
   'session.loading': 'Loading sign-in …',
 
   'show.title': 'Show',
@@ -46,7 +47,6 @@ export const en = {
   'show.ended': 'Ended {date}',
   'show.original-platform': 'Originally on {platform}',
   'show.credit': 'Data from TVmaze',
-  'show.credit-failed': 'Could not open the link',
 
   'episodes.loading': 'Loading episodes …',
   'episodes.empty': 'No episodes yet.',
@@ -100,6 +100,29 @@ export const en = {
   'account.unknown-email': 'unknown email',
   'account.sign-out': 'Sign out',
   'account.signing-out': 'Signing out …',
+
+  'settings.title': 'Settings',
+  'settings.account': 'Account',
+  'settings.signed-out': 'You are not signed in. Sign in under My shows.',
+  'settings.go-to-my-shows': 'Go to My shows',
+  'settings.delete-account': 'Delete account',
+  'settings.deleting-account': 'Deleting …',
+  'settings.delete-title': 'Delete your account?',
+  'settings.delete-message':
+    'Your account is deleted for good, along with the shows you follow and the episodes you have marked as watched. This cannot be undone.',
+  'settings.delete-cancel': 'Cancel',
+  'settings.delete-failed': 'Could not delete the account',
+  'settings.language': 'Language',
+  'settings.language-row': 'App language',
+  'settings.language-hint': 'Phone settings',
+  'settings.open-failed': 'Could not open the settings',
+  'settings.about': 'About',
+  'settings.version': 'Version',
+  'settings.privacy': 'Privacy policy',
+  'settings.terms': 'Terms of use',
+  'settings.licenses': 'Licenses',
+  'settings.contact': 'Contact',
+  'settings.coming-soon': 'Coming soon',
 
   'sign-in.intro': 'Sign in to follow shows.',
   'sign-in.email': 'Email',

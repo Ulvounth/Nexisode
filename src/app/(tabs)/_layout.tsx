@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { ColorValue } from 'react-native';
 
+import { SettingsButton } from '@/components/SettingsButton';
 import { t } from '@/i18n';
 import { headerOptions } from '@/navigationTheme';
 import { fontSize } from '@/theme';
@@ -18,6 +19,10 @@ function TabIcon({ name, color }: TabIconProps) {
   return <SymbolView name={name} tintColor={color} size={TAB_ICON_SIZE} />;
 }
 
+function renderSettingsButton() {
+  return <SettingsButton />;
+}
+
 export default function TabsLayout() {
   const { colors } = useTheme();
 
@@ -25,6 +30,7 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         ...headerOptions,
+        headerRight: renderSettingsButton,
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.muted,
         // The height is left to the navigator, which adds the safe area at the

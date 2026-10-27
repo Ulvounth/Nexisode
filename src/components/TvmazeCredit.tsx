@@ -1,8 +1,10 @@
-import { Alert, Linking, Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { t } from '@/i18n';
 import { type Colors, spacing } from '@/theme';
 import { useThemedStyles } from '@/useTheme';
+
+import { openUrl } from './openUrl';
 
 type Props = {
   /** The show's page at TVmaze. */
@@ -19,13 +21,8 @@ export function TvmazeCredit({ url }: Props) {
       // The link is one line of text, and the finger is bigger. 16 stays inside
       // the padding of `ShowInfo`, so it does not reach the pressables around it.
       hitSlop={spacing.md}
-      onPress={() => {
-        // `url` comes from TVmaze and is not checked beyond being non-empty, so
-        // opening it can fail (no app can handle it). Tell the user.
-        Linking.openURL(url).catch(() => {
-          Alert.alert(t('show.credit-failed'));
-        });
-      }}
+      // `url` comes from TVmaze and is not checked beyond being non-empty.
+      onPress={() => openUrl(url)}
     >
       <Text style={styles.link}>{t('show.credit')}</Text>
     </Pressable>
