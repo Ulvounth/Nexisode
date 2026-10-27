@@ -1,8 +1,8 @@
 # Produkt
 
-Source of truth for hva EpisodeHub er og skal være. Hvordan det bygges: `ARCHITECTURE.md`. Når: `ROADMAP.md`. Hvorfor: `DECISIONS.md`.
+Source of truth for hva appen er og skal være. Navnet er Nexisode (D-031, 2026-10-27); repomappen heter fortsatt EpisodeHub. Hvordan det bygges: `ARCHITECTURE.md`. Når: `ROADMAP.md`. Hvorfor: `DECISIONS.md`.
 
-Sist oppdatert: 2026-10-22 (sette episoder: markering krever innlogging, ikke at man følger, D-023)
+Sist oppdatert: 2026-10-27 (konto, innstillinger og språk for offentlig lansering er planlagt i F10, D-030)
 
 ## Problem
 
@@ -17,8 +17,8 @@ Kjerneløkken: **finn serie → følg → se hva som er nytt eller kommer → ma
 ## Målgruppe
 
 - **Nå:** utvikleren selv (personlig bruk).
-- **På sikt:** offentlig app i App Store og Google Play, først og fremst for norske brukere som ser serier på flere tjenester. Brukeren vil ha appen internasjonal etter hvert (2026-10-22): språk og navn planlegges for det i F8 (`ROADMAP.md`).
-- MVP-en bygges som personlig app. Valg som ville blokkert en offentlig lansering unngås, men lanseringskrav (se «Før offentlig publisering» i `ROADMAP.md`) løses først når de blir aktuelle.
+- **På sikt:** offentlig app i App Store og Google Play for alle som ser serier på flere tjenester (brukeren, 2026-10-27: appen skal være tilgjengelig for alle). Appen er internasjonal (2026-10-22): engelsk er grunnspråk og norsk oversettelse (F8). Veien til butikkene er planlagt som F10 (D-030, `ROADMAP.md`).
+- MVP-en bygges som personlig app. Valg som ville blokkert en offentlig lansering unngås, og lanseringskravene er samlet i F10 (`ROADMAP.md`).
 - Plattformer: Android og iOS. Daglig testing skjer mest på Android. Windows har ingen iOS-simulator, så iOS testes på fysisk enhet hvis tilgjengelig.
 
 ## Begreper
@@ -50,8 +50,8 @@ Målet er den kompakte kjerneløkken over, for én innlogget bruker:
 - Norsk strømmetilgjengelighet (hvilken tjeneste serien ligger på i Norge).
 - Cache eller synk av TVmaze-data i Supabase.
 - Sosial eller anonym innlogging.
-- Registrering i appen. Innlogging bruker e-post og passord, og kontoen opprettes i Supabase-dashboardet (D-019). Registrering, e-postbekreftelse og passordreset kommer før offentlig publisering.
-- Kontosletting og personvernerklæring. Dette er krav *før offentlig publisering*, men tabellene lages slik at sletting blir enkel (f.eks. `on delete cascade`).
+- Registrering i appen. Innlogging bruker e-post og passord, og kontoen opprettes i Supabase-dashboardet (D-019). Registrering, e-postbekreftelse og passordreset kommer før offentlig publisering (F10 steg 6, med en 6-sifret kode i e-posten, D-030).
+- Kontosletting og personvernerklæring. Dette er krav *før offentlig publisering* (F10 steg 3 og 5), men tabellene lages slik at sletting blir enkel (f.eks. `on delete cascade`).
 - Offline-modus og manuelt temavalg. Mørk modus som følger telefonen (D-026) og flere språk er planlagt i F8, etter MVP-en.
 - Statistikk, anbefalinger, sosiale funksjoner, import fra Trakt eller TV Time.
 - Webversjon.
@@ -90,6 +90,17 @@ Avgjort med brukeren 2026-10-21. Hvordan det lagres: D-023 i `DECISIONS.md`. Byg
 - **Historikken beholdes** når man slutter å følge en serie. Følger man serien igjen, er fremdriften der.
 - **Krever innlogging, ikke at man følger serien** (avgjort 2026-10-22, D-023). En innlogget bruker kan markere episoder i alle serier, og *Neste å se* vises for alle. Utlogget vises ingen markering, bare «Logg inn for å markere episoder som sett.».
 
+## Konto, innstillinger og språk (planlagt i F10)
+
+Avgjort med brukeren 2026-10-27 (D-030). Innstillingene er bygget (F10 steg 4, D-032), men noen rader er plassholdere (se under). Resten er ikke bygget; hvert steg avtales for seg (`ROADMAP.md`, «Steg i F10»).
+
+- **Konto, ikke profil.** Appen lagrer e-post, fulgte serier og sette episoder, og samler ikke inn mer (ikke navn, bilde eller fødselsdato). Søk og seriedetaljer krever fortsatt ikke innlogging.
+- **Innlogging:** e-post og passord, som i dag. Nye brukere registrerer seg i appen, og «glemt passord» og e-postbekreftelse bruker en 6-sifret kode i e-posten (ingen lenker tilbake til appen).
+- **Innstillinger** er en egen skjerm bak et tannhjul i headeren, ikke en fane. Den har *konto* (e-post, logg ut, slett konto), *om* (versjon, personvernerklæring, vilkår, «Data fra TVmaze», lisenser, kontakt) og en *språk*-rad. **Bygget 2026-10-27 (D-032):** e-post og «Logg ut» ligger i innstillingene (flyttet fra Mine serier), mens innloggingsskjemaet blir i Mine serier; er man utlogget, viser innstillingene en knapp dit. Versjon, «Data fra TVmaze» og «Slett konto» (D-033) virker. Personvernerklæring, vilkår, lisenser og kontakt er plassholdere med «Kommer snart» til F10 steg 3, og skal ikke være med i en butikkversjon. Språk-raden vises bare der telefonen har språkvalg per app (iOS, og Android 13 og nyere).
+- **Slett konto** fjerner kontoen og alle radene i appen (fulgte serier og sette episoder), med en bekreftelsesdialog (ikke passord på nytt), og logger ut. **Bygget 2026-10-27 (D-033) og håndtestet i Expo Go samme dag.** Sletting kan ikke angres. Det skal også finnes en nettside der man kan be om sletting uten appen (krav fra Google); den er ikke bygget og hører til F10 steg 3.
+- **Språk:** appens egne tekster følger telefonens språk (engelsk eller norsk, engelsk når ingen av dem passer; D-027). Appen har ingen språkvelger; språk per app velges i telefonens innstillinger, og språk-raden kan åpne dem. Innhold fra TVmaze står på originalspråket.
+- **Dokumenter:** personvernerklæring og korte vilkår, tilgjengelig i appen og som offentlige nettsider. Ingen analyse og ingen sporing.
+
 ## Kjente begrensninger i dataene
 
 - TVmaze oppgir originalplattformen. En lisensiert serie (f.eks. en ABC-serie som ligger på Disney+ i Norge) vises med originalplattformen, ikke den norske. Norsk tilgjengelighet krever en annen datakilde (se «Senere ideer»).
@@ -100,7 +111,7 @@ Avgjort med brukeren 2026-10-21. Hvordan det lagres: D-023 i `DECISIONS.md`. Byg
 
 Ikke avgjort. Avgjøres før fasen som trenger svaret, og flyttes da til denne filen som fast beslutning eller til `DECISIONS.md`.
 
-- Tekstene i appen er norske i dag. Appen skal bli internasjonal etter hvert (avgjort 2026-10-22), med engelsk som grunnspråk og norsk som oversettelse (F8 steg 4). Innholdet fra TVmaze (beskrivelser, episodenavn) er engelsk uansett.
+- Appens egne tekster følger telefonens språk: engelsk og norsk, og engelsk når ingen av dem passer (D-027, bygget i F8 steg 4). De engelske tekstene er Claudes forslag og er ikke lest av brukeren. Innholdet fra TVmaze (beskrivelser, episodenavn) står på originalspråket.
 - Antakelse: søk og seriedetaljer krever ikke innlogging; «Følg» og alt som lagres gjør det.
 
 ## Senere ideer (ikke MVP-krav)
