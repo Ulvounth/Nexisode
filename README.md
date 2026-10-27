@@ -1,4 +1,4 @@
-# EpisodeHub
+# Nexisode
 
 Mobilapp for å følge TV-serier og kommende episoder. Seriedata kommer fra TVmaze, brukerdata (fulgte serier, sette episoder) skal ligge i Supabase. Appen er bygget med Expo, React Native og TypeScript.
 

@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "EpisodeHub",
-    "slug": "episodehub",
-    "scheme": "episodehub",
+    "name": "Nexisode",
+    "slug": "nexisode",
+    "scheme": "nexisode",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -38,7 +38,7 @@
       "supportsTablet": true
     },
     "android": {
-      "package": "no.andreasulvund.episodehub",
+      "package": "no.andreasulvund.nexisode",
       "adaptiveIcon": {
         "backgroundColor": "#0F766E",
         "foregroundImage": "./assets/android-icon-foreground.png",

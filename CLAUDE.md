@@ -1,4 +1,4 @@
-# EpisodeHub
+# Nexisode
 
 Mobilapp for å følge TV-serier og kommende episoder. Seriedata kommer fra TVmaze, brukerdata (fulgte serier, sette episoder) ligger i Supabase.
 
