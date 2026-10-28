@@ -9,14 +9,12 @@ import { SettingsRow } from './SettingsRow';
 import { SettingsSection } from './SettingsSection';
 
 /**
- * The about section of the settings. The privacy policy, terms and contact open
- * the pages in `site/` (D-034). The licenses row says "Coming soon" because it has
- * no page to open yet; it becomes a link when it has one.
+ * The about section of the settings. The privacy policy, terms, licenses and
+ * contact open the pages in `site/` (D-034).
  */
 export function AboutSettings() {
   // From `app.json`, so it is the same in Expo Go and in a build.
   const version = Constants.expoConfig?.version;
-  const comingSoon = t('settings.coming-soon');
 
   return (
     <SettingsSection title={t('settings.about')}>
@@ -36,7 +34,11 @@ export function AboutSettings() {
         role="link"
         onPress={() => openUrl(legalPageUrl('terms'))}
       />
-      <SettingsRow title={t('settings.licenses')} value={comingSoon} />
+      <SettingsRow
+        title={t('settings.licenses')}
+        role="link"
+        onPress={() => openUrl(legalPageUrl('licenses'))}
+      />
       <SettingsRow
         title={t('settings.contact')}
         role="link"

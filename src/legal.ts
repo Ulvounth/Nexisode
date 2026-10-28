@@ -8,7 +8,7 @@ export const SITE_URL = 'https://nexisode.andreasulvund.no';
  * `.html`. The deletion page is not here: the app deletes the account itself, and
  * the page is for people without the app.
  */
-export type LegalPage = 'privacy' | 'terms' | 'support';
+export type LegalPage = 'privacy' | 'terms' | 'support' | 'licenses';
 
 /** The address of a page, in the language the app is shown in. */
 export function legalPageUrl(page: LegalPage): string {

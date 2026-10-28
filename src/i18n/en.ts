@@ -122,7 +122,6 @@ export const en = {
   'settings.terms': 'Terms of use',
   'settings.licenses': 'Licenses',
   'settings.contact': 'Contact',
-  'settings.coming-soon': 'Coming soon',
 
   'sign-in.intro': 'Sign in to follow shows.',
   'sign-in.email': 'Email',

@@ -21,5 +21,10 @@ describe('legalPageUrl', () => {
     setDeviceLocales(['en-US']);
 
     expect(legalPageUrl('support')).toBe(`${SITE_URL}/en/support.html`);
+    expect(legalPageUrl('licenses')).toBe(`${SITE_URL}/en/licenses.html`);
+
+    setDeviceLocales(['nb-NO']);
+
+    expect(legalPageUrl('licenses')).toBe(`${SITE_URL}/nb/licenses.html`);
   });
 });

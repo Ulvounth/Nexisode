@@ -119,7 +119,6 @@ export const nb: Record<MessageKey, string> = {
   'settings.terms': 'Vilkår',
   'settings.licenses': 'Lisenser',
   'settings.contact': 'Kontakt',
-  'settings.coming-soon': 'Kommer snart',
 
   'sign-in.intro': 'Logg inn for å følge serier.',
   'sign-in.email': 'E-post',
