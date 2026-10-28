@@ -2,7 +2,7 @@
 
 Beskriver arkitekturen som faktisk eksisterer. Spekulativ arkitektur hører ikke hjemme her; besluttet retning står i `DECISIONS.md`, planlagt arbeid i `ROADMAP.md`.
 
-Sist oppdatert: 2026-10-27 (F10 steg 4: nytt avsnitt «Innstillinger», og utlogging er flyttet dit fra Mine serier; tidligere F9: «Bygg av APK»)
+Sist oppdatert: 2026-10-27 (F10 steg 3: mappen `site/` og avsnittet «Offentlige sider», og `src/legal.ts`; F10 steg 4: nytt avsnitt «Innstillinger», og utlogging er flyttet dit fra Mine serier; tidligere F9: «Bygg av APK»)
 
 ## Status
 
@@ -55,6 +55,8 @@ src/navigationTheme.ts        createNavigationTheme: paletten som tema for heade
 src/i18n/                     Språklaget (se «Språk»): en.ts og nb.ts (ordbøkene), language.ts (språket fra
                               telefonen), translate.ts (t og tCount); index.ts er eneste inngang
 src/theme.test.ts             Smoke-test av testoppsettet (Jest og aliaset @/) og kontrasttester for begge paletter
+src/legal.ts                  SITE_URL og legalPageUrl: adressen til en side i site/ på telefonens språk (se «Offentlige sider»)
+site/                         Offentlige HTML-sider (personvern, vilkår, støtte, sletting), ikke en del av appen (se «Offentlige sider»)
 supabase/config.toml          Supabase CLI-konfigurasjon fra `supabase init`
 supabase/migrations/          Migrasjoner (D-006); se «Database»
 .env.example                  Miljøvariabler uten verdier; `.env` er ikke i repoet
@@ -89,10 +91,29 @@ Valgene står i D-030 og D-032 (F10 steg 4, 2026-10-27). Skjermen `src/app/setti
 - **`SettingsSection` og `SettingsRow`.** En seksjon er en tittel (`accessibilityRole="header"`) over en flate (`surface`, avrunding `radius.lg`) med en `RowSeparator` mellom radene. Radene må være direkte elementer (ikke et fragment), siden skillelinjene settes inn mellom dem med `Children.toArray`; `null` og `false` hoppes over. En rad er minst 48 høy med tittel og en dempet tekst til høyre. Har den `onPress`, er den en `Pressable` (rolle `button` eller `link`); ellers er den en `View` med `accessible`, så skjermleseren leser tittel og tekst sammen.
 - **Konto** (`AccountSettings`): leser `useSession`. Innlogget: `AccountBar` (e-post og «Logg ut», flyttet hit fra Mine serier; samme logikk, uten rammen) og `DeleteAccountRow` («Slett konto», D-033: en `Alert` med bekreftelse, så `deleteAccount()`; mens det pågår står raden som «Sletter …» uten trykk, og en feil vises i en `Alert`; lykkes det, blir økten «utlogget» og raden forsvinner med resten av seksjonen). Utlogget: en tekst og en knapp som går til Mine serier (`router.navigate('/my-shows')`), siden innloggingsskjemaet fortsatt ligger der. Laster og feil er en rad med teksten. Innloggingen er ellers som i «Innlogging og utlogging».
 - **Språk** (`LanguageSettings`): en rad som åpner appens side i telefonens innstillinger med `Linking.openSettings()` (feil gir en `Alert`). Raden vises bare der telefonen har et språkvalg per app (`canOpenLanguageSettings`: iOS, og Android 13 / API 33 og nyere). Ellers er seksjonen borte. `Platform.Version` er et tall på Android og en tekst på iOS.
-- **Om** (`AboutSettings`): versjon fra `Constants.expoConfig?.version` (`expo-constants` lå allerede i `dependencies`; verdien kommer fra `app.json`) og «Data fra TVmaze», som åpner `TVMAZE_SITE_URL` (eksportert fra `@/tvmaze`) med `openUrl`. `openUrl` (felles med `TvmazeCredit`) åpner en adresse og gir en `Alert` hvis ingen app kan åpne den.
-- **Plassholdere.** Radene «Personvernerklæring», «Vilkår», «Lisenser» og «Kontakt» har ingen funksjon ennå og viser «Kommer snart» uten `onPress` (brukerens valg, D-032). De skal erstattes: personvern, vilkår og kontakt i F10 steg 3. Det er ikke bestemt hva «Lisenser» skal vise. «Slett konto» var en plassholder til 2026-10-27 og er nå ekte (D-033). **Ingen plassholder skal ligge igjen i en butikkversjon.**
+- **Om** (`AboutSettings`): versjon fra `Constants.expoConfig?.version` (`expo-constants` lå allerede i `dependencies`; verdien kommer fra `app.json`), «Data fra TVmaze», som åpner `TVMAZE_SITE_URL` (eksportert fra `@/tvmaze`) med `openUrl`, og «Personvernerklæring», «Vilkår» og «Kontakt», som åpner sidene `privacy`, `terms` og `support` i `site/` med `openUrl(legalPageUrl(…))` (D-034). `openUrl` (felles med `TvmazeCredit`) åpner en adresse og gir en `Alert` hvis ingen app kan åpne den.
+- **Plassholder.** Raden «Lisenser» har ingen funksjon ennå og viser «Kommer snart» uten `onPress` (brukerens valg, D-032). Det er ikke bestemt hva den skal vise, og brukeren har valgt å ta den som et eget delsteg etter at sidene i `site/` står (2026-10-27). «Slett konto» var en plassholder til 2026-10-27 og er nå ekte (D-033); personvern, vilkår og kontakt er lenker siden F10 steg 3. **Ingen plassholder skal ligge igjen i en butikkversjon.**
 - **Språkskifte.** `key={locale}` på rot-`Stack` nullstiller navigasjonen når språket skifter (se «Språk»). En bruker som går til telefonens innstillinger og bytter språk, lander derfor på første fane når hen kommer tilbake, ikke på innstillingene. Akseptert i D-027; ikke prøvd.
 - **Testing.** Bare `canOpenLanguageSettings` har en test (og `deleteAccount` i datalaget, se «Supabase-modulen»). Komponentene og skjermen har ingen automatiske tester (ingen renderer, se «Kjente bugs» i `PROJECT_STATE.md`). Android-bundelen bygger (`npx expo export`, 2026-10-27). Håndtestet av brukeren i Expo Go på Android 2026-10-27 («testen gikk bra», uten detaljer); språkraden er ikke prøvd, siden den bare kan prøves i en APK.
+
+## Offentlige sider (`site/`)
+
+Valgene står i D-034 (F10 steg 3, 2026-10-27). Mappen er ikke en del av appen: Metro og TypeScript leser den ikke, og den havner ikke i en APK. Den inneholder rene HTML-filer uten byggesteg og uten JavaScript, som skal serveres av Cloudflare Pages på `nexisode.andreasulvund.no` (underdomenet er godkjent av brukeren, men hosting og DNS er ikke satt opp).
+
+```text
+site/index.html                    Forside med lenker til begge språk
+site/404.html                      Side for ukjente adresser (absolutte stier, siden den vises på hvilken som helst adresse)
+site/style.css                     Felles stilark (lys og mørk etter enheten, samme farger som appen)
+site/en/ og site/nb/               Fire sider per språk, med samme filnavn: privacy, terms, support, delete-account
+```
+
+- **`404.html` er nødvendig:** uten den antar Cloudflare Pages at nettstedet er en enkeltsideapp og svarer med forsiden (status 200) på alle ukjente adresser (Cloudflares dokumentasjon, lest 2026-10-27), så `/package.json` ville se ut som en side som finnes.
+- **Én side per dokument og språk,** med samme filnavn i begge mapper, så språkbryteren og appen finner tvillingsiden. Topp og bunn er kopiert i hver fil (ingen mal), siden det er åtte sider og ingen byggesteg.
+- **Appen lenker hit** med `legalPageUrl(side)` i `src/legal.ts`: `https://nexisode.andreasulvund.no/<språk>/<side>.html`, der språket er `getLanguage()` (`en` eller `nb`; et språk appen ikke har tekster for, gir `en`). Appen lenker til `privacy`, `terms` og `support`; `delete-account` er for dem uten appen, og lenkes fra personvern og støtte og oppgis i Play Console (Google). `legal.test.ts` tester adressene, men ikke at filene finnes (`tsconfig.json` slipper bare `jest`-typene gjennom, så Node-importer feiler i typecheck). Sidene ble sjekket med et engangsskript 2026-10-27 (ingen døde lenker, tvillingside i begge språk, ingen skript, ingen `http://`); skriptet ligger ikke i repoet.
+- **Kontaktadressen er `contact@andreasulvund.no`** (12 steder i 6 filer, oppgitt av brukeren 2026-10-27). Det er ikke sjekket at postkassen finnes og virker; den må virke før sidene publiseres, siden sletteforespørsler og henvendelser fra Apple og Google kommer dit. Endres adressen, byttes den i alle seks filene (`grep -r "contact@andreasulvund.no" site`).
+- **Datoen «Sist oppdatert»** står som 2026-10-27 i personvern og vilkår og må settes til publiseringsdatoen.
+- **Innholdet** er Claudes utkast ut fra det appen faktisk gjør, ikke en juridisk vurdering, og er ikke lest av brukeren ennå. Tre utsagn er ikke verifisert mot Supabase og må sjekkes: at innloggingstjenesten kan behandle IP-adresse, at sikkerhetskopier og tekniske logger kan beholde slettede data en stund (avhenger av planen som brukes ved lansering, D-033), og at prosjektet ligger i Irland (`eu-west-1`, fra tidligere kartlegging). Avsnittet om e-posttjeneste beskriver registrering og koder (steg 6), som ikke finnes ennå; navnet på leverandøren er ikke nevnt (kategori er nok, GDPR art. 13), og avsnittet må sjekkes mot den som velges.
+- **Ikke sett i en nettleser av Claude.** Brukeren kan åpne `site/index.html` direkte i en nettleser.
 
 ## Tema
 
