@@ -5,7 +5,7 @@ import { type SessionState, useSession } from '@/auth/useSession';
 import { CenteredMessage } from '@/components/CenteredMessage';
 import { ErrorState } from '@/components/ErrorState';
 import { FollowedShowsList } from '@/components/FollowedShowsList';
-import { SignInForm } from '@/components/SignInForm';
+import { SignedOutFlow } from '@/components/SignedOutFlow';
 import { Spinner } from '@/components/Spinner';
 import { t } from '@/i18n';
 import type { Colors } from '@/theme';
@@ -26,7 +26,7 @@ function renderSession(
       // No retry: the error is a wrong `.env`, which needs a restart.
       return <ErrorState error={session.error} />;
     case 'signed-out':
-      return <SignInForm />;
+      return <SignedOutFlow />;
     case 'signed-in':
       return (
         <FollowedShowsList userId={session.user.id} onSelect={onSelectShow} />

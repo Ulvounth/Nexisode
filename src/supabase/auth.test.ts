@@ -1,5 +1,6 @@
 import {
   AuthApiError,
+  AuthWeakPasswordError,
   AuthRetryableFetchError,
   AuthUnknownError,
 } from '@supabase/supabase-js';
@@ -277,10 +278,11 @@ const noConnection = new AuthRetryableFetchError('Network request failed', 0);
 const signUpFailures: [string, unknown, SupabaseAuthErrorKind][] = [
   [
     'a password that is too weak',
-    new AuthApiError(
+    // Not an `AuthApiError`: supabase-js turns `weak_password` into its own class.
+    new AuthWeakPasswordError(
       'Password should be at least 6 characters.',
       422,
-      'weak_password',
+      ['length'],
     ),
     'weak-password',
   ],

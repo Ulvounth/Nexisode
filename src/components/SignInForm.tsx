@@ -1,29 +1,40 @@
 import { useRef, useState } from 'react';
 import {
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   type TextInputInstance,
 } from 'react-native';
 
 import { t } from '@/i18n';
-import { signIn } from '@/supabase';
-import { fontSize, radius, spacing, type Colors } from '@/theme';
+import { resendSignupCode, signIn } from '@/supabase';
 import { useTheme, useThemedStyles } from '@/useTheme';
 
+import { createAuthFormStyles } from './authFormStyles';
 import { Button } from './Button';
+import { isCodeSentRecently, isUnconfirmedAccount } from './codeRules';
 import { errorMessage } from './errorMessage';
+import { LinkButton } from './LinkButton';
+
+type Props = {
+  initialEmail: string;
+  onSignUp: (email: string) => void;
+  /** The account exists but its code was never entered (D-035). */
+  onEmailNotConfirmed: (email: string) => void;
+};
 
 /**
- * E-mail and password. There is no registration: the account is created in the
- * Supabase dashboard (D-019). A successful sign-in is picked up by `useSession`,
- * which replaces this form, so nothing is reported back from here.
+ * E-mail and password. A successful sign-in is picked up by `useSession`, which
+ * replaces this form, so nothing is reported back from here.
  */
-export function SignInForm() {
+export function SignInForm({
+  initialEmail,
+  onSignUp,
+  onEmailNotConfirmed,
+}: Props) {
   const { colors } = useTheme();
-  const styles = useThemedStyles(createStyles);
-  const [email, setEmail] = useState('');
+  const styles = useThemedStyles(createAuthFormStyles);
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
@@ -50,11 +61,32 @@ export function SignInForm() {
     try {
       await signIn(email.trim(), password);
     } catch (error) {
-      setErrorText(errorMessage(error));
+      if (isUnconfirmedAccount(error)) {
+        await continueWithNewCode();
+      } else {
+        setErrorText(errorMessage(error));
+      }
     } finally {
       inFlight.current = false;
       setSubmitting(false);
     }
+  }
+
+  // The old code may be gone or in a mailbox the user cannot find, so a new one
+  // is sent before the code step opens. If it cannot be sent, the user stays
+  // here with the reason, instead of waiting in a step for a mail that never
+  // comes.
+  async function continueWithNewCode() {
+    try {
+      await resendSignupCode(email.trim());
+    } catch (error) {
+      // A code sent less than a minute ago is on its way, which is as good.
+      if (!isCodeSentRecently(error)) {
+        setErrorText(errorMessage(error));
+        return;
+      }
+    }
+    onEmailNotConfirmed(email.trim());
   }
 
   // A message about the last attempt is out of date as soon as the user edits.
@@ -112,37 +144,11 @@ export function SignInForm() {
         onPress={() => void submit()}
         disabled={!filledIn || submitting}
       />
+      <LinkButton
+        title={t('sign-in.to-sign-up')}
+        onPress={() => onSignUp(email.trim())}
+        disabled={submitting}
+      />
     </ScrollView>
   );
-}
-
-function createStyles(colors: Colors) {
-  return StyleSheet.create({
-    content: {
-      flexGrow: 1,
-      justifyContent: 'center',
-      padding: spacing.lg,
-      gap: spacing.md,
-    },
-    intro: {
-      color: colors.text,
-      fontSize: fontSize.body,
-      textAlign: 'center',
-    },
-    input: {
-      // As tall as a `Button`.
-      minHeight: 48,
-      paddingVertical: spacing.sm,
-      paddingHorizontal: spacing.md,
-      borderWidth: 1,
-      // The edge is all that shows where the field is, so it needs 3:1 contrast.
-      borderColor: colors.muted,
-      borderRadius: radius.md,
-      color: colors.text,
-      fontSize: fontSize.body,
-    },
-    error: {
-      color: colors.error,
-    },
-  });
 }

@@ -1,6 +1,7 @@
 import {
   isAuthApiError,
   isAuthRetryableFetchError,
+  isAuthWeakPasswordError,
   type SupabaseClient,
 } from '@supabase/supabase-js';
 
@@ -157,6 +158,11 @@ function kindOf(error: unknown): SupabaseAuthErrorKind {
   if (isAuthRetryableFetchError(error)) {
     return 'unavailable';
   }
+  // Not an `AuthApiError`: supabase-js turns a `weak_password` answer into its
+  // own class, so it is checked before the block below.
+  if (isAuthWeakPasswordError(error)) {
+    return 'weak-password';
+  }
   if (isAuthApiError(error)) {
     if (error.code === 'invalid_credentials') {
       return 'invalid-credentials';
@@ -166,9 +172,6 @@ function kindOf(error: unknown): SupabaseAuthErrorKind {
     }
     if (error.code === 'otp_expired') {
       return 'invalid-code';
-    }
-    if (error.code === 'weak_password') {
-      return 'weak-password';
     }
     // `validation_failed` is Supabase's general code for a request it cannot
     // read, so it only means a bad address when the message says so.

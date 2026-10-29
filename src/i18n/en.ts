@@ -129,6 +129,32 @@ export const en = {
   'sign-in.fill-in': 'Enter email and password.',
   'sign-in.submit': 'Sign in',
   'sign-in.submitting': 'Signing in …',
+  'sign-in.to-sign-up': 'New here? Create an account',
+
+  'sign-up.intro': 'Create an account to follow shows.',
+  'sign-up.password-hint': 'At least 6 characters.',
+  'sign-up.submit': 'Create account',
+  'sign-up.submitting': 'Creating account …',
+  'sign-up.to-sign-in': 'Already have an account? Sign in',
+
+  'code.intro':
+    'If the address can be registered, we have sent a code to {email}.',
+  'code.intro-unconfirmed':
+    'This account has not been confirmed yet. Enter the code from the email to {email}, or ask for a new one.',
+  'code.hint':
+    'The email may end up in your spam folder. Use the code from the newest email: a new code makes the previous one invalid.',
+  'code.field': 'Code',
+  'code.incomplete': 'Enter the whole code from the email.',
+  'code.submit': 'Confirm',
+  'code.submitting': 'Confirming …',
+  'code.resend': 'Send a new code',
+  'code.resend-wait': 'Send a new code in {seconds} s',
+  'code.resending': 'Sending …',
+  'code.resent': 'We have sent a new code.',
+  'code.too-soon':
+    'It is too early to ask for a new code. Check your email, or try again in a moment.',
+  'code.change-email': 'Use a different address',
+  'code.to-sign-in': 'Sign in instead',
 
   'error.generic': 'Something went wrong. Try again.',
   'error.tvmaze.not-found': 'Could not find what you were looking for.',

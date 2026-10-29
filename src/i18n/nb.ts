@@ -126,6 +126,32 @@ export const nb: Record<MessageKey, string> = {
   'sign-in.fill-in': 'Fyll inn e-post og passord.',
   'sign-in.submit': 'Logg inn',
   'sign-in.submitting': 'Logger inn …',
+  'sign-in.to-sign-up': 'Ny her? Opprett konto',
+
+  'sign-up.intro': 'Opprett en konto for å følge serier.',
+  'sign-up.password-hint': 'Minst 6 tegn.',
+  'sign-up.submit': 'Opprett konto',
+  'sign-up.submitting': 'Oppretter konto …',
+  'sign-up.to-sign-in': 'Har du allerede en konto? Logg inn',
+
+  'code.intro':
+    'Hvis adressen kan registreres, har vi sendt en kode til {email}.',
+  'code.intro-unconfirmed':
+    'Kontoen er ikke bekreftet ennå. Skriv inn koden fra e-posten til {email}, eller be om en ny.',
+  'code.hint':
+    'E-posten kan havne i søppelpost. Bruk koden fra den nyeste e-posten: en ny kode gjør den forrige ugyldig.',
+  'code.field': 'Kode',
+  'code.incomplete': 'Skriv inn hele koden fra e-posten.',
+  'code.submit': 'Bekreft',
+  'code.submitting': 'Bekrefter …',
+  'code.resend': 'Send ny kode',
+  'code.resend-wait': 'Send ny kode om {seconds} s',
+  'code.resending': 'Sender …',
+  'code.resent': 'Vi har sendt en ny kode.',
+  'code.too-soon':
+    'Det er for tidlig å be om en ny kode. Sjekk e-posten, eller prøv igjen om litt.',
+  'code.change-email': 'Bruk en annen adresse',
+  'code.to-sign-in': 'Logg inn i stedet',
 
   'error.generic': 'Noe gikk galt. Prøv igjen.',
   'error.tvmaze.not-found': 'Fant ikke det du lette etter.',
