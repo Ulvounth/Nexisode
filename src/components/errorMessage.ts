@@ -62,6 +62,12 @@ function authErrorMessage(error: SupabaseAuthError): string {
       return t('error.auth.invalid-credentials');
     case 'email-not-confirmed':
       return t('error.auth.email-not-confirmed');
+    case 'invalid-email':
+      return t('error.auth.invalid-email');
+    case 'weak-password':
+      return t('error.auth.weak-password');
+    case 'invalid-code':
+      return t('error.auth.invalid-code');
     case 'rate-limited':
       return t('error.auth.rate-limited');
     case 'unavailable':

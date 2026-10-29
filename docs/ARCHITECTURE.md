@@ -375,14 +375,18 @@ settings.tsx -> AccountSettings -> useSession   (F10 steg 4)
 - **Uten nett ved oppstart.** Er tokenet utløpt og appen starter uten nett, prøver `supabase-js` å fornye det med økende ventetid (200 ms, 400 ms, … i opptil ca. 25 s) før `INITIAL_SESSION` sendes. Økten står i `loading` hele den tiden (ventetiden regnes fra oppstart, siden provideren lytter fra da), og Mine serier viser så innloggingsskjemaet, siden den utløpte økten leses som `null`. Økten slettes ikke (en nettverksfeil er ikke endelig), og `supabase-js` fornyer den av seg selv når nettet er tilbake (hvert 30. sekund), så skjermen går da over til innlogget. Ingen tidsgrense eller egen tilstand for dette er bygget. Kjent svakhet; se «Kjente bugs» i `PROJECT_STATE.md`.
 - **Tokens forlater ikke modulen.** `onUserChange` oversetter `Session` til `User` (`src/domain/user.ts`), så skjermene aldri ser tokens. Testen bruker eksakt likhet og feiler hvis et felt til kommer med.
 - **Konfigurasjonsfeil er en tilstand, ikke et kast.** Kan ikke klienten lages (vanligvis feil `.env`), kaller `onUserChange` lytteren med `{ status: 'error', error }` (kind `config`) og gjør ingenting mer. `signIn` og `signOut` avviser i stedet med samme feil. Alt som feiler under opprettingen regnes som `config`, ikke bare feil fra `readSupabaseConfig`. Brukeren får en generell tekst («Innloggingen kunne ikke startes. Prøv å starte appen på nytt.») uten utviklerinstruksjoner, og den ekte årsaken (f.eks. hvilken variabel som mangler) skrives med `console.error` i `authClient()`. Meldingene inneholder aldri en nøkkel. Feilen er ikke forbigående, så skjermen viser teksten uten «Prøv igjen».
-- **Feil.** `signIn` og `signOut` avviser med `SupabaseAuthError` (ikke Supabases egen `AuthError`) med en `kind`; `errorMessage` velger norsk tekst ut fra den, og den tekniske meldingen vises aldri.
+- **Registrering med kode (F10 steg 6a, D-035; bare datalaget er bygget, ingen skjerm).** `signUp(email, password)` starter registreringen (ingen `emailRedirectTo`, så e-posten har en kode og ingen lenke), `verifySignupCode(email, code)` (`verifyOtp` med `type: 'signup'`) fullfører den, og `resendSignupCode(email)` (`resend` med `type: 'signup'`) ber om en ny kode. Suksess meldes som ellers gjennom `onUserChange`. **`signUp` røper ikke om adressen finnes:** for en adresse med bekreftet konto svarer Supabase 200 uten feil og uten e-post (med `identities: 0` i svaret, som modulen ikke leser; D-035). Skjermen må derfor bruke en tekst som ikke lover at en kode kommer. Feilkodene er observert mot det hostede prosjektet 2026-10-29 og testet med de samme kodene i `auth.test.ts`. Koden har 8 sifre til dashboardet er satt til 6 (D-035), og appen skal godta 6–10 sifre.
+- **Feil.** `signIn`, `signUp`, `verifySignupCode`, `resendSignupCode` og `signOut` avviser med `SupabaseAuthError` (ikke Supabases egen `AuthError`) med en `kind`; `errorMessage` velger norsk tekst ut fra den, og den tekniske meldingen vises aldri.
 
   | `kind` | Når |
   |---|---|
   | `config` | Klienten kunne ikke lages |
   | `invalid-credentials` | `invalid_credentials` (feil e-post eller passord) |
   | `email-not-confirmed` | `email_not_confirmed` (kontoen ble opprettet uten Auto Confirm) |
-  | `rate-limited` | HTTP 429 eller `over_request_rate_limit` |
+  | `invalid-email` | `validation_failed` eller `email_address_invalid` (registrering, D-035) |
+  | `weak-password` | `weak_password` (registrering) |
+  | `invalid-code` | `otp_expired` (feil eller utløpt kode; Supabase skiller dem ikke) |
+  | `rate-limited` | HTTP 429 eller `over_request_rate_limit` (også `over_email_send_rate_limit`, som har 429) |
   | `unavailable` | Ingen forbindelse, tidsavbrudd eller 5xx (`AuthRetryableFetchError`) |
   | `unknown` | Alt annet, også feil Supabase kaster i stedet for å returnere, f.eks. at lagring i SecureStore feiler |
 

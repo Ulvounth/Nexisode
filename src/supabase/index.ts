@@ -6,7 +6,15 @@
 // `SupabaseDataError`.
 
 export { deleteAccount } from './account';
-export { onUserChange, signIn, signOut, type UserState } from './auth';
+export {
+  onUserChange,
+  resendSignupCode,
+  signIn,
+  signOut,
+  signUp,
+  type UserState,
+  verifySignupCode,
+} from './auth';
 export { getSupabase } from './client';
 export {
   SupabaseAuthError,

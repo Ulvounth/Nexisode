@@ -56,6 +56,55 @@ export async function signIn(email: string, password: string): Promise<void> {
 }
 
 /**
+ * Starts a sign-up: Supabase sends a code to the address, and `verifySignupCode`
+ * finishes it. Rejects with a `SupabaseAuthError`.
+ *
+ * With "Confirm email" on in the project (D-035), this resolves without telling
+ * whether the address is new: for an address that already has a confirmed
+ * account Supabase also answers without an error and sends nothing, so that
+ * nobody can use sign-up to find out who has one. With it off, a session is
+ * returned at once and `onUserChange` reports it, so there is no code step.
+ */
+export async function signUp(email: string, password: string): Promise<void> {
+  // No `emailRedirectTo`: the e-mail holds a code, not a link (D-035).
+  await run((auth) => auth.signUp({ email: address(email), password }));
+}
+
+/**
+ * Finishes a sign-up with the code from the e-mail. Success is reported through
+ * `onUserChange`. Rejects with a `SupabaseAuthError`, kind `invalid-code` for a
+ * wrong or expired code. A new code makes the previous one invalid, so a code
+ * from an older e-mail fails the same way.
+ */
+export async function verifySignupCode(
+  email: string,
+  code: string,
+): Promise<void> {
+  // Whitespace goes: a code pasted from the e-mail may have a space or a line break.
+  const token = code.replace(/\s/g, '');
+  await run((auth) =>
+    auth.verifyOtp({ email: address(email), token, type: 'signup' }),
+  );
+}
+
+/**
+ * Asks for a new sign-up code. Supabase allows one per address per minute
+ * (`rate-limited` otherwise). Rejects with a `SupabaseAuthError`.
+ */
+export async function resendSignupCode(email: string): Promise<void> {
+  await run((auth) => auth.resend({ type: 'signup', email: address(email) }));
+}
+
+/**
+ * The address as the three sign-up calls send it. The same trimmed value goes to
+ * all of them, so a space from the keyboard's autocomplete cannot make the code
+ * step ask about another address than the sign-up did.
+ */
+function address(email: string): string {
+  return email.trim();
+}
+
+/**
  * Signs out this device only. Supabase's default is `global`, which would also
  * sign the user out on every other device. Rejects with a `SupabaseAuthError`.
  *
@@ -114,6 +163,20 @@ function kindOf(error: unknown): SupabaseAuthErrorKind {
     }
     if (error.code === 'email_not_confirmed') {
       return 'email-not-confirmed';
+    }
+    if (error.code === 'otp_expired') {
+      return 'invalid-code';
+    }
+    if (error.code === 'weak_password') {
+      return 'weak-password';
+    }
+    // `validation_failed` is Supabase's general code for a request it cannot
+    // read, so it only means a bad address when the message says so.
+    if (
+      error.code === 'email_address_invalid' ||
+      (error.code === 'validation_failed' && /email/i.test(error.message))
+    ) {
+      return 'invalid-email';
     }
     if (error.status === 429 || error.code === 'over_request_rate_limit') {
       return 'rate-limited';

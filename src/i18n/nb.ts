@@ -147,6 +147,11 @@ export const nb: Record<MessageKey, string> = {
     'Innloggingen kunne ikke startes. Prøv å starte appen på nytt.',
   'error.auth.invalid-credentials': 'Feil e-post eller passord.',
   'error.auth.email-not-confirmed': 'E-postadressen er ikke bekreftet.',
+  'error.auth.invalid-email': 'E-postadressen er ikke gyldig.',
+  'error.auth.weak-password':
+    'Passordet er for svakt. Velg et annet og sterkere.',
+  'error.auth.invalid-code':
+    'Koden er feil eller utløpt. Bruk koden fra den nyeste e-posten.',
   'error.auth.rate-limited': 'For mange forsøk. Vent litt og prøv igjen.',
   'error.auth.unavailable':
     'Får ikke kontakt med innloggingstjenesten. Sjekk nettet og prøv igjen.',

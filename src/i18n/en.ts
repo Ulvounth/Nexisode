@@ -150,6 +150,11 @@ export const en = {
   'error.auth.config': 'Sign-in could not be started. Try restarting the app.',
   'error.auth.invalid-credentials': 'Wrong email or password.',
   'error.auth.email-not-confirmed': 'The email address has not been confirmed.',
+  'error.auth.invalid-email': 'The email address is not valid.',
+  'error.auth.weak-password':
+    'The password is too weak. Choose a different, stronger one.',
+  'error.auth.invalid-code':
+    'The code is wrong or has expired. Use the code from the newest email.',
   'error.auth.rate-limited': 'Too many attempts. Wait a moment and try again.',
   'error.auth.unavailable':
     'Could not reach the sign-in service. Check your network and try again.',

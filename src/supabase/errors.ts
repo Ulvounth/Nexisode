@@ -3,13 +3,22 @@ export type SupabaseAuthErrorKind =
   | 'config'
   | 'invalid-credentials'
   | 'email-not-confirmed'
+  /** Sign-up: the e-mail address is not valid (`validation_failed`, `email_address_invalid`). */
+  | 'invalid-email'
+  /** Sign-up: the password is too weak (`weak_password`). */
+  | 'weak-password'
+  /**
+   * Sign-up: the code is wrong or expired. Supabase answers `otp_expired` for
+   * both, so they cannot be told apart.
+   */
+  | 'invalid-code'
   | 'rate-limited'
   /** No connection, a timeout, or a 5xx from Supabase. */
   | 'unavailable'
   | 'unknown';
 
 /**
- * A failed sign-in, sign-out or session subscription. Not Supabase's own
+ * A failed sign-in, sign-up, sign-out or session subscription. Not Supabase's own
  * `AuthError`: UI picks a text from `kind` and never sees Supabase's types.
  */
 export class SupabaseAuthError extends Error {
