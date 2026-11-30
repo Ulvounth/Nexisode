@@ -12,7 +12,7 @@ Detaljert historikk per steg til og med 2026-10-29 (hva som ble gjort, kodegjenn
 - **F10, klar for butikk (D-030), pågår:** steg 3 (juridisk grunnlag og lisenser, D-034), 4 (innstillinger, D-032), 5 (kontosletting, D-033) og 6 (registrering og glemt passord med kode, D-035 og D-036) er ferdige og håndtestet. 6b er committet 2026-11-30, ikke pushet. **Neste er steg 7.**
 - **F9, daglig bruk:** brukeren har ikke gjort noe med prosjektet fra 2026-10-29 til 2026-11-30 (egen opplysning).
 - **Supabase-prosjektet `episodehub` var pauset og er gjenopprettet av brukeren 2026-11-30.** Sjekket samme dag: `ACTIVE_HEALTHY`, de tre migrasjonene er på plass, og registrering med e-postbekreftelse er på. E-post med 6-sifret kode kom frem samme dag, så SMTP og malen «Reset password» virker.
-- **Ny APK bygget 2026-11-30** (Nexisode, `no.andreasulvund.nexisode`, 29,1 MB), med alt til og med steg 6a (ikke 6b). **Ikke installert eller prøvd ennå.** Filen: `android/app/build/outputs/apk/release/app-release.apk` (slettes ved neste `prebuild`). Den gamle appen «EpisodeHub» på telefonen er en annen app (D-031) og kan avinstalleres.
+- **Ny APK bygget 2026-11-30** (Nexisode, `no.andreasulvund.nexisode`, 29,1 MB), på nytt etter 6b, med alt til og med den. Pakkenavn og signatur er kontrollert. **Brukeren har ikke meldt at den er installert eller prøvd.** Filen: `android/app/build/outputs/apk/release/app-release.apk` (slettes ved neste `prebuild`). Den gamle appen «EpisodeHub» på telefonen er en annen app (D-031) og kan avinstalleres.
 
 ## Hva fungerer nå
 
@@ -24,7 +24,7 @@ Ifølge brukerens tester i Expo Go (rapporter uten detaljer per punkt). Struktur
 - **Språk** engelsk og norsk etter telefonen (D-027). **Lys og mørk modus** (D-026).
 - **Dato for strømmeserier** rettes i TVmaze-modulen (D-029).
 - **Offentlige sider** i `site/` på `https://nexisode.andreasulvund.no` (Cloudflare Pages, utrulling fra `main`).
-- Verifisert 2026-11-30 (med 6b): `npm run typecheck`, `npm run lint` og `npm test` (866 tester, 48 suiter) er grønne, og `npx expo export --platform android` bygger. Release-bygget (APK) lyktes før 6b.
+- Verifisert 2026-11-30 (med 6b): `npm run typecheck`, `npm run lint` og `npm test` (866 tester, 48 suiter) er grønne, og release-bygget (APK) lykkes.
 
 ## Hostet infrastruktur (ikke i repoet)
 
