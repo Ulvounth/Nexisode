@@ -309,14 +309,14 @@ Sesonger har ikke eget kall; UI grupperer episodene på `season`. *Neste sending
 All Supabase-kode ligger i `src/supabase/` (D-019). Resten av appen importerer bare fra `@/supabase` (`index.ts`). Foreløpig er det bare innloggingen som bruker den (se «Innlogging og utlogging»).
 
 ```text
-src/supabase/index.ts            Offentlig API: getSupabase, onUserChange, signIn, signOut, deleteAccount, listFollowedShowIds, followShow, unfollowShow, listWatchedEpisodeIds, markEpisodesWatched, markEpisodeUnwatched, SupabaseAuthError, SupabaseDataError
-src/supabase/auth.ts             onUserChange, signIn og signOut, med oversetting av Supabase-feil
+src/supabase/index.ts            Offentlig API: getSupabase, onUserChange, signIn, signUp og kodekallene, createPasswordReset, signOut, deleteAccount, listFollowedShowIds, followShow, unfollowShow, listWatchedEpisodeIds, markEpisodesWatched, markEpisodeUnwatched, SupabaseAuthError, SupabaseDataError
+src/supabase/auth.ts             onUserChange, innlogging, registrering, glemt passord og utlogging, med oversetting av Supabase-feil
 src/supabase/account.ts          deleteAccount: sletter innlogget bruker via databasefunksjonen, og logger ut (se under)
 src/supabase/followedShows.ts    listFollowedShowIds, followShow og unfollowShow (se under)
 src/supabase/watchedEpisodes.ts  listWatchedEpisodeIds, markEpisodesWatched og markEpisodeUnwatched (se under)
 src/supabase/dataRequest.ts      execute og dataError: kjører ett kall og oversetter feil til SupabaseDataError, delt av de to datalagfilene
 src/supabase/errors.ts           SupabaseAuthError og SupabaseDataError, med hver sin kind-type
-src/supabase/client.ts           getSupabase: createClient<Database> med øktlagring og AppState-kobling
+src/supabase/client.ts           getSupabase (øktlagring og AppState-kobling) og createRecoveryClient (uten lagring, D-036)
 src/supabase/config.ts           readSupabaseConfig: validerer URL og nøkkel
 src/supabase/database.types.ts   Generert av `supabase gen types` (D-020); redigeres aldri for hånd
 src/supabase/secureStorage.ts    secureSessionStorage: økten i SecureStore, delt i biter
@@ -352,7 +352,7 @@ src/supabase/*.test.ts           Tester ved siden av koden de tester
 
 ## Innlogging og utlogging
 
-Valgene står i D-019. Kontoen opprettes i Supabase-dashboardet; appen har ingen registrering.
+Valgene står i D-019 (innlogging), D-035 (registrering) og D-036 (glemt passord).
 
 ```text
 _layout.tsx -> SessionProvider -> onUserChange -> supabase.auth.onAuthStateChange
@@ -366,6 +366,9 @@ my-shows.tsx -> useSession
                   sign-in: SignInForm -> signIn -> auth.signInWithPassword
                   sign-up: SignUpForm -> signUp -> auth.signUp
                   code:    CodeStep -> verifySignupCode / resendSignupCode
+                  reset-request:  ResetRequestForm -> requestPasswordReset
+                  reset-code:     CodeStep -> PasswordReset.verifyCode (egen klient)
+                  reset-password: NewPasswordForm -> PasswordReset.changePassword -> signIn
    signed-in:  FollowedShowsList
 
 settings.tsx -> AccountSettings -> useSession   (F10 steg 4)
@@ -378,9 +381,22 @@ settings.tsx -> AccountSettings -> useSession   (F10 steg 4)
 - **Uten nett ved oppstart.** Er tokenet utløpt og appen starter uten nett, prøver `supabase-js` å fornye det med økende ventetid (200 ms, 400 ms, … i opptil ca. 25 s) før `INITIAL_SESSION` sendes. Økten står i `loading` hele den tiden (ventetiden regnes fra oppstart, siden provideren lytter fra da), og Mine serier viser så innloggingsskjemaet, siden den utløpte økten leses som `null`. Økten slettes ikke (en nettverksfeil er ikke endelig), og `supabase-js` fornyer den av seg selv når nettet er tilbake (hvert 30. sekund), så skjermen går da over til innlogget. Ingen tidsgrense eller egen tilstand for dette er bygget. Kjent svakhet; se «Kjente bugs» i `PROJECT_STATE.md`.
 - **Tokens forlater ikke modulen.** `onUserChange` oversetter `Session` til `User` (`src/domain/user.ts`), så skjermene aldri ser tokens. Testen bruker eksakt likhet og feiler hvis et felt til kommer med.
 - **Konfigurasjonsfeil er en tilstand, ikke et kast.** Kan ikke klienten lages (vanligvis feil `.env`), kaller `onUserChange` lytteren med `{ status: 'error', error }` (kind `config`) og gjør ingenting mer. `signIn` og `signOut` avviser i stedet med samme feil. Alt som feiler under opprettingen regnes som `config`, ikke bare feil fra `readSupabaseConfig`. Brukeren får en generell tekst («Innloggingen kunne ikke startes. Prøv å starte appen på nytt.») uten utviklerinstruksjoner, og den ekte årsaken (f.eks. hvilken variabel som mangler) skrives med `console.error` i `authClient()`. Meldingene inneholder aldri en nøkkel. Feilen er ikke forbigående, så skjermen viser teksten uten «Prøv igjen».
-- **Registrering med kode (F10 steg 6a, D-035; datalaget og skjermene er bygget, skjermene er ikke håndtestet).** `signUp(email, password)` starter registreringen (ingen `emailRedirectTo`, så e-posten har en kode og ingen lenke), `verifySignupCode(email, code)` (`verifyOtp` med `type: 'signup'`) fullfører den, og `resendSignupCode(email)` (`resend` med `type: 'signup'`) ber om en ny kode. Suksess meldes som ellers gjennom `onUserChange`. **`signUp` røper ikke om adressen finnes:** for en adresse med bekreftet konto svarer Supabase 200 uten feil og uten e-post (med `identities: 0` i svaret, som modulen ikke leser; D-035). Skjermen må derfor bruke en tekst som ikke lover at en kode kommer. Feilkodene er observert mot det hostede prosjektet 2026-10-29 og testet med de samme kodene i `auth.test.ts`. Koden har 8 sifre til dashboardet er satt til 6 (D-035), og appen skal godta 6–10 sifre.
+- **Registrering med kode (F10 steg 6a, D-035; datalaget og skjermene er bygget og håndtestet i Expo Go 2026-10-29).** `signUp(email, password)` starter registreringen (ingen `emailRedirectTo`, så e-posten har en kode og ingen lenke), `verifySignupCode(email, code)` (`verifyOtp` med `type: 'signup'`) fullfører den, og `resendSignupCode(email)` (`resend` med `type: 'signup'`) ber om en ny kode. Suksess meldes som ellers gjennom `onUserChange`. **`signUp` røper ikke om adressen finnes:** for en adresse med bekreftet konto svarer Supabase 200 uten feil og uten e-post (med `identities: 0` i svaret, som modulen ikke leser; D-035). Skjermen må derfor bruke en tekst som ikke lover at en kode kommer. Feilkodene er observert mot det hostede prosjektet 2026-10-29 og testet med de samme kodene i `auth.test.ts`. Dashboardet er satt til 6 sifre (D-035), og appen godtar 6–10.
 - **Skjermene for registrering (F10 steg 6a).** `SignedOutFlow` (`src/components/`) viser Mine serier når man er utlogget og holder steget i lokal tilstand: `sign-in`, `sign-up` eller `code` (med adressen og hvor brukeren kom fra). Ingen rute og ingen delt tilstand: en vellykket innlogging eller kode gir en økt, og `useSession` bytter ut hele flyten. Bryteren er en tekstknapp (`LinkButton`) under hvert skjema. `SignUpForm` har ett passordfelt og hjelpeteksten «Minst 6 tegn» (serverens `weak-password` vises uansett). `signUp` går alltid videre til `CodeStep`, siden svaret ikke røper om adressen finnes. `CodeStep` godtar 6–10 sifre (`isCodeComplete`), har «Send ny kode» med nedtelling på 60 s (`useCountdown`, som leser klokka i intervallet og ikke under rendering), og «Logg inn i stedet»; «Bruk en annen adresse» vises bare etter registrering. 429 på «Send ny kode» vises som beskjed, ikke feil, og starter nedtellingen på nytt (kind `rate-limited` skiller ikke minuttgrensen fra timegrensen, så tekstene «for tidlig å be om en ny kode» og kodestegets intro for en ubekreftet konto lover ikke at en kode er sendt). Skjemaene får adressen med seg når brukeren bytter skjema eller går tilbake fra kodesteget (`initialEmail`); passordet nullstilles. **Innlogging med ubekreftet konto** (`email-not-confirmed`): `SignInForm` ber først om en ny kode (`resendSignupCode`) og åpner kodesteget bare hvis det lyktes eller koden nettopp er sendt (429); andre feil vises i innloggingsskjemaet, så brukeren ikke venter på en e-post som aldri kommer. Reglene (`isCodeComplete`, `secondsUntil`, `canResend`, `isUnconfirmedAccount`, `isCodeSentRecently`) ligger i `codeRules.ts` med tester; komponentene har ingen test. Delt layout og stil for de tre skjemaene ligger i `authFormStyles.ts`.
-- **Feil.** `signIn`, `signUp`, `verifySignupCode`, `resendSignupCode` og `signOut` avviser med `SupabaseAuthError` (ikke Supabases egen `AuthError`) med en `kind`; `errorMessage` velger norsk tekst ut fra den, og den tekniske meldingen vises aldri.
+- **E-postmaler (i dashboardet, ikke styrt fra repoet).** Authentication, Emails, Templates. Sendes gjennom Resend (D-035), og kodene har 6 sifre. Teksten i «Confirm sign up» ligger bare i dashboardet. «Reset password» (lagt inn og prøvd 2026-11-30, brukes til glemt passord) har emnet `Nexisode: new password / nytt passord` og ingen lenke:
+
+  ```html
+  <p>Use this code to choose a new password in Nexisode.<br>
+  The code is valid for 1 hour. If you did not ask for it, you can ignore this e-mail.</p>
+
+  <p style="font-size:28px;font-weight:bold;letter-spacing:4px">{{ .Token }}</p>
+
+  <p>Bruk denne koden for å velge nytt passord i Nexisode.<br>
+  Koden gjelder i 1 time. Har du ikke bedt om den, kan du se bort fra denne e-posten.</p>
+  ```
+
+- **Glemt passord (F10 steg 6b, D-036; bygget og håndtestet 2026-11-30).** `requestPasswordReset(email)` (`resetPasswordForEmail`, uten `redirectTo`) sender en kode og brukes også til «Send ny kode». `createPasswordReset(email)` gir ett forsøk med to kall: `verifyCode` (`verifyOtp` med `type: 'recovery'`) og `changePassword` (`updateUser`, avslutter den midlertidige økten og kaller `signIn`; `signedIn: false` når bare innloggingen feilet). Begge går mot en egen klient (`createRecoveryClient`) som ikke lagrer noe, så `onUserChange` ikke melder noen innlogging før det nye passordet er lagret. I `SignedOutFlow` er stegene `reset-request` (`ResetRequestForm`), `reset-code` (`CodeStep`, som får `intro`, `onVerify`, `onResend` og `resentNotice` utenfra) og `reset-password` (`NewPasswordForm`). `requestPasswordReset` lykkes også ved `over_email_send_rate_limit`, så skjermene ikke røper om adressen har konto; andre grenser avvises. Får `updateUser` ikke svar, husker forsøket passordet, og `same_password` for det samme passordet regnes som lagret. `session-lost` stenger lagreknappen i `NewPasswordForm` og viser «Be om ny kode» (`isRecoverySessionLost`). Datalaget, klientoppsettet og reglene har tester; komponentene har ingen. Elleve feil lagt inn midlertidig, hver for seg, ble fanget.
+- **Feil.** `signIn`, `signUp`, `verifySignupCode`, `resendSignupCode`, `requestPasswordReset`, `PasswordReset` og `signOut` avviser med `SupabaseAuthError` (ikke Supabases egen `AuthError`) med en `kind`; `errorMessage` velger norsk tekst ut fra den, og den tekniske meldingen vises aldri.
 
   | `kind` | Når |
   |---|---|
@@ -388,9 +404,11 @@ settings.tsx -> AccountSettings -> useSession   (F10 steg 4)
   | `invalid-credentials` | `invalid_credentials` (feil e-post eller passord) |
   | `email-not-confirmed` | `email_not_confirmed` (kontoen ble opprettet uten Auto Confirm) |
   | `invalid-email` | `validation_failed` eller `email_address_invalid` (registrering, D-035) |
-  | `weak-password` | `weak_password` (registrering) |
-  | `invalid-code` | `otp_expired` (feil eller utløpt kode; Supabase skiller dem ikke) |
-  | `rate-limited` | HTTP 429 eller `over_request_rate_limit` (også `over_email_send_rate_limit`, som har 429) |
+  | `weak-password` | `weak_password` (registrering og nytt passord) |
+  | `same-password` | `same_password` (nytt passord likt det gamle; ikke observert, D-036) |
+  | `invalid-code` | `otp_expired` (feil, brukt eller utløpt kode; Supabase skiller dem ikke) |
+  | `session-lost` | Nytt passord uten gyldig midlertidig økt: `AuthSessionMissingError`, `session_expired` eller `refresh_token_not_found` (D-036) |
+  | `rate-limited` | HTTP 429 eller `over_request_rate_limit` (også `over_email_send_rate_limit`, som har 429; `requestPasswordReset` regner den siste som suksess) |
   | `unavailable` | Ingen forbindelse, tidsavbrudd eller 5xx (`AuthRetryableFetchError`) |
   | `unknown` | Alt annet, også feil Supabase kaster i stedet for å returnere, f.eks. at lagring i SecureStore feiler |
 
