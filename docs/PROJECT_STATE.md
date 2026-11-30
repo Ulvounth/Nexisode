@@ -86,7 +86,7 @@ Rekkefølgen videre står i «Steg i F10» i `ROADMAP.md`. Et roadmap-punkt er i
 
 ## Midlertidige antakelser
 
-- Repomappen og Supabase-prosjektet heter fortsatt EpisodeHub og `episodehub` (D-031). Android-pakkenavnet kan endres til første opplasting i Google Play.
+- GitHub-repoet heter `Nexisode` siden 2026-11-30. Den lokale mappen og Supabase-prosjektet heter fortsatt EpisodeHub og `episodehub` (D-031). Android-pakkenavnet kan endres til første opplasting i Google Play.
 - Android er primær testplattform. Claude pusher aldri; brukeren pusher selv.
 
 ## Utviklingsmiljø
