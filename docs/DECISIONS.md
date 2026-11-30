@@ -625,7 +625,7 @@ Anbefalingene er forslag, ikke avgjort.
 
 ## D-037: Supabase klar for produksjon (F10 steg 7): det som koster penger eller ny kode, venter
 
-- **Status:** Besluttet 2026-11-30 av brukeren («Gjør det du anbefaler»). Delvis utført samme dag; minste passordlengde og tofaktor settes av brukeren i dashboardet. Bygger på D-019, D-030 og D-035.
+- **Status:** Besluttet 2026-11-30 av brukeren («Gjør det du anbefaler»). Utført samme dag, bortsett fra det som er utsatt: minste passordlengde 8 er satt av brukeren og kontrollert med `config diff`, og brukeren har slått på tofaktor (egen opplysning). Bygger på D-019, D-030 og D-035.
 - **Utgangspunkt (2026-11-30):** rådgiveren meldte fire advarsler. `config diff` viste 20 avvik, og `config push` ville blant annet slått av registrering. Supabases sider (lest samme dag): Pro fra 25 USD i måneden med 10 USD i compute-kreditt (én Micro), hvert ekstra prosjekt fra 10 USD; Pro gir daglige sikkerhetskopier i 7 dager, ingen pause og beskyttelse mot lekkede passord; gratisplanen pauses etter en uke uten aktivitet og har ingen sikkerhetskopier; minste passordlengde under 8 frarådes; CAPTCHA (hCaptcha eller Turnstile) nevner ikke React Native. Organisasjonen har også andre prosjekter.
 - **Beslutning:**
   - **`rls_auto_enable()` mister kjøreretten** (migrasjon `20261130154023`, bare hvis funksjonen finnes). Funksjonen kommer fra dashboard-innstillingen i D-019.

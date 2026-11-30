@@ -9,7 +9,7 @@ Detaljert historikk per steg til og med 2026-10-29 (hva som ble gjort, kodegjenn
 ## Kort status
 
 - **MVP-en (F0a–F6), F7 (robusthet og tilgjengelighet) og F8 (identitet og design, steg 1–8) er bygget.**
-- **F10, klar for butikk (D-030), pågår:** steg 3 (juridisk grunnlag og lisenser, D-034), 4 (innstillinger, D-032), 5 (kontosletting, D-033) og 6 (registrering og glemt passord med kode, D-035 og D-036) er ferdige og håndtestet. 6b er committet og pushet 2026-11-30 (`63a30a0`), og den endrede personvernerklæringen er sjekket på nettet samme dag (begge språk). **Steg 7 (Supabase klar for produksjon, D-037) pågår.**
+- **F10, klar for butikk (D-030), pågår:** steg 3 (juridisk grunnlag og lisenser, D-034), 4 (innstillinger, D-032), 5 (kontosletting, D-033) og 6 (registrering og glemt passord med kode, D-035 og D-036) er ferdige og håndtestet. 6b er committet og pushet 2026-11-30 (`63a30a0`), og den endrede personvernerklæringen er sjekket på nettet samme dag (begge språk). **Steg 7 (Supabase klar for produksjon, D-037) er ferdig 2026-11-30**, bortsett fra det som er utsatt til før den lukkede testen.
 - **F9, daglig bruk:** brukeren har ikke gjort noe med prosjektet fra 2026-10-29 til 2026-11-30 (egen opplysning).
 - **Supabase-prosjektet `episodehub` var pauset og er gjenopprettet av brukeren 2026-11-30.** Sjekket samme dag: `ACTIVE_HEALTHY`, migrasjonene er på plass, og registrering med e-postbekreftelse er på. E-post med 6-sifret kode kom frem samme dag, så SMTP og malen «Reset password» virker.
 - **Ny APK bygget 2026-11-30** (Nexisode, `no.andreasulvund.nexisode`, 29,1 MB), på nytt etter 6b, med alt til og med den. Pakkenavn og signatur er kontrollert. **Brukeren har ikke meldt at den er installert eller prøvd.** Filen: `android/app/build/outputs/apk/release/app-release.apk` (slettes ved neste `prebuild`). Den gamle appen «EpisodeHub» på telefonen er en annen app (D-031) og kan avinstalleres.
@@ -29,7 +29,7 @@ Ifølge brukerens tester i Expo Go (rapporter uten detaljer per punkt). Struktur
 ## Hostet infrastruktur (ikke i repoet)
 
 - Supabase-prosjektet `episodehub` (ref `eldcqbyqkepfiwarkzvv`, eu-west-1), gratisplan, som pauses uten aktivitet. CLI-en er koblet til det. Kontoen har andre prosjekter som ikke hører til denne appen: bruk bare `--linked`, aldri `--project-ref` for dem.
-- **Kjør aldri `supabase config push` uten `config diff` først.** `supabase/config.toml` ble hentet ned 2026-11-30 (`config pull`) og stemmer med det hostede prosjektet, bortsett fra minste passordlengde (8 i filen til brukeren har endret dashboardet). SMTP (Resend) og e-postmalene settes bare i dashboardet og står ikke i filen.
+- **Kjør aldri `supabase config push` uten `config diff` først.** `supabase/config.toml` ble hentet ned 2026-11-30 (`config pull`) og stemmer med det hostede prosjektet (sjekket samme dag, også minste passordlengde 8). SMTP (Resend) og e-postmalene settes bare i dashboardet og står ikke i filen.
 - «Max rows» er 1000. Tabellene `followed_shows` og `watched_episodes` og funksjonen `delete_own_account` er anvendt. Claude har aldri lest radene.
 - Brukerens ekte konto (adressen uten `+`) skal ikke røres av tester. Testkontoene fra oktober er slettet; `+test4` (2026-11-30) finnes.
 - E-post: DNS for `andreasulvund.no` ligger hos one.com, SPF på roten nevner bare Resend. `contact@andreasulvund.no` virker ifølge brukeren.
@@ -38,19 +38,19 @@ Ifølge brukerens tester i Expo Go (rapporter uten detaljer per punkt). Struktur
 
 ## Pågående / uferdig arbeid
 
-Ingen halvferdig kode. Det av F10 steg 7 som gjøres i repoet, er committet 2026-11-30. Venter på brukeren:
+Ingen halvferdig kode. Venter på brukeren:
 
 1. Installere APK-en og prøve det som ikke kan prøves i Expo Go: ikon, rund maske og temaikon, splash i lys og mørk, språkskifte (`key={locale}` kan nullstille navigasjonen), datoer og flertall i Hermes, språkraden i innstillingene, innlogging, og at appen virker uten PC-en.
 2. Se på datoene for strømmeserier (f.eks. «Spillet», og en japansk og en amerikansk kveldsserie): rettelsene etter kodegjennomgangen av D-029 er ikke prøvd av brukeren.
 3. Slette testkontoen (`+test4`) i Supabase-dashboardet.
-4. **Sette minste passordlengde til 8** i Supabase-dashboardet (Authentication, Sign In / Providers, Email, «Minimum password length»). Appen sier allerede «Minst 8 tegn», og `config.toml` har 8.
-5. **Tofaktor på Supabase-kontoen** (Account, Security): to autentiseringsapper eller lagrede gjenopprettingskoder.
 
 ## Neste planlagte oppgave
 
-**Fullføre F10 steg 7 (D-037).** Gjort 2026-11-30: kjøreretten til `rls_auto_enable()` er fjernet med en migrasjon (anvendt og kontrollert), `config.toml` er hentet ned fra det hostede prosjektet, og hjelpeteksten for passord sier 8 tegn (APK-en har fortsatt 6). Gjenstår: brukerens to innstillinger i dashboardet (punkt 4 og 5 over), så `npx supabase config diff` skal bare vise SMTP og `password_requirements`. Pro-plan og beskyttelse mot lekkede passord tas rett før den lukkede testen, og CAPTCHA er utsatt.
+**Ingen oppgave er avtalt.** Etter «Steg i F10» i `ROADMAP.md` gjenstår steg 8 (release-bygg), 9 (butikkoppføringer) og 10 (test og lansering), pluss resten av steg 1 og steg 2 (iOS).
 
-Sist ferdig: 6b, glemt passord (D-036). Kodegjennomgått (5 funn, alle rettet) og håndtestet av brukeren 2026-11-30 («testen gikk bra», uten detaljer per punkt). Testlisten hadde samme passord og en adresse uten konto som egne punkter, men hva appen viste er ikke rapportert.
+Sist ferdig: steg 7 (D-037). Kjøreretten til `rls_auto_enable()` er fjernet med en migrasjon (anvendt og kontrollert), `config.toml` er hentet ned fra det hostede prosjektet, minste passordlengde er 8 (kontrollert med `config diff`; APK-en viser fortsatt «Minst 6 tegn»), og brukeren har slått på tofaktor på Supabase-kontoen (egen opplysning). At et passord på 7 tegn avvises, er ikke prøvd.
+
+Før det: 6b, glemt passord (D-036). Kodegjennomgått (5 funn, alle rettet) og håndtestet av brukeren 2026-11-30 («testen gikk bra», uten detaljer per punkt). Testlisten hadde samme passord og en adresse uten konto som egne punkter, men hva appen viste er ikke rapportert.
 
 Rekkefølgen videre står i «Steg i F10» i `ROADMAP.md`. Et roadmap-punkt er ikke tillatelse til å implementere det.
 
