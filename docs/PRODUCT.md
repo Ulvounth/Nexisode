@@ -2,7 +2,7 @@
 
 Source of truth for hva appen er og skal være. Navnet er Nexisode (D-031, 2026-10-27); repomappen heter fortsatt EpisodeHub. Hvordan det bygges: `ARCHITECTURE.md`. Når: `ROADMAP.md`. Hvorfor: `DECISIONS.md`.
 
-Sist oppdatert: 2026-10-27 (konto, innstillinger og språk for offentlig lansering er planlagt i F10, D-030)
+Sist oppdatert: 2026-11-30 (konto, innstillinger og språk for offentlig lansering, F10: alt unntatt «glemt passord» er bygget)
 
 ## Problem
 
@@ -90,14 +90,14 @@ Avgjort med brukeren 2026-10-21. Hvordan det lagres: D-023 i `DECISIONS.md`. Byg
 - **Historikken beholdes** når man slutter å følge en serie. Følger man serien igjen, er fremdriften der.
 - **Krever innlogging, ikke at man følger serien** (avgjort 2026-10-22, D-023). En innlogget bruker kan markere episoder i alle serier, og *Neste å se* vises for alle. Utlogget vises ingen markering, bare «Logg inn for å markere episoder som sett.».
 
-## Konto, innstillinger og språk (planlagt i F10)
+## Konto, innstillinger og språk (F10)
 
-Avgjort med brukeren 2026-10-27 (D-030). Innstillingene er bygget (F10 steg 4, D-032), men noen rader er plassholdere (se under). Resten er ikke bygget; hvert steg avtales for seg (`ROADMAP.md`, «Steg i F10»).
+Avgjort med brukeren 2026-10-27 (D-030). Alt her er bygget unntatt «glemt passord» (F10 steg 6b); hvert steg avtales for seg (`ROADMAP.md`, «Steg i F10»).
 
 - **Konto, ikke profil.** Appen lagrer e-post, fulgte serier og sette episoder, og samler ikke inn mer (ikke navn, bilde eller fødselsdato). Søk og seriedetaljer krever fortsatt ikke innlogging.
-- **Innlogging:** e-post og passord, som i dag. Nye brukere registrerer seg i appen, og «glemt passord» og e-postbekreftelse bruker en 6-sifret kode i e-posten (ingen lenker tilbake til appen).
-- **Innstillinger** er en egen skjerm bak et tannhjul i headeren, ikke en fane. Den har *konto* (e-post, logg ut, slett konto), *om* (versjon, personvernerklæring, vilkår, «Data fra TVmaze», lisenser, kontakt) og en *språk*-rad. **Bygget 2026-10-27 (D-032):** e-post og «Logg ut» ligger i innstillingene (flyttet fra Mine serier), mens innloggingsskjemaet blir i Mine serier; er man utlogget, viser innstillingene en knapp dit. Versjon, «Data fra TVmaze» og «Slett konto» (D-033) virker. Personvernerklæring, vilkår, lisenser og kontakt er plassholdere med «Kommer snart» til F10 steg 3, og skal ikke være med i en butikkversjon. Språk-raden vises bare der telefonen har språkvalg per app (iOS, og Android 13 og nyere).
-- **Slett konto** fjerner kontoen og alle radene i appen (fulgte serier og sette episoder), med en bekreftelsesdialog (ikke passord på nytt), og logger ut. **Bygget 2026-10-27 (D-033) og håndtestet i Expo Go samme dag.** Sletting kan ikke angres. Det skal også finnes en nettside der man kan be om sletting uten appen (krav fra Google); den er ikke bygget og hører til F10 steg 3.
+- **Innlogging:** e-post og passord. Nye brukere registrerer seg i appen og bekrefter e-posten med en 6-sifret kode (bygget 2026-10-29, D-035). Appen sier ikke om en adresse allerede har konto. «Glemt passord» skal bruke samme type kode og er ikke bygget. Ingen lenker tilbake til appen.
+- **Innstillinger** er en egen skjerm bak et tannhjul i headeren, ikke en fane. Den har *konto* (e-post, logg ut, slett konto), *om* (versjon, personvernerklæring, vilkår, «Data fra TVmaze», lisenser, kontakt) og en *språk*-rad. **Bygget 2026-10-27 (D-032):** e-post og «Logg ut» ligger i innstillingene (flyttet fra Mine serier), mens innloggingsskjemaet blir i Mine serier; er man utlogget, viser innstillingene en knapp dit. Versjon, «Data fra TVmaze» og «Slett konto» (D-033) virker, og personvernerklæring, vilkår, lisenser og kontakt åpner de offentlige sidene (D-034, 2026-10-28). Språk-raden vises bare der telefonen har språkvalg per app (iOS, og Android 13 og nyere).
+- **Slett konto** fjerner kontoen og alle radene i appen (fulgte serier og sette episoder), med en bekreftelsesdialog (ikke passord på nytt), og logger ut. **Bygget 2026-10-27 (D-033) og håndtestet i Expo Go samme dag.** Sletting kan ikke angres. En offentlig nettside forklarer hvordan man ber om sletting på e-post uten appen (krav fra Google; D-034, publisert 2026-10-28).
 - **Språk:** appens egne tekster følger telefonens språk (engelsk eller norsk, engelsk når ingen av dem passer; D-027). Appen har ingen språkvelger; språk per app velges i telefonens innstillinger, og språk-raden kan åpne dem. Innhold fra TVmaze står på originalspråket.
 - **Dokumenter:** personvernerklæring og korte vilkår, tilgjengelig i appen og som offentlige nettsider. Ingen analyse og ingen sporing.
 
