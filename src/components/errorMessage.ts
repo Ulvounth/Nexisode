@@ -66,8 +66,12 @@ function authErrorMessage(error: SupabaseAuthError): string {
       return t('error.auth.invalid-email');
     case 'weak-password':
       return t('error.auth.weak-password');
+    case 'same-password':
+      return t('error.auth.same-password');
     case 'invalid-code':
       return t('error.auth.invalid-code');
+    case 'session-lost':
+      return t('error.auth.session-lost');
     case 'rate-limited':
       return t('error.auth.rate-limited');
     case 'unavailable':

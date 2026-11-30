@@ -2,11 +2,14 @@ import {
   AuthApiError,
   AuthWeakPasswordError,
   AuthRetryableFetchError,
+  AuthSessionMissingError,
   AuthUnknownError,
 } from '@supabase/supabase-js';
 
 import {
+  createPasswordReset,
   onUserChange,
+  requestPasswordReset,
   resendSignupCode,
   signIn,
   signOut,
@@ -24,6 +27,14 @@ const mockAuth = {
   signUp: jest.fn(),
   verifyOtp: jest.fn(),
   resend: jest.fn(),
+  resetPasswordForEmail: jest.fn(),
+  signOut: jest.fn(),
+};
+// The separate client a forgotten password is chosen with (D-036).
+const mockCreateRecoveryClient = jest.fn();
+const mockRecoveryAuth = {
+  verifyOtp: jest.fn(),
+  updateUser: jest.fn(),
   signOut: jest.fn(),
 };
 
@@ -31,6 +42,7 @@ const mockAuth = {
 // the mock looks it up on each call instead of capturing it here.
 jest.mock('./client', () => ({
   getSupabase: () => mockGetSupabase() as unknown,
+  createRecoveryClient: () => mockCreateRecoveryClient() as unknown,
 }));
 
 // Failing to create the client is logged for the developer. The spy keeps that
@@ -40,6 +52,7 @@ let consoleError: jest.SpyInstance;
 beforeEach(() => {
   jest.resetAllMocks();
   mockGetSupabase.mockReturnValue({ auth: mockAuth });
+  mockCreateRecoveryClient.mockReturnValue({ auth: mockRecoveryAuth });
   consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -469,6 +482,262 @@ describe('resendSignupCode', () => {
     const error = await errorFrom(resendSignupCode('me@example.com'));
 
     expect(error.kind).toBe('rate-limited');
+  });
+});
+
+// The codes below are the ones the hosted project answered with (D-036,
+// 2026-11-30), except `same_password`, which comes from supabase-js's list.
+describe('requestPasswordReset', () => {
+  it('asks for a code for the trimmed address, and for no link back to the app', async () => {
+    mockAuth.resetPasswordForEmail.mockResolvedValue({ data: {}, error: null });
+
+    await requestPasswordReset(' me@example.com ');
+
+    // Exactly one argument: a `redirectTo` would be for a link.
+    expect(mockAuth.resetPasswordForEmail.mock.calls).toEqual([
+      ['me@example.com'],
+    ]);
+  });
+
+  it('resolves when the address asked a moment ago, which only an account can', async () => {
+    mockAuth.resetPasswordForEmail.mockResolvedValue({
+      data: null,
+      error: rateLimit,
+    });
+
+    await expect(
+      requestPasswordReset('me@example.com'),
+    ).resolves.toBeUndefined();
+  });
+
+  it.each<[string, unknown, SupabaseAuthErrorKind]>([
+    [
+      'too many requests from this network',
+      new AuthApiError('Too many requests', 429, 'over_request_rate_limit'),
+      'rate-limited',
+    ],
+    [
+      'an e-mail address in the wrong format',
+      new AuthApiError(
+        'Unable to validate email address: invalid format',
+        400,
+        'validation_failed',
+      ),
+      'invalid-email',
+    ],
+    ['no connection', noConnection, 'unavailable'],
+  ])(
+    'rejects with the right kind for %s',
+    async (_name, supabaseError, kind) => {
+      mockAuth.resetPasswordForEmail.mockResolvedValue({
+        data: null,
+        error: supabaseError,
+      });
+
+      const error = await errorFrom(requestPasswordReset('me@example.com'));
+
+      expect(error.kind).toBe(kind);
+    },
+  );
+});
+
+describe('createPasswordReset', () => {
+  const ok = { data: {}, error: null };
+
+  beforeEach(() => {
+    mockRecoveryAuth.verifyOtp.mockResolvedValue(ok);
+    mockRecoveryAuth.updateUser.mockResolvedValue(ok);
+    mockRecoveryAuth.signOut.mockResolvedValue({ error: null });
+    mockAuth.signInWithPassword.mockResolvedValue(ok);
+  });
+
+  it('verifies the code with the recovery client, never with the app’s own', async () => {
+    await createPasswordReset(' me@example.com ').verifyCode(' 123 456\n');
+
+    expect(mockRecoveryAuth.verifyOtp).toHaveBeenCalledWith({
+      email: 'me@example.com',
+      token: '123456',
+      type: 'recovery',
+    });
+    // A code verified here would sign the app in before a password is chosen.
+    expect(mockAuth.verifyOtp).not.toHaveBeenCalled();
+    expect(mockAuth.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it('rejects a wrong code as invalid-code', async () => {
+    mockRecoveryAuth.verifyOtp.mockResolvedValue({
+      data: { user: null, session: null },
+      error: new AuthApiError(
+        'Token has expired or is invalid',
+        403,
+        'otp_expired',
+      ),
+    });
+
+    const error = await errorFrom(
+      createPasswordReset('me@example.com').verifyCode('000000'),
+    );
+
+    expect(error.kind).toBe('invalid-code');
+  });
+
+  it('keeps the same recovery client from the code to the new password', async () => {
+    const reset = createPasswordReset('me@example.com');
+
+    await reset.verifyCode('123456');
+    await reset.changePassword('a new password');
+
+    expect(mockCreateRecoveryClient).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves the password, ends the recovery session and signs the app in', async () => {
+    const result =
+      await createPasswordReset(' me@example.com ').changePassword(
+        'a new password',
+      );
+
+    expect(result).toEqual({ signedIn: true });
+    expect(mockRecoveryAuth.updateUser).toHaveBeenCalledWith({
+      password: 'a new password',
+    });
+    expect(mockRecoveryAuth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(mockAuth.signInWithPassword).toHaveBeenCalledWith({
+      email: 'me@example.com',
+      password: 'a new password',
+    });
+  });
+
+  it.each<[string, unknown, SupabaseAuthErrorKind]>([
+    [
+      'a password that is too weak',
+      new AuthWeakPasswordError(
+        'Password should be at least 6 characters.',
+        422,
+        ['length'],
+      ),
+      'weak-password',
+    ],
+    [
+      'the password the account already has',
+      new AuthApiError(
+        'New password should be different from the old password.',
+        422,
+        'same_password',
+      ),
+      'same-password',
+    ],
+    ['no connection', noConnection, 'unavailable'],
+    // What supabase-js makes of `session_not_found`.
+    ['a session that is gone', new AuthSessionMissingError(), 'session-lost'],
+    [
+      'a refresh token that is gone',
+      new AuthApiError(
+        'Invalid Refresh Token: Refresh Token Not Found',
+        400,
+        'refresh_token_not_found',
+      ),
+      'session-lost',
+    ],
+    [
+      'an expired session',
+      new AuthApiError('Session expired', 400, 'session_expired'),
+      'session-lost',
+    ],
+  ])(
+    'rejects, and does not sign in, for %s',
+    async (_name, supabaseError, kind) => {
+      mockRecoveryAuth.updateUser.mockResolvedValue({
+        data: { user: null },
+        error: supabaseError,
+      });
+
+      const error = await errorFrom(
+        createPasswordReset('me@example.com').changePassword('x'),
+      );
+
+      expect(error.kind).toBe(kind);
+      // The session is kept, so the user can try another password.
+      expect(mockRecoveryAuth.signOut).not.toHaveBeenCalled();
+      expect(mockAuth.signInWithPassword).not.toHaveBeenCalled();
+    },
+  );
+
+  const samePassword = {
+    data: { user: null },
+    error: new AuthApiError(
+      'New password should be different from the old password.',
+      422,
+      'same_password',
+    ),
+  };
+  const lostAnswer = { data: { user: null }, error: noConnection };
+
+  it('counts the password as saved when an unanswered attempt with it turns out to have saved it', async () => {
+    mockRecoveryAuth.updateUser
+      .mockResolvedValueOnce(lostAnswer)
+      .mockResolvedValueOnce(samePassword);
+    const reset = createPasswordReset('me@example.com');
+    await errorFrom(reset.changePassword('a new password'));
+
+    const result = await reset.changePassword('a new password');
+
+    expect(result).toEqual({ signedIn: true });
+    expect(mockRecoveryAuth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(mockAuth.signInWithPassword).toHaveBeenCalledWith({
+      email: 'me@example.com',
+      password: 'a new password',
+    });
+  });
+
+  it('still refuses the old password after another password got no answer', async () => {
+    mockRecoveryAuth.updateUser
+      .mockResolvedValueOnce(lostAnswer)
+      .mockResolvedValueOnce(samePassword);
+    const reset = createPasswordReset('me@example.com');
+    await errorFrom(reset.changePassword('a new password'));
+
+    const error = await errorFrom(reset.changePassword('the old password'));
+
+    expect(error.kind).toBe('same-password');
+    expect(mockAuth.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it('signs the app in even if ending the recovery session fails', async () => {
+    mockRecoveryAuth.signOut.mockResolvedValue({ error: noConnection });
+
+    const result =
+      await createPasswordReset('me@example.com').changePassword(
+        'a new password',
+      );
+
+    expect(result).toEqual({ signedIn: true });
+  });
+
+  it('reports a saved password when only the sign-in fails', async () => {
+    mockAuth.signInWithPassword.mockResolvedValue({
+      data: { user: null, session: null },
+      error: noConnection,
+    });
+
+    const result =
+      await createPasswordReset('me@example.com').changePassword(
+        'a new password',
+      );
+
+    expect(result).toEqual({ signedIn: false });
+  });
+
+  it('rejects with a config error when the client cannot be created, and tries again next time', async () => {
+    mockCreateRecoveryClient.mockImplementationOnce(() => {
+      throw new Error('EXPO_PUBLIC_SUPABASE_URL is missing');
+    });
+    const reset = createPasswordReset('me@example.com');
+
+    const error = await errorFrom(reset.verifyCode('123456'));
+
+    expect(error.kind).toBe('config');
+    expect(mockRecoveryAuth.verifyOtp).not.toHaveBeenCalled();
+    await expect(reset.verifyCode('123456')).resolves.toBeUndefined();
   });
 });
 

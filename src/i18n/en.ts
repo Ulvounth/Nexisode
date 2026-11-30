@@ -130,6 +130,25 @@ export const en = {
   'sign-in.submit': 'Sign in',
   'sign-in.submitting': 'Signing in …',
   'sign-in.to-sign-up': 'New here? Create an account',
+  'sign-in.forgot': 'Forgot your password?',
+  'sign-in.password-changed':
+    'Your password has been changed. Sign in with the new password.',
+
+  'reset.intro':
+    'Enter your email, and we will send a code for choosing a new password.',
+  'reset.fill-in': 'Enter your email.',
+  'reset.submit': 'Send code',
+  'reset.submitting': 'Sending …',
+  'reset.code-intro':
+    'If {email} has an account, a code should arrive by email. If it does not, wait a while and ask for a new one.',
+  'reset.resent':
+    'If the address has an account, a new code should arrive. It may take a while.',
+  'reset.start-over': 'Request a new code',
+  'reset.password-intro': 'Choose a new password for {email}.',
+  'reset.password': 'New password',
+  'reset.password-fill-in': 'Enter a new password.',
+  'reset.save': 'Save new password',
+  'reset.saving': 'Saving …',
 
   'sign-up.intro': 'Create an account to follow shows.',
   'sign-up.password-hint': 'At least 6 characters.',
@@ -179,8 +198,12 @@ export const en = {
   'error.auth.invalid-email': 'The email address is not valid.',
   'error.auth.weak-password':
     'The password is too weak. Choose a different, stronger one.',
+  'error.auth.same-password':
+    'Choose a password that is different from your current one.',
   'error.auth.invalid-code':
     'The code is wrong or has expired. Use the code from the newest email.',
+  'error.auth.session-lost':
+    'The session for changing your password has ended. Request a new code.',
   'error.auth.rate-limited': 'Too many attempts. Wait a moment and try again.',
   'error.auth.unavailable':
     'Could not reach the sign-in service. Check your network and try again.',

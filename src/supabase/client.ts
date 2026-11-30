@@ -20,13 +20,36 @@ export function getSupabase(): SupabaseClient<Database> {
   return client;
 }
 
-function createSupabaseClient(): SupabaseClient<Database> {
+/**
+ * A new client for choosing a forgotten password (D-036). A recovery code signs
+ * in the client that verifies it, so it is verified in this one: the session
+ * stays in memory, nothing is stored, and the app's own client never sees it.
+ * Throws like `getSupabase` if the environment is wrong.
+ */
+export function createRecoveryClient(): SupabaseClient<Database> {
+  const config = readConfig();
+  return createClient<Database>(config.url, config.publishableKey, {
+    auth: {
+      // Its own name, so it shares nothing with the app's client.
+      storageKey: 'nexisode-password-recovery',
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}
+
+function readConfig() {
   // Expo only inlines EXPO_PUBLIC_* variables written as `process.env.NAME`, so
   // they cannot be read through a variable name.
-  const config = readSupabaseConfig({
+  return readSupabaseConfig({
     url: process.env.EXPO_PUBLIC_SUPABASE_URL,
     publishableKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   });
+}
+
+function createSupabaseClient(): SupabaseClient<Database> {
+  const config = readConfig();
 
   const supabase = createClient<Database>(config.url, config.publishableKey, {
     auth: {

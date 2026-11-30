@@ -7,7 +7,10 @@
 
 export { deleteAccount } from './account';
 export {
+  createPasswordReset,
   onUserChange,
+  type PasswordReset,
+  requestPasswordReset,
   resendSignupCode,
   signIn,
   signOut,

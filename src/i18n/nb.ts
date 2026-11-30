@@ -127,6 +127,25 @@ export const nb: Record<MessageKey, string> = {
   'sign-in.submit': 'Logg inn',
   'sign-in.submitting': 'Logger inn …',
   'sign-in.to-sign-up': 'Ny her? Opprett konto',
+  'sign-in.forgot': 'Glemt passord?',
+  'sign-in.password-changed':
+    'Passordet er endret. Logg inn med det nye passordet.',
+
+  'reset.intro':
+    'Skriv inn e-posten din, så sender vi en kode du kan velge nytt passord med.',
+  'reset.fill-in': 'Fyll inn e-post.',
+  'reset.submit': 'Send kode',
+  'reset.submitting': 'Sender …',
+  'reset.code-intro':
+    'Hvis {email} har en konto, skal det komme en kode på e-post. Kommer den ikke, vent litt og be om en ny.',
+  'reset.resent':
+    'Hvis adressen har en konto, skal det komme en ny kode. Det kan ta litt tid.',
+  'reset.start-over': 'Be om ny kode',
+  'reset.password-intro': 'Velg et nytt passord for {email}.',
+  'reset.password': 'Nytt passord',
+  'reset.password-fill-in': 'Skriv inn et nytt passord.',
+  'reset.save': 'Lagre nytt passord',
+  'reset.saving': 'Lagrer …',
 
   'sign-up.intro': 'Opprett en konto for å følge serier.',
   'sign-up.password-hint': 'Minst 6 tegn.',
@@ -176,8 +195,11 @@ export const nb: Record<MessageKey, string> = {
   'error.auth.invalid-email': 'E-postadressen er ikke gyldig.',
   'error.auth.weak-password':
     'Passordet er for svakt. Velg et annet og sterkere.',
+  'error.auth.same-password': 'Velg et annet passord enn det du har fra før.',
   'error.auth.invalid-code':
     'Koden er feil eller utløpt. Bruk koden fra den nyeste e-posten.',
+  'error.auth.session-lost':
+    'Økten for å bytte passord er avsluttet. Be om en ny kode.',
   'error.auth.rate-limited': 'For mange forsøk. Vent litt og prøv igjen.',
   'error.auth.unavailable':
     'Får ikke kontakt med innloggingstjenesten. Sjekk nettet og prøv igjen.',

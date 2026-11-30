@@ -19,9 +19,13 @@ const CONFIG = {
 
 // `getSupabase` remembers the client in module state, so every test loads a
 // fresh copy of the module.
-function loadGetSupabase() {
+function loadClientModule() {
   jest.resetModules();
-  return jest.requireActual<typeof import('./client')>('./client').getSupabase;
+  return jest.requireActual<typeof import('./client')>('./client');
+}
+
+function loadGetSupabase() {
+  return loadClientModule().getSupabase;
 }
 
 beforeEach(() => {
@@ -125,5 +129,35 @@ describe('getSupabase', () => {
     getSupabase();
 
     expect(mockAuth.stopAutoRefresh).not.toHaveBeenCalled();
+  });
+});
+
+describe('createRecoveryClient', () => {
+  it('creates a client that stores and refreshes nothing (D-036)', () => {
+    const { createRecoveryClient } = loadClientModule();
+
+    createRecoveryClient();
+
+    // Exact equality: a `storage` or `persistSession: true` here would save the
+    // session of a code before a new password is chosen.
+    expect(mockCreateClient).toHaveBeenCalledWith(
+      CONFIG.url,
+      CONFIG.publishableKey,
+      {
+        auth: {
+          storageKey: 'nexisode-password-recovery',
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false,
+        },
+      },
+    );
+    expect(mockAppState.addEventListener).not.toHaveBeenCalled();
+  });
+
+  it('gives a new client every time', () => {
+    const { createRecoveryClient } = loadClientModule();
+
+    expect(createRecoveryClient()).not.toBe(createRecoveryClient());
   });
 });
