@@ -28,10 +28,10 @@ Ifølge brukerens tester i Expo Go (rapporter uten detaljer per punkt). Struktur
 
 ## Hostet infrastruktur (ikke i repoet)
 
-- Supabase-prosjektet `episodehub` (ref `eldcqbyqkepfiwarkzvv`, eu-west-1), gratisplan, som pauses uten aktivitet. CLI-en er koblet til det. Kontoen har to andre prosjekter som ikke er våre (`roboconnect`, `stockagent`): bruk bare `--linked`, aldri `--project-ref` for dem.
+- Supabase-prosjektet `episodehub` (ref `eldcqbyqkepfiwarkzvv`, eu-west-1), gratisplan, som pauses uten aktivitet. CLI-en er koblet til det. Kontoen har andre prosjekter som ikke hører til denne appen: bruk bare `--linked`, aldri `--project-ref` for dem.
 - **Kjør aldri `supabase config push` uten `config diff` først.** `supabase/config.toml` har `enable_signup = false` og ingen SMTP, mens det hostede prosjektet har registrering på, Resend som SMTP, malene «Confirm sign up» og «Reset password» og 6-sifrede koder (D-035, D-036). Avviket er kjent og ikke rettet.
 - «Max rows» er 1000. Tabellene `followed_shows` og `watched_episodes` og funksjonen `delete_own_account` er anvendt. Claude har aldri lest radene.
-- `ulvund_a@hotmail.com` er brukerens ekte konto og skal ikke røres av tester. Testkontoene fra oktober er slettet; `+test4` (2026-11-30) finnes.
+- Brukerens ekte konto (adressen uten `+`) skal ikke røres av tester. Testkontoene fra oktober er slettet; `+test4` (2026-11-30) finnes.
 - E-post: DNS for `andreasulvund.no` ligger hos one.com, SPF på roten nevner bare Resend. `contact@andreasulvund.no` virker ifølge brukeren.
 - `.env` finnes lokalt og er ignorert av git.
 
