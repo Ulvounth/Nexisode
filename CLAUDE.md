@@ -32,7 +32,7 @@ Gjeldende status (importeres automatisk):
 - Ikke omstrukturer eksisterende arbeid bare fordi du selv ville gjort det annerledes.
 - Brukeren skal forstå koden: forklar det som ikke er opplagt, og skjul ikke kompleksitet bak generert kode.
 - Hold komponenter små og fokuserte. Foretrekk composition fremfor store komponenter.
-- Språk: samtale og dokumentasjon på norsk. Kode, identifikatorer, kodekommentarer og commit-meldinger på engelsk.
+- Språk: samtale og dokumentasjon på norsk. Kode, identifikatorer, kodekommentarer og commit-meldinger på engelsk. Unntak: `README.md` er på engelsk, siden den leses av andre.
 
 ## Stack
 
