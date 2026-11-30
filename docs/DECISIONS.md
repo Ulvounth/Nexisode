@@ -622,3 +622,23 @@ Anbefalingene er forslag, ikke avgjort.
   - Er timekvoten for e-post brukt opp, kommer brukeren til kodesteget uten at en kode er sendt. At kvoten svarer med samme feilkode, og at `over_request_rate_limit` ikke avhenger av om adressen har konto (Supabases dokumentasjon knytter den til IP-adressen), er **ikke observert**. Det samme gjelder feilkodene for en tapt økt, unntatt `refresh_token_not_found`.
   - Lukkes appen etter et tapt svar, må brukeren selv logge inn med det nye passordet; hukommelsen om forsøket ligger bare i skjermen.
 - **Alternativer vurdert:** appens vanlige klient med en «bytter passord»-tilstand drevet av `PASSWORD_RECOVERY` i `SessionProvider` (én klient, men mer global tilstand, og innlogget med gammelt passord om appen lukkes), og kode og nytt passord i ett skjema (en feil på passordet kommer etter at koden er brukt).
+
+## D-037: Supabase klar for produksjon (F10 steg 7): det som koster penger eller ny kode, venter
+
+- **Status:** Besluttet 2026-11-30 av brukeren («Gjør det du anbefaler»). Delvis utført samme dag; minste passordlengde og tofaktor settes av brukeren i dashboardet. Bygger på D-019, D-030 og D-035.
+- **Utgangspunkt (2026-11-30):** rådgiveren meldte fire advarsler. `config diff` viste 20 avvik, og `config push` ville blant annet slått av registrering. Supabases sider (lest samme dag): Pro fra 25 USD i måneden med 10 USD i compute-kreditt (én Micro), hvert ekstra prosjekt fra 10 USD; Pro gir daglige sikkerhetskopier i 7 dager, ingen pause og beskyttelse mot lekkede passord; gratisplanen pauses etter en uke uten aktivitet og har ingen sikkerhetskopier; minste passordlengde under 8 frarådes; CAPTCHA (hCaptcha eller Turnstile) nevner ikke React Native. Organisasjonen har også andre prosjekter.
+- **Beslutning:**
+  - **`rls_auto_enable()` mister kjøreretten** (migrasjon `20261130154023`, bare hvis funksjonen finnes). Funksjonen kommer fra dashboard-innstillingen i D-019.
+  - **Minste passordlengde blir 8**, uten krav til tegntyper. Appens hjelpetekst sier 8.
+  - **`supabase/config.toml` følger det hostede prosjektet** (`config pull`). SMTP og malene blir i dashboardet.
+  - **Tofaktor** på Supabase-kontoen.
+  - **Pro og beskyttelse mot lekkede passord** tas rett før den lukkede testen (F10 steg 10), i en egen organisasjon for dette prosjektet (25 USD i stedet for ca. 35–45 i dagens). Flytting skal ifølge dokumentasjonen skje uten nedetid, med samme adresse og nøkler.
+  - **CAPTCHA er utsatt.** Appen sender ingen token, så å slå det på i dashboardet ville stoppet innlogging, registrering og glemt passord.
+  - **`delete_own_account()` beholdes** som `SECURITY DEFINER` (D-033).
+- **Verifisert 2026-11-30:** etter migrasjonen kan verken `anon` eller `authenticated` kjøre funksjonen, en tabell opprettet i en transaksjon som ble rullet tilbake, fikk fortsatt RLS slått på, og rådgiveren melder to advarsler. De genererte typene er uendret.
+- **Konsekvenser:**
+  - Uten CAPTCHA kan noen bruke opp e-postkvoten (30 i timen i Supabase, Resends dagsgrense) og hindre registrering og passordbytte for andre en stund. Grensene per IP-adresse står på standardverdiene i `config.toml`.
+  - Brukere med kortere passord skal fortsatt kunne logge inn (`supabase-js` gir `weakPassword` ved siden av økten, lest i biblioteket; **ikke observert**). Dokumentasjonen sier noe motstridende om dette.
+  - Til Pro er kjøpt, finnes det ingen sikkerhetskopier, og prosjektet kan pauses.
+  - APK-er bygget før endringen viser fortsatt «Minst 6 tegn»; serveren avviser uansett med `weak_password`.
+- **Alternativer vurdert:** å oppgradere nå (koster penger uten brukere), å oppgradere dagens organisasjon (dyrere), CAPTCHA nå (krever trolig `react-native-webview` og en side som viser utfordringen; ikke undersøkt nærmere) og krav til tegntyper (tyngre for brukeren).

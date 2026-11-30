@@ -459,6 +459,10 @@ Primærnøkkelen er `(user_id, tvmaze_episode_id)`, så en episode ikke kan mark
 - **Type:** `Functions.delete_own_account` står i `database.types.ts` (`Args: never`, `Returns: undefined`).
 - **Verifisert mot det hostede prosjektet (2026-10-27):** et SQL-skript utenfor repoet (to midlertidige brukere, rollene `anon` og `authenticated` med og uten `sub`-claim, alt rullet tilbake med en tilsiktet feil) ble kjørt av brukeren i dashboardets SQL-editor og ga 15 `PASS` og ingen `FAIL` (en skjermdump, lest av Claude). Det viser definisjonen (`security definer`, tom `search_path`), at `anon` ikke og `authenticated` kan kjøre funksjonen, at et kall som `anon` og et token uten bruker avvises med 42501, at et kall som bruker A fjerner A, As sesjon og As rader og lar bruker B og Bs rader stå, og at et nytt kall som den slettede brukeren lykkes uten å røre B. Altså får `postgres` slette i `auth.users`. Skriptet kalte funksjonen bare som rollene i SQL, ikke gjennom API-et (PostgREST) med en ekte JWT; fra appen er den håndtestet av brukeren i Expo Go 2026-10-27 («punkt 1–6 OK», uten detaljer).
 
+**`public.rls_auto_enable()`** (ikke fra migrasjonene): dashboard-innstillingen «Enable automatic RLS» (D-019) har laget funksjonen og event triggeren `ensure_rls`, som slår på RLS for nye tabeller i `public`. Migrasjon `20261130154023_revoke_rls_auto_enable_execute.sql` (anvendt 2026-11-30, D-037) trekker `execute` fra `public`, `anon` og `authenticated` når funksjonen finnes. Kontrollert samme dag: triggeren virker fortsatt.
+
+**Prosjektinnstillinger.** `supabase/config.toml` ble hentet ned fra det hostede prosjektet 2026-11-30 (`config pull`). SMTP og e-postmalene står bare i dashboardet (se «Innlogging og utlogging»). Kjør `config diff` før en eventuell `config push`.
+
 ## Hva som skal beskrives her
 
 Hver rad fylles ut når tilsvarende kode faktisk finnes, i fasen som er oppgitt.

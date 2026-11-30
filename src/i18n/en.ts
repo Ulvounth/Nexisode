@@ -151,7 +151,7 @@ export const en = {
   'reset.saving': 'Saving …',
 
   'sign-up.intro': 'Create an account to follow shows.',
-  'sign-up.password-hint': 'At least 6 characters.',
+  'sign-up.password-hint': 'At least 8 characters.',
   'sign-up.submit': 'Create account',
   'sign-up.submitting': 'Creating account …',
   'sign-up.to-sign-in': 'Already have an account? Sign in',

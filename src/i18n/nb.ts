@@ -148,7 +148,7 @@ export const nb: Record<MessageKey, string> = {
   'reset.saving': 'Lagrer …',
 
   'sign-up.intro': 'Opprett en konto for å følge serier.',
-  'sign-up.password-hint': 'Minst 6 tegn.',
+  'sign-up.password-hint': 'Minst 8 tegn.',
   'sign-up.submit': 'Opprett konto',
   'sign-up.submitting': 'Oppretter konto …',
   'sign-up.to-sign-in': 'Har du allerede en konto? Logg inn',
