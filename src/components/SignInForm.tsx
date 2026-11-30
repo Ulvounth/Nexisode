@@ -18,7 +18,10 @@ import { LinkButton } from './LinkButton';
 
 type Props = {
   initialEmail: string;
+  /** True right after a new password was saved without signing in. */
+  passwordChanged: boolean;
   onSignUp: (email: string) => void;
+  onForgotPassword: (email: string) => void;
   /** The account exists but its code was never entered (D-035). */
   onEmailNotConfirmed: (email: string) => void;
 };
@@ -29,7 +32,9 @@ type Props = {
  */
 export function SignInForm({
   initialEmail,
+  passwordChanged,
   onSignUp,
+  onForgotPassword,
   onEmailNotConfirmed,
 }: Props) {
   const { colors } = useTheme();
@@ -103,6 +108,11 @@ export function SignInForm({
       keyboardShouldPersistTaps="handled"
     >
       <Text style={styles.intro}>{t('sign-in.intro')}</Text>
+      {passwordChanged ? (
+        <Text accessibilityLiveRegion="polite" style={styles.hint}>
+          {t('sign-in.password-changed')}
+        </Text>
+      ) : null}
       <TextInput
         value={email}
         onChangeText={edit(setEmail)}
@@ -143,6 +153,11 @@ export function SignInForm({
         title={t(submitting ? 'sign-in.submitting' : 'sign-in.submit')}
         onPress={() => void submit()}
         disabled={!filledIn || submitting}
+      />
+      <LinkButton
+        title={t('sign-in.forgot')}
+        onPress={() => onForgotPassword(email.trim())}
+        disabled={submitting}
       />
       <LinkButton
         title={t('sign-in.to-sign-up')}

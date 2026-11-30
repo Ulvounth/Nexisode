@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import { ScrollView, Text, TextInput } from 'react-native';
 
 import { t } from '@/i18n';
-import { resendSignupCode, verifySignupCode } from '@/supabase';
 import { useTheme, useThemedStyles } from '@/useTheme';
 
 import { createAuthFormStyles } from './authFormStyles';
@@ -18,24 +17,29 @@ import { LinkButton } from './LinkButton';
 import { useCountdown } from './useCountdown';
 
 type Props = {
-  email: string;
-  /** True after a sign-in with an unconfirmed account, which changes the intro. */
-  unconfirmed: boolean;
+  /** Says where the code was sent. */
+  intro: string;
+  /** Checks the code, and moves on if it is right. Rejects if it is not. */
+  onVerify: (code: string) => Promise<void>;
+  onResend: () => Promise<void>;
+  /** Shown after `onResend` succeeded. */
+  resentNotice: string;
   onSignIn: () => void;
-  /** Given only after a sign-up, where the address may have a typo. */
+  /** Given when the user typed the address a moment ago, and may have a typo. */
   onChangeEmail?: () => void;
 };
 
 type Pending = 'verify' | 'resend';
 
 /**
- * Enters the code from the e-mail. A right code signs the user in through
- * Supabase, which `useSession` picks up and replaces this step with, so nothing
- * is reported back from here (D-035).
+ * Enters the code from the e-mail, for a new account (D-035) or a forgotten
+ * password (D-036). What a right code leads to is decided by `onVerify`.
  */
 export function CodeStep({
-  email,
-  unconfirmed,
+  intro,
+  onVerify,
+  onResend,
+  resentNotice,
   onSignIn,
   onChangeEmail,
 }: Props) {
@@ -60,8 +64,8 @@ export function CodeStep({
     setErrorText(null);
     setNotice(null);
     try {
-      await resendSignupCode(email);
-      setNotice(t('code.resent'));
+      await onResend();
+      setNotice(resentNotice);
       restart(RESEND_WAIT_MS);
     } catch (error) {
       if (isCodeSentRecently(error)) {
@@ -96,7 +100,7 @@ export function CodeStep({
     setErrorText(null);
     setNotice(null);
     try {
-      await verifySignupCode(email, code);
+      await onVerify(code);
     } catch (error) {
       setErrorText(errorMessage(error));
     } finally {
@@ -122,9 +126,7 @@ export function CodeStep({
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.intro}>
-        {t(unconfirmed ? 'code.intro-unconfirmed' : 'code.intro', { email })}
-      </Text>
+      <Text style={styles.intro}>{intro}</Text>
       <Text style={styles.hint}>{t('code.hint')}</Text>
       <TextInput
         value={code}

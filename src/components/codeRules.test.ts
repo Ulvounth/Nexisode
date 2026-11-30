@@ -4,6 +4,7 @@ import {
   canResend,
   isCodeComplete,
   isCodeSentRecently,
+  isRecoverySessionLost,
   isUnconfirmedAccount,
   secondsUntil,
 } from './codeRules';
@@ -71,7 +72,9 @@ describe('isUnconfirmedAccount', () => {
     'invalid-credentials',
     'invalid-email',
     'weak-password',
+    'same-password',
     'invalid-code',
+    'session-lost',
     'rate-limited',
     'unavailable',
     'unknown',
@@ -84,6 +87,24 @@ describe('isUnconfirmedAccount', () => {
   it('is false for other errors', () => {
     expect(isUnconfirmedAccount(new Error('x'))).toBe(false);
     expect(isUnconfirmedAccount(undefined)).toBe(false);
+  });
+});
+
+describe('isRecoverySessionLost', () => {
+  it('is true for session-lost', () => {
+    expect(
+      isRecoverySessionLost(new SupabaseAuthError('session-lost', 'x')),
+    ).toBe(true);
+  });
+
+  it('is false for errors another attempt may get past, and other errors', () => {
+    expect(
+      isRecoverySessionLost(new SupabaseAuthError('weak-password', 'x')),
+    ).toBe(false);
+    expect(
+      isRecoverySessionLost(new SupabaseAuthError('unavailable', 'x')),
+    ).toBe(false);
+    expect(isRecoverySessionLost(new Error('x'))).toBe(false);
   });
 });
 

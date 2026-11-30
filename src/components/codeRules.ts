@@ -38,6 +38,14 @@ export function isUnconfirmedAccount(error: unknown): boolean {
 }
 
 /**
+ * Whether a new password failed because the session from the code is gone, so
+ * that trying again cannot help and a new code is needed (D-036).
+ */
+export function isRecoverySessionLost(error: unknown): boolean {
+  return error instanceof SupabaseAuthError && error.kind === 'session-lost';
+}
+
+/**
  * Whether asking for a new code was refused for sending too often. Usually a
  * code went out less than a minute ago and is on its way, so it is not shown as
  * a failure. The project's hourly e-mail quota gives the same error, and the two
