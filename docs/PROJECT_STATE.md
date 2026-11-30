@@ -9,7 +9,7 @@ Detaljert historikk per steg til og med 2026-10-29 (hva som ble gjort, kodegjenn
 ## Kort status
 
 - **MVP-en (F0a–F6), F7 (robusthet og tilgjengelighet) og F8 (identitet og design, steg 1–8) er bygget.**
-- **F10, klar for butikk (D-030), pågår:** steg 3 (juridisk grunnlag og lisenser, D-034), 4 (innstillinger, D-032), 5 (kontosletting, D-033) og 6 (registrering og glemt passord med kode, D-035 og D-036) er ferdige og håndtestet. 6b er committet 2026-11-30, ikke pushet. **Neste er steg 7.**
+- **F10, klar for butikk (D-030), pågår:** steg 3 (juridisk grunnlag og lisenser, D-034), 4 (innstillinger, D-032), 5 (kontosletting, D-033) og 6 (registrering og glemt passord med kode, D-035 og D-036) er ferdige og håndtestet. 6b er committet og pushet 2026-11-30 (`63a30a0`), og den endrede personvernerklæringen er sjekket på nettet samme dag (begge språk). **Neste er steg 7.**
 - **F9, daglig bruk:** brukeren har ikke gjort noe med prosjektet fra 2026-10-29 til 2026-11-30 (egen opplysning).
 - **Supabase-prosjektet `episodehub` var pauset og er gjenopprettet av brukeren 2026-11-30.** Sjekket samme dag: `ACTIVE_HEALTHY`, de tre migrasjonene er på plass, og registrering med e-postbekreftelse er på. E-post med 6-sifret kode kom frem samme dag, så SMTP og malen «Reset password» virker.
 - **Ny APK bygget 2026-11-30** (Nexisode, `no.andreasulvund.nexisode`, 29,1 MB), på nytt etter 6b, med alt til og med den. Pakkenavn og signatur er kontrollert. **Brukeren har ikke meldt at den er installert eller prøvd.** Filen: `android/app/build/outputs/apk/release/app-release.apk` (slettes ved neste `prebuild`). Den gamle appen «EpisodeHub» på telefonen er en annen app (D-031) og kan avinstalleres.
@@ -41,8 +41,7 @@ Ingen halvferdig kode. Venter på brukeren:
 
 1. Installere APK-en og prøve det som ikke kan prøves i Expo Go: ikon, rund maske og temaikon, splash i lys og mørk, språkskifte (`key={locale}` kan nullstille navigasjonen), datoer og flertall i Hermes, språkraden i innstillingene, innlogging, og at appen virker uten PC-en.
 2. Se på datoene for strømmeserier (f.eks. «Spillet», og en japansk og en amerikansk kveldsserie): rettelsene etter kodegjennomgangen av D-029 er ikke prøvd av brukeren.
-3. Pushe, så den endrede personvernerklæringen (Resend ved glemt passord) publiseres. Den bør ut før andre tar i bruk 6b.
-4. Slette testkontoen (`+test4`) i Supabase-dashboardet.
+3. Slette testkontoen (`+test4`) i Supabase-dashboardet.
 
 ## Neste planlagte oppgave
 
